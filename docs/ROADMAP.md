@@ -98,6 +98,9 @@ Tareas medianas, en orden. Marcar `[x]` al terminar (con commit + push).
 - [ ] Revisar con el usuario en la Wii: parecido de Miis y plaza, y fluidez (hay muchos más polígonos)
 - [x] Tutorial "Nola jokatu" animado estilo Resort: Wii Remote en 3D, estela, JO!, tronco en V, 5 pasos
   (`games/aizkolaritza/howto.cpp`); grabado en Dolphin, sin probar aún en la Wii
+- [x] Interfaz propia "familia Wii" (2026-12-14): botones de cristal con cascada y rebote, mano-cursor con número,
+  logo animado sin "Wii", sonidos nuevos (pop/chime). Grabado en Dolphin; falta verlo en la Wii real
+- [ ] Pantalla de elegir Mii en 3D, y marcador/resultados con el mismo diseño en los dos deportes
 - [ ] Marcador de la partida al estilo Resort
 - [ ] Más caras a elegir (ojos, cejas, bocas, narices) como en el editor de Miis
 - [x] Juntado en `develop` (2026-10-15, aprobado el estilo: "me gusta el estilo conseguido")

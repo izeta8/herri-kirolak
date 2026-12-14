@@ -119,12 +119,34 @@ def blip(f0, f1, d=0.07):
     return norm(sweep(f0, f1, d) * np.sin(np.pi * x / d) ** 0.5, 0.5)
 
 
+def pop(f0, f1, d=0.06, bright=0.25):
+    # "Pop" de burbuja: el tono sube (o baja) deprisa al principio y se apaga solo; un poco de armónico para que brille
+    x = t(d)
+    f = f1 + (f0 - f1) * np.exp(-x / (d * 0.18))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    s = np.sin(ph) + bright * np.sin(2 * ph)
+    e = np.clip(x / 0.002, 0, 1) * np.exp(-x / (d * 0.33))
+    return norm(s * e, 0.5)
+
+
+def chime(notes, step=0.075, d=0.22):
+    # Notas de marimba superpuestas (menús: aceptar / atrás)
+    out = np.zeros(int(SR * (step * (len(notes) - 1) + d)))
+    for i, f in enumerate(notes):
+        x = t(d)
+        s = (np.sin(2 * np.pi * f * x) + 0.35 * np.sin(2 * np.pi * 4 * f * x) * np.exp(-x / 0.02)) * np.exp(-x / 0.07)
+        s *= np.clip(x / 0.002, 0, 1)
+        k = int(SR * step * i)
+        out[k:k + len(s)] += s
+    return norm(out, 0.6)
+
+
 def ok():
-    return np.concatenate([blip(700, 900, 0.06), blip(1050, 1300, 0.09)])
+    return chime([880, 1318.5])
 
 
 def back():
-    return np.concatenate([blip(900, 700, 0.06), blip(600, 450, 0.08)])
+    return chime([987.8, 659.3])
 
 
 def whoosh():
@@ -189,7 +211,7 @@ SOUNDS = {
     "bell": bell,
     "beep": lambda: beep(880, 0.15),
     "go": lambda: beep(1320, 0.45),
-    "move": lambda: blip(600, 850),
+    "move": lambda: pop(520, 1250, 0.07),
     "ok": ok,
     "back": back,
     "whoosh": whoosh,

@@ -121,14 +121,8 @@ public:
         float flash = t_ > DEMO_TIME * 0.5f ? fmaxf(1.0f - ph / 0.5f, 1.0f - (DEMO_TIME - ph) / 0.5f) : 0;
         if (flash > 0) ui::fade(clampv(flash, 0.0f, 1.0f), UI_WHITE);
         const float W = gfx::screenW();
-        float in = easeOutBack(clampv((t_ - 0.2f) / 0.6f, 0.0f, 1.0f));
-        float y = 70 + (1 - in) * -120;
-        // Logo a lo Wii Sports Resort: "Wii" gris encima y el nombre en azul con borde blanco
-        float titleW = font::width(txt::GAME_TITLE, 78);
-        font::draw("Wii", W / 2 - titleW / 2 + 6, y - 34, 36, rgba(0x9C, 0xA2, 0xAA), UI_WHITE, ALIGN_LEFT);
-        font::draw(txt::GAME_TITLE, W / 2 + 3, y + 6, 78, rgba(0x08, 0x3C, 0x78, 110), rgba(0x08, 0x3C, 0x78, 110),
-                   ALIGN_CENTER);
-        font::draw(txt::GAME_TITLE, W / 2, y, 78, rgba(0x18, 0x8C, 0xDC), UI_WHITE, ALIGN_CENTER);
+        float y = 74;
+        drawLogo(W / 2, y);
         float blink = 0.55f + 0.45f * sinf(t_ * 4);
         if (t_ > 0.8f && input::connectedCount() == 0) {
             font::draw(txt::TURN_ON_REMOTE, W / 2, 384, 30, UI_WHITE, rgba(0x20, 0x30, 0x40), ALIGN_CENTER, blink);
@@ -139,6 +133,63 @@ public:
             x += font::width(txt::PRESS, 30) + 24;
             ui::buttonIcon(x, 404, "A", 17);
             font::draw(txt::PRESS_A_TAIL, x + 24, 384, 30, UI_WHITE, rgba(0x20, 0x30, 0x40), ALIGN_LEFT, blink);
+        }
+    }
+
+    // Logo propio: letras gruesas que caen una a una con rebote y luego ondean; HERRI en rojo y KIROLAK en verde con
+    // borde blanco y sombra; una txapela encima de la H y debajo una cinta blanca con los deportes
+    void drawLogo(float cx, float y) {
+        const float size = 82;
+        const char* title = txt::GAME_TITLE;
+        float total = font::width(title, size);
+        float x = cx - total / 2;
+        float firstX = x;
+        bool second = false;
+        for (int i = 0; title[i]; i++) {
+            char ch[2] = {title[i], 0};
+            float cw = font::width(ch, size);
+            if (title[i] == ' ') {
+                second = true;
+                x += cw;
+                continue;
+            }
+            float d = clampv((t_ - 0.15f - i * 0.06f) / 0.45f, 0.0f, 1.0f);
+            if (d > 0) {
+                float drop = (1 - easeOutBack(d)) * -90;
+                float wave = d >= 1 ? sinf(t_ * 2.2f - i * 0.55f) * 3.5f : 0;
+                float ly = y + drop + wave;
+                Color fill = second ? rgba(0x12, 0x9A, 0x48) : rgba(0xE0, 0x2E, 0x28);
+                font::draw(ch, x + cw / 2 + 4, ly + 7, size, rgba(0x08, 0x30, 0x50, 90), rgba(0x08, 0x30, 0x50, 90), ALIGN_CENTER,
+                           smooth01(d * 2));
+                font::draw(ch, x + cw / 2, ly, size, fill, UI_WHITE, ALIGN_CENTER, smooth01(d * 2));
+            }
+            x += cw;
+        }
+        // txapela sobre la H, que cae la primera
+        float hd = easeOutBack(clampv((t_ - 0.9f) / 0.45f, 0.0f, 1.0f));
+        if (hd > 0) {
+            float hx = firstX + font::width("H", size) * 0.5f, hy = y - 6 - (1 - hd) * 60;
+            const Color navy = rgba(0x1C, 0x22, 0x34);
+            // boina vista de frente: cúpula baja y ala ancha, con borde blanco
+            gfx::roundRect(hx - 44 + 3, hy - 13 + 5, 88, 28, 14, rgba(0x08, 0x30, 0x50, 60));
+            gfx::circle(hx, hy - 14, 25, UI_WHITE, 24);
+            gfx::roundRect(hx - 44, hy - 13, 88, 28, 14, UI_WHITE);
+            gfx::circle(hx, hy - 14, 22, navy, 24);
+            gfx::roundRect(hx - 41, hy - 10, 82, 22, 11, navy);
+            gfx::roundRect(hx - 28, hy - 26, 22, 8, 4, rgba(0x4A, 0x54, 0x6C));  // brillo
+            gfx::roundRect(hx - 3, hy - 46, 6, 12, 3, navy);                      // txertena
+        }
+        // cinta con los deportes
+        float rd = easeOutBack(clampv((t_ - 1.1f) / 0.4f, 0.0f, 1.0f));
+        if (rd > 0) {
+            float tw = font::width(txt::GAME_SUBTITLE, 28) + 60, rw = tw * rd;
+            float ry = y + 96;
+            gfx::roundRect(cx - rw / 2 + 2, ry + 5, rw, 42, 21, rgba(0x08, 0x30, 0x50, 50));
+            gfx::roundRect(cx - rw / 2, ry, rw, 42, 21, UI_WHITE);
+            gfx::roundRect(cx - rw / 2 + 4, ry + 4, rw - 8, 34, 17, rgba(0xE6, 0xF6, 0xFC));
+            gfx::rect(cx - rw / 2 + 22, ry + 36, (rw - 44) / 2, 3, rgba(0xE0, 0x2E, 0x28));
+            gfx::rect(cx, ry + 36, (rw - 44) / 2, 3, rgba(0x12, 0x9A, 0x48));
+            if (rd > 0.9f) font::draw(txt::GAME_SUBTITLE, cx, ry + 5, 28, UI_TEAL, UI_WHITE, ALIGN_CENTER);
         }
     }
 

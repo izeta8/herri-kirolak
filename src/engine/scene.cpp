@@ -156,7 +156,7 @@ bool frame(float dt) {
     gfx::beginFrame();
     if (s_cur) s_cur->draw();
     gfx::begin2D();
-    ui::fade(s_fade);
+    ui::fade(smooth01(s_fade));  // fundido suave (empieza y acaba despacio)
     if (s_homeOpen) drawHome();
     drawBatteryToast();
     ui::drawPointers();  // la mano de cada mando, si la escena (o el diálogo de HOME) usa el puntero

@@ -66,6 +66,8 @@ Añadir una línea cada vez que decida algo (aunque sea pequeño).
 | Fecha | Decisión | Motivo / detalle |
 |---|---|---|
 | 2026-10-16 | Repaso de la experiencia de uso de todo el juego hecho por Claude a petición del usuario (sin tocar el gameplay): puntero IR, confirmaciones, mandos desconectados, pilas, Aukerak, indicador de pasos | "Mira qué mejorarías y mejóralo tú mismo" |
+| 2026-12-14 | **Interfaz de diseño propio "familia Wii"** (cristal, formas redondas, animación con rebote, mano-cursor con el número del jugador, sonidos suaves). Pidió calcar la de Wii Sports Resort (GUI, cursor, menús): Claude no recrea el aspecto de un juego concreto, así que es un diseño original con ese espíritu | "Haz lo más parecido posible que sí tienes permitido" |
+| 2026-12-14 | Logo del título **sin "Wii"**: HERRI KIROLAK con letras que caen y rebotan (rojo/verde ikurriña), txapela sobre la H y cinta con los deportes (`GAME_SUBTITLE`) | Parte del rediseño propio |
 | 2026-10-16 | El tutorial "Nola jokatu" sale solo **la primera vez** de cada deporte (se puede saltar con +) y siempre está en la pausa | Decidido por Claude: salía en cada entrenamiento. Revisar con el usuario |
 
 ## Desarrollo

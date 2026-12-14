@@ -43,19 +43,41 @@ void background(float t) {
     }
 }
 
-// Panel de cristal de Resort: borde blanco, relleno blanco-azulado translúcido
-static void glass(float x, float y, float w, float h, float r, float glow) {
-    gfx::roundRect(x + 2, y + 5, w, h, r, rgba(0x08, 0x40, 0x70, 40));
-    if (glow > 0.01f) gfx::roundRect(x - 7, y - 7, w + 14, h + 14, r + 7, withAlpha(UI_TEAL_GLOW, 0.5f * glow));
-    gfx::roundRect(x, y, w, h, r, mixColor(rgba(255, 255, 255, 235), UI_TEAL_GLOW, glow));
-    float bt = 3 + 2 * glow;
-    gfx::roundRectGrad(x + bt, y + bt, w - 2 * bt, h - 2 * bt, fmaxf(r - bt, 2.0f), UI_GLASS_TOP, UI_GLASS_BOTTOM);
+static float s_time = 0;  // reloj de la interfaz (halos que respiran, ondas del puntero)
+
+// Pieza de cristal de Herri Kirolak: sombra suave en dos capas, borde blanco grueso, relleno claro en degradado y un
+// brillo en la mitad de arriba. `glow` 0..1 = elegida: el borde se vuelve turquesa y un halo respira alrededor.
+// `flash` 0..1 = recién pulsada (destello blanco).
+static void glassEx(float x, float y, float w, float h, float r, float glow, float flash) {
+    gfx::roundRect(x + 1, y + 7, w, h, r, rgba(0x06, 0x30, 0x60, 22));
+    gfx::roundRect(x + 1, y + 3, w, h, r, rgba(0x06, 0x30, 0x60, 34));
+    if (glow > 0.01f) {
+        float breath = 0.75f + 0.25f * sinf(s_time * 4.5f);
+        float g = 6 + 3 * breath;
+        gfx::roundRect(x - g - 3, y - g - 3, w + 2 * g + 6, h + 2 * g + 6, r + g + 3, withAlpha(UI_TEAL_GLOW, 0.18f * glow * breath));
+        gfx::roundRect(x - g, y - g, w + 2 * g, h + 2 * g, r + g, withAlpha(UI_TEAL_GLOW, 0.42f * glow * breath));
+    }
+    gfx::roundRect(x, y, w, h, r, mixColor(rgba(255, 255, 255, 240), UI_TEAL_GLOW, glow));
+    float bt = 3 + 1.5f * glow;
+    float ir = fmaxf(r - bt, 2.0f);
+    gfx::roundRectGrad(x + bt, y + bt, w - 2 * bt, h - 2 * bt, ir, mixColor(UI_GLASS_TOP, rgba(0xFF, 0xFF, 0xFF, 0xF0), glow),
+                       mixColor(UI_GLASS_BOTTOM, rgba(0xB0, 0xEC, 0xFF, 0xE8), glow));
+    // brillo: media pastilla blanca arriba
+    float gh = (h - 2 * bt) * 0.46f;
+    if (gh > 6) gfx::roundRectGrad(x + bt + 3, y + bt + 2, w - 2 * bt - 6, gh, fminf(ir, gh / 2), rgba(255, 255, 255, 150),
+                                   rgba(255, 255, 255, 20));
+    if (flash > 0.01f) gfx::roundRect(x, y, w, h, r, withAlpha(UI_WHITE, 0.7f * flash));
 }
+static void glass(float x, float y, float w, float h, float r, float glow) { glassEx(x, y, w, h, r, glow, 0); }
 
 void header(const char* title) {
-    float w = font::width(title, 32) + 56;
-    glass(-24, 16, w + 24, 56, 16, 0);
-    font::draw(title, 26, 24, 32, UI_TEAL, UI_WHITE);
+    // Pestaña arriba a la izquierda con una gota de color que la marca
+    float w = font::width(title, 32) + 70;
+    glass(-24, 16, w + 24, 56, 18, 0);
+    gfx::circle(26, 44, 9, UI_WHITE, 18);
+    gfx::circle(26, 44, 6.5f, UI_TEAL_GLOW, 16);
+    gfx::circle(24, 42, 2.2f, rgba(255, 255, 255, 200), 8);
+    font::draw(title, 44, 24, 32, UI_TEAL, UI_WHITE);
 }
 
 void panel(float x, float y, float w, float h, Color c) {
@@ -65,27 +87,39 @@ void panel(float x, float y, float w, float h, Color c) {
 
 void row(float x, float y, float w, float h, float anim) { glass(x, y, w, h, h / 2, anim); }
 
+// Botón con entrada (`appear` 0..1: crece con rebote desde un poco más pequeño) y pulsación (`press` 1 → 0: se hunde
+// y destella)
+static void buttonEx(float cx, float cy, float w, float h, const char* label, float anim, bool enabled, const char* sub,
+                     float appear, float press) {
+    if (appear <= 0.001f) return;
+    float pop = 0.72f + 0.28f * easeOutBack(clampv(appear, 0.0f, 1.0f));
+    float s = (1.0f + 0.06f * easeOutBack(anim)) * pop * (1.0f - 0.07f * sinf(PI * clampv(press, 0.0f, 1.0f)));
+    float bw = w * s, bh = h * s;
+    float x = cx - bw / 2, y = cy - bh / 2 + 4 * press;
+    glassEx(x, y, bw, bh, fminf(bh / 2, 18 * s), anim, press);
+    Color tc = enabled ? UI_TEAL : UI_TEXT_LIGHT;
+    float size = fminf(32.0f, bh * 0.44f);
+    float ta = smooth01(appear * 1.6f);
+    float ty = cy + 4 * press;
+    if (sub) {
+        font::draw(label, cx, ty - size * 0.98f, size, tc, UI_WHITE, ALIGN_CENTER, ta);
+        font::plain(sub, cx, ty + size * 0.12f, size * 0.62f, UI_TEXT_LIGHT, ALIGN_CENTER, ta);
+    } else {
+        font::draw(label, cx, ty - size * 0.64f, size, tc, UI_WHITE, ALIGN_CENTER, ta);
+    }
+}
+
 void button(float cx, float cy, float w, float h, const char* label, float anim, bool enabled, const char* sub,
             Color accent) {
     (void)accent;
-    float s = 1.0f + 0.06f * easeOutBack(anim);
-    float bw = w * s, bh = h * s;
-    float x = cx - bw / 2, y = cy - bh / 2;
-    glass(x, y, bw, bh, 14 * s, anim);
-    Color tc = enabled ? UI_TEAL : UI_TEXT_LIGHT;
-    float size = fminf(32.0f, bh * 0.44f) * s;
-    if (sub) {
-        font::draw(label, cx, cy - size * 0.98f, size, tc, UI_WHITE, ALIGN_CENTER);
-        font::plain(sub, cx, cy + size * 0.12f, size * 0.62f, UI_TEXT_LIGHT, ALIGN_CENTER);
-    } else {
-        font::draw(label, cx, cy - size * 0.64f, size, tc, UI_WHITE, ALIGN_CENTER);
-    }
+    buttonEx(cx, cy, w, h, label, anim, enabled, sub, 1.0f, 0.0f);
 }
 
 void buttonIcon(float cx, float cy, const char* letter, float r, Color c) {
     gfx::circle(cx, cy + 2, r, rgba(0, 0, 0, 50), 24);
     gfx::circle(cx, cy, r, UI_WHITE, 24);
     gfx::circle(cx, cy, r - 2.5f, c, 24);
+    gfx::circle(cx - r * 0.28f, cy - r * 0.32f, r * 0.38f, rgba(255, 255, 255, 70), 14);  // brillo
     float size = r * 1.35f;
     font::plain(letter, cx, cy - size * 0.62f, size, UI_WHITE, ALIGN_CENTER);
 }
@@ -175,11 +209,41 @@ void formatTime(unsigned ms, char* out, int size) {
 static Pointer s_ptr;
 static bool s_ptrWanted = false;
 static float s_lastX[input::MAX_PADS], s_lastY[input::MAX_PADS];
+// Mano dibujada: posición suavizada, cuánto "flota" sobre un botón, onda al pulsar A
+static float s_handX[input::MAX_PADS], s_handY[input::MAX_PADS], s_handHover[input::MAX_PADS];
+static float s_ripple[input::MAX_PADS], s_rippleX[input::MAX_PADS], s_rippleY[input::MAX_PADS];
+static bool s_handSeen[input::MAX_PADS], s_hoverNow = false;
 static const Color PTR_COLORS[input::MAX_PADS] = {rgba(0x2C, 0x9C, 0xE8), rgba(0xE8, 0x3A, 0x3A), rgba(0x3C, 0xB8, 0x48),
                                                   rgba(0xF0, 0xB0, 0x20)};
 
 void updatePointer() {
+    const float dt = 1.0f / 60.0f;
+    s_time += dt;
     s_ptrWanted = false;
+    for (int i = 0; i < input::MAX_PADS; i++) {
+        const input::Pad& p = input::pad(i);
+        if (!p.connected || !p.irValid) {
+            s_handSeen[i] = false;
+            continue;
+        }
+        if (!s_handSeen[i]) {
+            s_handX[i] = p.irX;
+            s_handY[i] = p.irY;
+            s_handSeen[i] = true;
+        }
+        // suavizado ligero: quita el temblor del IR sin que se note retraso
+        s_handX[i] = approach(s_handX[i], p.irX, 28.0f, dt);
+        s_handY[i] = approach(s_handY[i], p.irY, 28.0f, dt);
+        bool over = i == s_ptr.pad && s_hoverNow;
+        s_handHover[i] = approach(s_handHover[i], over ? 1.0f : 0.0f, 14.0f, dt);
+        if (p.down & WPAD_BUTTON_A) {
+            s_ripple[i] = 1.0f;
+            s_rippleX[i] = p.irX;
+            s_rippleY[i] = p.irY;
+        }
+        s_ripple[i] = fmaxf(0.0f, s_ripple[i] - dt * 2.6f);
+    }
+    s_hoverNow = false;
     // Manda el último mando que se movió o pulsó algo con el puntero en la pantalla
     for (int i = 0; i < input::MAX_PADS; i++) {
         const input::Pad& p = input::pad(i);
@@ -217,32 +281,44 @@ void hoverFeedback() {
     input::rumble(s_ptr.pad, 0.025f);
 }
 
-// Mano de Wii: dedo índice apuntando (la punta es el punto exacto), palma del color del jugador con su número
-static void hand(float x, float y, Color c, int num);
-void pointerHand(float x, float y, int pad) { hand(x, y, PTR_COLORS[pad % input::MAX_PADS], pad); }
-
-static void hand(float x, float y, Color c, int num) {
-    const float k = 1.4f;
-    const Color white = UI_WHITE, line = rgba(0x30, 0x40, 0x50, 170), shadow = rgba(0, 0, 0, 55);
+// Mano del puntero (diseño propio): guante blanco con el índice apuntando (la punta es el punto exacto), puño del color
+// del jugador con su número. Sobre un botón crece un poco y se separa de su sombra (flota); con A pulsada se encoge.
+static void handEx(float x, float y, Color c, int num, float hover, float pressed) {
+    const float k = 1.4f * (1.0f + 0.1f * hover) * (1.0f - 0.08f * pressed);
+    const Color white = UI_WHITE, line = rgba(0x30, 0x40, 0x50, 170), shadow = rgba(0x06, 0x20, 0x40, 50);
     auto shape = [&](float dx, float dy, float grow, Color col) {
         gfx::roundRect(x + dx - (4 + grow) * k, y + dy - grow * k, (11 + 2 * grow) * k, (26 + grow) * k, (5.5f + grow) * k, col);
         gfx::circle(x + dx + 9 * k, y + dy + 30 * k, (14.5f + grow) * k, col, 22);
         gfx::circle(x + dx - 4 * k, y + dy + 29 * k, (6 + grow) * k, col, 14);  // pulgar
     };
-    shape(3, 4, 0, shadow);
+    float lift = 4 + 5 * hover;
+    shape(lift * 0.6f, lift, 0, shadow);
     shape(0, 0, 1.4f, line);
     shape(0, 0, 0, white);
+    gfx::roundRect(x - 1 * k, y + 2 * k, 3 * k, 9 * k, 1.5f * k, rgba(0xE6, 0xF0, 0xF8));  // brillo del dedo
+    // puño del color del jugador, con brillo
     gfx::circle(x + 9 * k, y + 31 * k, 9.5f * k, c, 18);
+    gfx::circle(x + 6.5f * k, y + 28 * k, 3.5f * k, withAlpha(UI_WHITE, 0.35f), 10);
     char n[2] = {(char)('1' + num), 0};
     font::plain(n, x + 9 * k, y + 22 * k, 15 * k, white, ALIGN_CENTER);
 }
+static void hand(float x, float y, Color c, int num) { handEx(x, y, c, num, 0, 0); }
+void pointerHand(float x, float y, int pad) { hand(x, y, PTR_COLORS[pad % input::MAX_PADS], pad); }
 
 void drawPointers() {
     if (!s_ptrWanted) return;
     gfx::begin2D();
     for (int i = input::MAX_PADS - 1; i >= 0; i--) {
         const input::Pad& p = input::pad(i);
-        if (p.connected && p.irValid) hand(p.irX, p.irY, PTR_COLORS[i], i);
+        if (!p.connected || !p.irValid) continue;
+        // onda al pulsar A: anillo del color del jugador que se abre desde la punta del dedo
+        if (s_ripple[i] > 0.01f) {
+            float k = 1.0f - s_ripple[i], r = 10 + 34 * easeOutCubic(k);
+            gfx::ring(s_rippleX[i], s_rippleY[i], r, r + 4, withAlpha(PTR_COLORS[i], 0.8f * s_ripple[i]), 28);
+            gfx::ring(s_rippleX[i], s_rippleY[i], r - 3, r, withAlpha(UI_WHITE, 0.7f * s_ripple[i]), 28);
+        }
+        bool held = (p.held & WPAD_BUTTON_A) != 0;
+        handEx(s_handX[i], s_handY[i], PTR_COLORS[i], i, s_handHover[i], held ? 1.0f : 0.0f);
     }
 }
 
@@ -258,17 +334,24 @@ void ListMenu::place(int i, float x, float y, float w, float h) {
 int ListMenu::hovered() const {
     if (!s_ptr.valid) return -1;
     for (int i = 0; i < count && i < 16; i++)
-        if (placed[i] && enabled[i] && pointerOver(rx[i], ry[i], rw[i], rh[i])) return i;
+        if (placed[i] && enabled[i] && pointerOver(rx[i], ry[i], rw[i], rh[i])) {
+            s_hoverNow = true;  // la mano "flota" encima
+            return i;
+        }
     return -1;
 }
 
 void menuButton(ListMenu& m, int i, float cx, float cy, float w, float h, const char* label, const char* sub) {
     m.place(i, cx - w / 2, cy - h / 2, w, h);
-    button(cx, cy, w, h, label, m.anim[i], m.enabled[i], sub);
+    // entrada en cascada: cada botón un poco después del anterior
+    float appear = clampv((m.age - 0.04f - 0.055f * i) / 0.32f, 0.0f, 1.0f);
+    buttonEx(cx, cy, w, h, label, m.anim[i], m.enabled[i], sub, appear, i < 16 ? m.press[i] : 0);
 }
 
 int ListMenu::update(float dt, unsigned down) {
     usePointer();
+    age += dt;
+    for (int i = 0; i < 16; i++) press[i] = fmaxf(0.0f, press[i] - dt * 3.5f);
     // El puntero elige la opción que tiene debajo
     int hov = hovered();
     if (hov >= 0 && hov != sel) {
@@ -298,6 +381,7 @@ int ListMenu::update(float dt, unsigned down) {
     if (down & WPAD_BUTTON_A) {
         if (enabled[sel]) {
             audio::play(SFX_OK, 0.7f);
+            if (sel >= 0 && sel < 16) press[sel] = 1.0f;
             return sel;
         }
         audio::play(SFX_BAD, 0.4f);

@@ -2,8 +2,9 @@
 # Uso:
 #   scripts/build.ps1                       -> build/boot.dol (versión para jugar)
 #   scripts/build.ps1 -Test -Scene 6        -> build-test/boot.dol con golpes por botones (1/2/-) y escena inicial
+#   scripts/build.ps1 -Test -Scene 1 -Extra "-DDEMO_POINTER"  -> además, defines extra (pruebas y vídeos)
 #   scripts/build.ps1 -Target clean
-param([string]$Target = "", [switch]$Test, [int]$Scene = 0)
+param([string]$Target = "", [switch]$Test, [int]$Scene = 0, [string]$Extra = "")
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 $bash = "C:\devkitPro\msys2\usr\bin\bash.exe"
@@ -16,7 +17,7 @@ $outdir = "build"
 $defs = ""
 if ($Test) {
     $outdir = "build-test"
-    $defs = "-DDEBUG_INPUT -DSTART_SCENE=$Scene"
+    $defs = "-DDEBUG_INPUT -DSTART_SCENE=$Scene $Extra"
     # Las macros cambian entre pruebas: recompilar siempre
     & $bash -lc "cd '$unixRoot' && rm -rf build-test/obj"
 }

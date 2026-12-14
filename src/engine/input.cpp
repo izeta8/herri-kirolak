@@ -248,6 +248,16 @@ void update(float dt) {
             p.irX = wd->ir.x;
             p.irY = wd->ir.y;
         }
+#ifdef DEMO_POINTER
+        // Prueba / vídeos (scripts/build.ps1 -Test -Extra "-DDEMO_POINTER"): el puntero del mando 1 pasea solo por la mitad
+        // izquierda de la pantalla, donde están los menús (en Dolphin el ratón no siempre llega)
+        if (i == 0 && p.connT > 1.5f) {  // siempre: Dolphin da IR "válido" fuera de la pantalla si el ratón no está encima
+            float tt = p.connT;
+            p.irValid = true;
+            p.irX = s_vresW * (0.3f + 0.16f * sinf(tt * 0.55f));
+            p.irY = s_vresH * (0.5f + 0.3f * sinf(tt * 0.83f + 0.6f));
+        }
+#endif
         p.battery = wd ? wd->battery_level : 0;
         p.nunchuk = wd && wd->exp.type == WPAD_EXP_NUNCHUK;
         p.stickX = p.stickY = 0;

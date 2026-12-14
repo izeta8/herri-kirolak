@@ -151,6 +151,10 @@ jugadores → rondas → personajes, con − para CPU) → escena del deporte. `
   `usePointer()` ese frame (lo hace `ListMenu::update`). Para que un botón responda al puntero, dibujarlo con
   `ui::menuButton(menu, i, …)` o apuntar su rectángulo con `menu.place(i, …)`; pantallas con interacción propia usan
   `ui::pointerOver(x, y, w, h)` + A.
+- Aspecto (diseño propio, 2026-12): `ui::glassEx` (panel de cristal: sombra doble, halo que respira si está elegido,
+  brillo arriba, destello al pulsar), `ui::buttonEx(…, appear, press)` (aparece con rebote y se aplasta al pulsar);
+  `ListMenu` lleva `age` (entrada en cascada de `menuButton`) y `press[]`. La mano se suaviza, se levanta y crece
+  sobre un botón (`hovered()`), y A deja una onda. El logo del título está en `scenes/title.cpp` (`drawLogo`).
 - `ui::Confirm`: diálogo "¿Seguro?" (Bai/Ez, empieza en Ez) para acciones que tiran algo (pausa de la lehiaketa).
 - `Settings::seenHowTo[]`: el tutorial de cada deporte solo sale solo la primera vez; `ui::hints(a, b, plus)` admite
   una tercera pastilla (+ Saltatu).

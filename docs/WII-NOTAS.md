@@ -118,3 +118,8 @@ la derecha 90°"). **Sin probar en la Wii real**: en "Pala: kolpe proba"
   Pero el 14/12, en la pala, el puntero **no llegó sin el foco** (la mira no se movió) y con el foco sí: dar el foco
   antes (`keys.ps1` lo da) y mover el ratón poco a poco.
 
+
+## PowerShell no distingue mayúsculas en variables (2026-12-14)
+En `build.ps1`, un parámetro `$Defs` pisaba a la variable `$defs` del script y el define extra no llegaba a make.
+Por eso el parámetro se llama `-Extra`. Dolphin además da el IR como "válido" fuera de pantalla cuando el ratón no
+está encima de la ventana: para vídeos de menús usar `-Extra "-DDEMO_POINTER"`.

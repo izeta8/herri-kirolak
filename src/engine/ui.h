@@ -1,5 +1,6 @@
 #pragma once
-// Elementos de interfaz con estilo Wii, manejados con la cruceta + A/B o con el puntero IR del Wii Remote.
+// Elementos de interfaz de Herri Kirolak (diseño propio en la línea de los juegos de Wii: cristal claro, formas
+// redondeadas, animaciones con rebote), manejados con la cruceta + A/B o con el puntero IR del Wii Remote.
 #include "engine/math.h"
 
 namespace ui {
@@ -45,6 +46,8 @@ struct ListMenu {
     int sel = 0;
     int count = 0;
     float anim[16] = {};
+    float press[16] = {};  // 1 al pulsar A (el botón se hunde y destella), baja solo
+    float age = 0;         // s desde que se creó (entrada en cascada de los botones)
     bool horizontal = false;
     bool enabled[16];
     // Rectángulos de las opciones (los pone el dibujo con place() o menuButton()) para el puntero

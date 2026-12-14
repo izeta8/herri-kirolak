@@ -14,6 +14,7 @@ editar código ─► compilar ─► probar en Dolphin (capturas + teclas) ─�
 |---|---|
 | `scripts/build.ps1` | `build/boot.dol`: versión para jugar (arranca en el título) |
 | `scripts/build.ps1 -Test -Scene N` | `build-test/boot.dol`: arranca en la escena N y activa `DEBUG_INPUT` (1/2/− = golpes simulados) |
+| `scripts/build.ps1 -Test -Scene N -Extra "-DDEMO_POINTER"` | además, defines extra; `DEMO_POINTER`: el puntero del mando 1 se pasea solo por la pantalla (para probar menús y grabar vídeos: en Dolphin el ratón no siempre llega) |
 | make directo (bash de devkitPro) | `make OUTDIR=build-rec DEFS='-DSTART_SCENE=8'`: escena N **sin** DEBUG_INPUT (para mandar a la Wii) |
 
 `START_SCENE` (en `main.cpp`): 0 título · 1 menú · 2 preparar partida · 3 jugadores · 4 récords · 5 entrenamiento ·
