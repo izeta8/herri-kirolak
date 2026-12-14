@@ -284,12 +284,12 @@ void hoverFeedback() {
     input::rumble(s_ptr.pad, 0.025f);
 }
 
-// Mano del puntero (diseño propio, textura de tools/gen_hand.py): guante blanco recto con el índice hacia arriba; la
+// Mano del puntero (imagen del usuario, convertida por tools/gen_hand.py): guante blanco recto con el índice hacia arriba; la
 // punta del dedo es el punto exacto. El número del jugador va en la palma, de su color. Sobre un botón crece un poco y
 // se separa de su sombra (flota); con A pulsada se encoge.
-static const float HAND_SIZE = 84.0f;                     // lado del cuadro de la textura en pantalla
-static const float HAND_TIP_U = 0.377f, HAND_TIP_V = 0.02f;  // punta del índice (fracción de la textura)
-static const float HAND_NUM_U = 0.60f, HAND_NUM_V = 0.70f;   // centro del número
+static const float HAND_SIZE = 58.0f;                     // lado del cuadro de la textura en pantalla
+static const float HAND_TIP_U = 0.408f, HAND_TIP_V = 0.02f;  // punta del índice (fracción de la textura)
+static const float HAND_NUM_U = 0.579f, HAND_NUM_V = 0.684f;  // centro del número
 static GXTexObj s_handTex;
 static bool s_handTexOk = false;
 
@@ -314,7 +314,7 @@ static void handEx(float x, float y, Color c, int num, float hover, float presse
     gfx::texQuad(x0, y0, sz, sz, 0, 0, 1, 1, UI_WHITE);
     gfx::endTextured();
     char n[2] = {(char)('1' + num), 0};
-    font::draw(n, x0 + HAND_NUM_U * sz, y0 + HAND_NUM_V * sz - 0.2f * sz, 0.4f * sz, c, UI_WHITE, ALIGN_CENTER);
+    font::draw(n, x0 + HAND_NUM_U * sz, y0 + HAND_NUM_V * sz - 0.19f * sz, 0.36f * sz, c, UI_WHITE, ALIGN_CENTER);
 }
 static void hand(float x, float y, Color c, int num) { handEx(x, y, c, num, 0, 0); }
 void pointerHand(float x, float y, int pad) { hand(x, y, PTR_COLORS[pad % input::MAX_PADS], pad); }
