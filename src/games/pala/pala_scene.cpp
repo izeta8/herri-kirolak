@@ -3,7 +3,10 @@
 //  - Lehiaketa: 1v1 (con 1 jugador, contra la CPU de nivel Erraza/Normala/Zaila). Gana quien llega antes a 10/15/22.
 // Controles (los mismos para el mando y la CPU, en Ctl):
 //  - stick del Nunchuk (obligatorio): moverse. Hay que colocarse para que la pelota pase a la distancia de la pala.
-//  - Z + stick: el pelotari se planta y mueve la mira por el frontis y la pared izquierda (biparetas).
+//    El Nunchuk solo sirve para moverse.
+//  - puntero del Wii Remote: la mira va adonde se apunta en el frontis o la pared izquierda (biparetas). Z la fija
+//    (deja de seguir al puntero) y otra Z la suelta. Al empezar el latigazo la mira se queda donde estaba un poco
+//    antes (AIM_SWING_LOOKBACK), porque el puntero sale disparado con el golpe.
 //  - latigazo del Wii Remote: golpe en el pico. La fuerza = velocidad; el momento y el sitio = calidad (punto dulce).
 //  - botón al golpear: B = dejada, nada = a media cancha, A = largo. Saque: A para botarla y latigazo tras el bote.
 #include <stdio.h>
@@ -43,7 +46,10 @@ const float HOWTO_W = 256;  // ancho de la tarjeta "Nola jo"
 // Lo que "aprieta" cada jugador este frame: lo rellena el mando o la CPU
 struct Ctl {
     float mx = 0, my = 0;  // stick
-    bool z = false, a = false, b = false, aDown = false;
+    bool pointer = false;  // el puntero apunta a la pared: la mira lo sigue (si no está fijada)
+    float pu = 0;          // adónde apunta (u, ver aimPoint)
+    bool zDown = false;    // Z: fijar / soltar la mira
+    bool a = false, b = false, aDown = false;
     bool whipStart = false, whip = false;
     float strength = 0;
 };
@@ -86,6 +92,13 @@ struct Player {
     Ctl ctl;
     float aim = 0, aimTarget = 0;  // mira (u, ver tuning AIM_WALL_LEN)
     float aimGlow = 0;
+    bool aimLocked = false;        // fijada con Z
+    bool showAim = false;          // se dibuja su mira (humanos; en la escena 18, la CPU que hace de jugador)
+    float swingHold = 0;           // s que la mira no sigue al puntero (latigazo)
+    float aimHist[AIM_HIST_N] = {}, aimHistDt[AIM_HIST_N] = {};  // mira de los últimos frames (para el latigazo)
+    int aimHistHead = 0;
+    bool ptrOk = false;            // dónde está el puntero (para dibujar un punto cuando la mira está fijada)
+    float ptrX = 0, ptrY = 0;
     // golpe que llegó pronto: se resuelve cuando la pelota llega a su lado
     bool pending = false;
     float pendingT = 0;
@@ -109,8 +122,24 @@ Vec3 aimPoint(float u, float y) {
     if (u >= -1.0f) return Vec3(lerpf(XL + 0.25f, XR - 0.35f, (u + 1) * 0.5f), y, 0.03f);
     return Vec3(XL + 0.03f, y, clampv(-1.0f - u, 0.0f, 1.0f) * AIM_WALL_LEN);
 }
-float aimFromStick(float sx) { return sx >= 0 ? sx : sx * 2.0f; }
-float stickFromAim(float u) { return u >= 0 ? u : u * 0.5f; }
+// Adónde apunta un rayo (desde la cámara): frontis (z = 0) o pared izquierda (x = XL). Si antes llega al suelo, cuenta
+// el punto del suelo (como si apuntara a la pared justo encima). Devuelve false si no va hacia el frontis.
+bool aimFromRay(const Vec3& o, const Vec3& d, float& u) {
+    if (d.z > -0.02f) return false;
+    float t = -o.z / d.z;
+    if (d.y < 0 && o.y + d.y * t < 0) t = -o.y / d.y;  // llega antes al suelo
+    Vec3 h = o + d * t;
+    if (h.x >= XL) {
+        u = clampv((h.x - (XL + 0.25f)) / ((XR - 0.35f) - (XL + 0.25f)) * 2 - 1, -1.0f, 1.0f);
+        return true;
+    }
+    // pared izquierda: el punto donde el rayo cruza x = XL
+    if (d.x >= 0) return false;
+    float tw = (XL - o.x) / d.x;
+    float z = o.z + d.z * tw;
+    u = -1.0f - clampv(z / AIM_WALL_LEN, 0.0f, 1.0f);
+    return true;
+}
 // Altura de la mira dibujada según el tipo de golpe (orientativa)
 float aimHeight(int type) { return type == SHOT_DROP ? 1.5f : type == SHOT_LONG ? 4.4f : 2.7f; }
 int shotTypeOf(const Ctl& c) { return c.b ? SHOT_DROP : c.a ? SHOT_LONG : SHOT_MID; }
@@ -132,6 +161,10 @@ public:
             // Lehiaketa con un jugador: el segundo es la CPU
             p.bot = cfg_.bot[i] || (!cfg_.training && cfg_.numPlayers < 2 && i == 1);
             p.prof = &save::data().profiles[cfg_.profile[i] % MAX_PROFILES];
+            p.showAim = !p.bot;
+#if defined(START_SCENE) && START_SCENE == 18
+            if (i == 0) p.showAim = true;  // prueba: la CPU juega como si fuera el jugador 1 (se ve su mira y su puntero)
+#endif
             p.pel.setup(Appearance::from(*p.prof));
         }
         server_ = 0;
@@ -201,6 +234,7 @@ private:
     Fx fx_[12];
     float shake_ = 0, hitstop_ = 0, newRecord_ = 0, waitNunchuk_ = 0;
     Vec3 camTarget_, camEyeDraw_, camTargetDraw_;
+    float camFovDraw_ = CAM_FOV;
     float camDist_ = 12;
     mutable float camDistTry_ = 12, camFovTry_ = CAM_FOV;
     float camFov_ = CAM_FOV;
@@ -569,7 +603,20 @@ void PalaScene::readHuman(int i) {
     Ctl& c = p.ctl;
     c.mx = in.stickX;
     c.my = in.stickY;
-    c.z = (in.held & WPAD_NUNCHUK_BUTTON_Z) != 0;
+    c.zDown = (in.down & WPAD_NUNCHUK_BUTTON_Z) != 0;
+    // Puntero: rayo desde la cámara del último frame dibujado hasta la pared
+    c.pointer = false;
+    p.ptrOk = in.irValid;
+    if (in.irValid) {
+        p.ptrX = in.irX;
+        p.ptrY = in.irY;
+        Vec3 f = normalize(camTargetDraw_ - camEyeDraw_);
+        Vec3 r = normalize(cross(f, Vec3(0, 1, 0)));
+        Vec3 up = cross(r, f);
+        float halfH = tanf(camFovDraw_ * 0.5f * DEG), halfW = halfH * gfx::screenW() / gfx::SCREEN_H;
+        float nx = in.irX / gfx::screenW() * 2 - 1, ny = 1 - in.irY / gfx::SCREEN_H * 2;
+        c.pointer = aimFromRay(camEyeDraw_, f + r * (nx * halfW) + up * (ny * halfH), c.pu);
+    }
     c.a = (in.held & WPAD_BUTTON_A) != 0;
     c.b = (in.held & WPAD_BUTTON_B) != 0;
     c.aDown = (in.down & WPAD_BUTTON_A) != 0;
@@ -647,11 +694,10 @@ void PalaScene::updateBot(int i, float dt) {
         if (p.botPlanned) {
             p.botContactT -= dt;
             goal = ball_.drop ? pel.pos : p.botStand;
-            // Plantarse y apuntar en el último tramo; los botones del tipo de golpe
-            if (p.botContactT < 0.45f) {
-                c.z = true;
-                c.mx = stickFromAim(p.botAim);
-            }
+            // Apunta con su "puntero" y fija la mira en el último tramo (como un jugador); los botones del tipo de golpe
+            c.pointer = true;
+            c.pu = p.botAim;
+            if (p.botContactT < BOT_LOCK_T && !p.aimLocked) c.zDown = true;
             c.a = p.botType == SHOT_LONG;
             c.b = p.botType == SHOT_DROP;
             c.strength = p.botStrength;
@@ -669,15 +715,15 @@ void PalaScene::updateBot(int i, float dt) {
         // Dejar sitio al otro: un poco apartado de por donde va la pelota
         goal = Vec3(ball_.pos.x > 0 ? -2.0f : 2.5f, 0, RECEIVE_Z);
     }
+    // Ya ha golpeado: suelta la mira
+    if (!p.botPlanned && p.aimLocked && !p.pending && p.swingHold <= 0) c.zDown = true;
     // El stick que llevaría al objetivo
-    if (!c.z) {
-        Vec3 d = goal - pel.pos;
-        d.y = 0;
-        float len = length(d);
-        float k = len > 0.05f ? fminf(len * 1.5f, 1.0f) * level_.speed / len : 0;
-        c.mx = d.x * k;
-        c.my = -d.z * k;
-    }
+    Vec3 d = goal - pel.pos;
+    d.y = 0;
+    float len = length(d);
+    float k = len > 0.05f ? fminf(len * 1.5f, 1.0f) * level_.speed / len : 0;
+    c.mx = d.x * k;
+    c.my = -d.z * k;
 }
 
 void PalaScene::updatePlayer(int i, float dt) {
@@ -706,15 +752,32 @@ void PalaScene::updatePlayer(int i, float dt) {
     }
     const Ctl& c = p.ctl;
 
-    // Moverse, o plantarse y apuntar con Z
+    // Moverse (solo el Nunchuk) y apuntar (puntero; Z fija o suelta la mira)
     Vec3 want(c.mx * PLAYER_SPEED, 0, -c.my * PLAYER_SPEED);
-    if (c.z) {
-        want = want * PLANT_SPEED;
-        p.aimTarget = aimFromStick(c.mx);
+    if (c.zDown && canPlay) {
+        p.aimLocked = !p.aimLocked;
+        audio::play(p.aimLocked ? SFX_OK : SFX_MOVE, p.bot ? 0.15f : 0.45f, p.aimLocked ? 1.25f : 1.0f);
+        // al soltarla, salta otra vez adonde apunta el puntero
     }
+    p.swingHold = fmaxf(0.0f, p.swingHold - dt);
+    if (c.whipStart && canPlay) {
+        // El puntero sale disparado con el golpe: la mira se queda donde estaba hace AIM_SWING_LOOKBACK s
+        float back = 0;
+        int k = p.aimHistHead;
+        for (int n = 0; n < AIM_HIST_N; n++) {
+            k = (k + AIM_HIST_N - 1) % AIM_HIST_N;
+            back += p.aimHistDt[k];
+            if (back >= AIM_SWING_LOOKBACK) break;
+        }
+        if (!p.aimLocked) p.aim = p.aimTarget = p.aimHist[k];
+        p.swingHold = AIM_SWING_HOLD;
+    }
+    if (c.pointer && !p.aimLocked && p.swingHold <= 0) p.aimTarget = c.pu;
     p.aim = approach(p.aim, p.aimTarget, AIM_RATE, dt);
-    p.aimGlow = approach(p.aimGlow, c.z ? 1.0f : 0.0f, 12, dt);
-    pel.setPlanted(c.z);
+    p.aimHist[p.aimHistHead] = p.aim;
+    p.aimHistDt[p.aimHistHead] = dt;
+    p.aimHistHead = (p.aimHistHead + 1) % AIM_HIST_N;
+    p.aimGlow = approach(p.aimGlow, p.aimLocked ? 1.0f : 0.0f, 12, dt);
     if (state_ == ST_SERVE && server_ == i) want = Vec3(want.x, 0, 0);  // al sacar, solo de lado
     pel.vel = approachv(pel.vel, want, PLAYER_ACCEL, dt);
     if (canPlay) {
@@ -1028,6 +1091,7 @@ void PalaScene::draw() {
     gfx::begin3D(cam);
     camEyeDraw_ = cam.eye;
     camTargetDraw_ = cam.target;
+    camFovDraw_ = cam.fov;
     gfx::setFog(true, 70.0f, 260.0f, World::HORIZON);
     fronton_.draw();
     gfx::setFog(false);
@@ -1144,10 +1208,10 @@ void PalaScene::drawEffects2D() {
             gfx::circle(sx, sy, 10 * f.size * (1 - k), withAlpha(UI_WHITE, 1 - k), 16);
         }
     }
-    // Mira de cada humano en la pared (más viva mientras se mantiene Z)
+    // Mira de cada humano en la pared (más viva y con candado cuando está fijada con Z)
     for (int i = 0; i < n_; i++) {
         const Player& p = pl_[i];
-        if (p.bot || !(state_ == ST_RALLY || state_ == ST_SERVE)) continue;
+        if (!p.showAim || !(state_ == ST_RALLY || state_ == ST_SERVE)) continue;
         float sx, sy;
         int type = shotTypeOf(p.ctl);
         if (!gfx::project(aimPoint(p.aim, aimHeight(type)), sx, sy)) continue;
@@ -1160,7 +1224,24 @@ void PalaScene::drawEffects2D() {
         gfx::rect(sx - 1, sy + r - 4, 2, 10, withAlpha(col, 0.5f + 0.5f * g));
         gfx::rect(sx - r - 6, sy - 1, 10, 2, withAlpha(col, 0.5f + 0.5f * g));
         gfx::rect(sx + r - 4, sy - 1, 10, 2, withAlpha(col, 0.5f + 0.5f * g));
-        if (g > 0.5f) font::draw(txt::SHOT_NAMES[type], sx, sy + r + 6, 20, UI_WHITE, rgba(0x20, 0x30, 0x40), ALIGN_CENTER, g);
+        float named = fmaxf(g, p.ctl.a || p.ctl.b ? 1.0f : 0.0f);
+        if (named > 0.5f) font::draw(txt::SHOT_NAMES[type], sx, sy + r + 6, 20, UI_WHITE, rgba(0x20, 0x30, 0x40), ALIGN_CENTER, named);
+        if (g > 0.05f) {
+            // candado: la mira no sigue al puntero
+            float lx = sx + r + 12, ly = sy - r - 8;
+            gfx::arc(lx, ly - 4, 5, 8, PI, 2 * PI, withAlpha(rgba(0x20, 0x30, 0x40), g), 10);
+            gfx::arc(lx, ly - 4, 5.5f, 7.5f, PI, 2 * PI, withAlpha(UI_WHITE, g), 10);
+            gfx::roundRect(lx - 9, ly - 4, 18, 14, 4, withAlpha(col, g));
+            gfx::rect(lx - 1, ly, 2, 5, withAlpha(UI_WHITE, g));
+            // y adónde apunta el puntero ahora (un punto pequeño)
+            float qx = p.ptrX, qy = p.ptrY;
+            bool ok = p.ptrOk;
+            if (p.bot) ok = gfx::project(aimPoint(p.ctl.pu, aimHeight(type)), qx, qy);
+            if (ok) {
+                gfx::circle(qx, qy, 7, withAlpha(rgba(0x20, 0x30, 0x40), 0.5f * g), 12);
+                gfx::circle(qx, qy, 4.5f, withAlpha(col, 0.8f * g), 12);
+            }
+        }
     }
 }
 
@@ -1320,10 +1401,10 @@ void PalaScene::drawHud() {
 
 // Tarjeta "Nola jo" del entrenamiento: los controles de la pala
 void PalaScene::drawHowTo() {
-    float pw = HOWTO_W, ph = 36 + 6 * 32, px = 20, py = 112;
+    float pw = HOWTO_W, ph = 36 + txt::PALA_HOW_N * 32, px = 20, py = 112;
     gfx::roundRectGrad(px, py, pw, ph, 20, UI_GLASS_TOP, UI_GLASS_BOTTOM);
     font::plain(txt::HOW_TO, px + pw / 2, py + 6, 26, UI_TEAL, ALIGN_CENTER);
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < txt::PALA_HOW_N; i++) {
         float y = py + 40 + i * 32;
         font::plain(txt::PALA_HOW[i][0], px + 14, y, 19, UI_TEXT);
         font::plain(txt::PALA_HOW[i][1], px + 128, y + 2, 16, UI_TEXT_LIGHT);

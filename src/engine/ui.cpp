@@ -218,6 +218,9 @@ void hoverFeedback() {
 }
 
 // Mano de Wii: dedo índice apuntando (la punta es el punto exacto), palma del color del jugador con su número
+static void hand(float x, float y, Color c, int num);
+void pointerHand(float x, float y, int pad) { hand(x, y, PTR_COLORS[pad % input::MAX_PADS], pad); }
+
 static void hand(float x, float y, Color c, int num) {
     const float k = 1.4f;
     const Color white = UI_WHITE, line = rgba(0x30, 0x40, 0x50, 170), shadow = rgba(0, 0, 0, 55);

@@ -110,11 +110,15 @@ jugadores → rondas → personajes, con − para CPU) → escena del deporte. `
   `bounces`, `drop` = saque botado). `step()` devuelve eventos con el estado de ese instante; las reglas las aplica la
   escena. `BallPath::predict()` simula hacia delante (con botes y tiempo desde el bote: volea / bote pronto).
 - `pelotari` — `Pelotari`: Mii mirando al frontis (−Z) con la pala en la mano derecha. Piernas con los huesos del cuerpo
-  de Resort (`CharacterPose::legL/legR/kneeL/kneeR`): espera flexionado, carrera, plantado al apuntar, paso al golpear.
+  de Resort (`CharacterPose::legL/legR/kneeL/kneeR`): espera flexionado, carrera, plantado (ya no se usa en la partida), paso al golpear.
   `swing(lado, altura, contactoEn, fuerza)` hace que la pala llegue a la pelota justo en el impacto (se reajusta si ya
   iba). Celebración y lamento (`setMood`). `palaTip()/palaCenter()` para la estela.
-- `pala_scene` — la partida. Cada jugador rellena un `Ctl` (stick, Z, A, B, latigazo) desde el mando (`readHuman`) o
-  la CPU (`updateBot`), y el resto del código es el mismo para los dos.
+- `pala_scene` — la partida. Cada jugador rellena un `Ctl` (stick, puntero → `pu`, Z pulsada, A, B, latigazo) desde el
+  mando (`readHuman`) o la CPU (`updateBot`), y el resto del código es el mismo para los dos.
+  - **Mira**: `readHuman` lanza un rayo desde la cámara del último frame dibujado (`camEyeDraw_`, `camFovDraw_`) por el
+    puntero IR y `aimFromRay()` lo convierte en `u` (frontis, pared izquierda o, si toca antes el suelo, la pared encima).
+    Z alterna `aimLocked`. Al empezar el latigazo, la mira vuelve a la de hace `AIM_SWING_LOOKBACK` (historial
+    `aimHist`) y no sigue al puntero durante `AIM_SWING_HOLD`. `showAim` = se dibuja (humanos; escena 18, la CPU).
   - **Golpe** (`tryHit`): `closest()` busca cuándo pasa la pelota más cerca (historial hacia atrás + `BallPath`); calidad
     = tiempo × sitio × altura con ventanas que se estrechan con la fuerza y en volea/bote pronto. Si llega pronto,
     queda pendiente hasta que la pelota llega.
@@ -123,7 +127,7 @@ jugadores → rondas → personajes, con − para CPU) → escena del deporte. `
     bota más cerca de la profundidad pedida (las biparetas salen solas de la física). La calidad mete error y quita
     velocidad. El peloteo se acelera (`rallyHits_`).
   - **CPU** por niveles (`tuning::BOT_LEVELS`, `MatchConfig::level`): elige dónde golpear en la trayectoria, se coloca a
-    `SWEET_DIST`, se planta y apunta con su Z, elige tipo de golpe según el rival y golpea con su error de tiempo.
+    `SWEET_DIST`, apunta con su "puntero" (`pu`) y fija la mira con Z `BOT_LOCK_T` s antes, elige tipo de golpe según el rival y golpea con su error de tiempo.
   - **Cámara** (`updateCamera`): dirección fija desde atrás-derecha; objetivo entre el pelotari que golpea y la pelota;
     distancia según la z de la pelota (cerca del frontis = cerca); si no caben el que golpea, la pelota y los humanos,
     primero abre el FOV (hasta `CAM_FOV_MAX`) y luego se aleja (hasta `CAM_DIST_MAX`).
@@ -131,7 +135,7 @@ jugadores → rondas → personajes, con − para CPU) → escena del deporte. `
     último golpe, tipo de golpe según los botones y tarjeta "Nola jo" (entrenamiento).
 - `whiptest` — "Pala: kolpe proba": el latigazo en directo y grabación guiada para calibrarlo.
 - `pala_howto` — "Nola jokatu" animado (estilo Resort, como el de aizkolaritza) al empezar el entrenamiento: moverse,
-  apuntar con Z (bipareta), latigazo (Wii Remote 3D de `game/remote3d`), tipos de golpe y punto dulce.
+  apuntar con el puntero y fijar con Z (bipareta), latigazo (Wii Remote 3D de `game/remote3d`), tipos de golpe y punto dulce.
 - `showcase` — escena de prueba 16: un pelotari de cerca repitiendo todas sus animaciones.
 
 ## Puntero y mandos (experiencia de uso)

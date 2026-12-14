@@ -37,6 +37,7 @@ const Pointer& pointer();
 bool pointerOver(float x, float y, float w, float h);  // rectángulo con la esquina arriba a la izquierda
 void usePointer();                    // la escena usa el puntero este frame: se dibujan las manos
 void drawPointers();                  // al final del frame (scenes::frame), si alguien lo pidió
+void pointerHand(float x, float y, int pad);  // la mano del puntero de ese mando (tutoriales)
 void hoverFeedback();                 // clic y vibración corta al pasar el puntero a otro botón
 
 // Lista de opciones navegable con la cruceta o con el puntero

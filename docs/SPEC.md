@@ -103,13 +103,17 @@ del Wii Remote · derecha/revés automático según el lado de la pelota · saqu
 - Calidad alta → la pelota va a donde se apunta, rápida y baja. Calidad baja → sale floja, alta y desviada; muy baja →
   chapa o fuera. Se ve en pantalla: *Bikain! / Ondo / Txarto* + un destello en la pala.
 
-**2. Apuntar con Z + stick (16/10, idea del usuario).** El stick **mueve** al pelotari por la cancha (tiene que estar
-físicamente bien colocado para llegar a la pelota). **Manteniendo Z**, el pelotari se planta y el stick mueve una
-**mira sobre las paredes**: un recorrido continuo que va por la **pared izquierda** (desde el cuadro 4 hasta el txoko) y
-sigue por el **frontis** hasta la raya del lado abierto. Moverse y apuntar no se pueden hacer a la vez.
+**2. Apuntar con el puntero; Z fija la mira (14/12, del usuario; antes Z + stick).** El Nunchuk **solo mueve** al
+pelotari por la cancha (tiene que estar físicamente bien colocado para llegar a la pelota). El **puntero** del Wii
+Remote mueve una **mira sobre las paredes**: va adonde se apunta en la pantalla, por un recorrido continuo que va por la
+**pared izquierda** (desde el cuadro 4 hasta el txoko) y sigue por el **frontis** hasta la raya del lado abierto. Si se
+apunta al suelo, cuenta la pared que hay encima. **Z fija la mira** (candado; deja de seguir al puntero, que sale como un
+punto pequeño) y otra Z la suelta. Moverse y apuntar se pueden hacer a la vez.
+- Al empezar el latigazo el puntero sale disparado: la mira se queda donde estaba un poco antes (`AIM_SWING_LOOKBACK`)
+  y no sigue al puntero durante el golpe (`AIM_SWING_HOLD`). Fijarla con Z antes de golpear es lo más seguro.
 - Si la mira está en la pared, la pelota da primero en ella y luego en el frontis: **bipareta**, sale muy desviada
   hacia el ancho. Cuanto más cerca del txoko, más desvío.
-- Sin Z la mira se queda donde estaba (al principio, en el centro del frontis).
+- Si el puntero no apunta a la pantalla, la mira se queda donde estaba (al principio, en el centro del frontis).
 - La mira solo marca **adónde** (en horizontal); la altura en la pared sale del tipo de golpe y de la fuerza.
 
 **3. Tipo de golpe con los botones del Wii Remote (16/10, del usuario)**, mantenidos al hacer el latigazo:

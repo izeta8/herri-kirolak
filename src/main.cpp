@@ -23,7 +23,8 @@
 // 5 entrenamiento, 6 lehiaketa 4 CPU a la vez, 7 entrenamiento con la CPU, 8 kolpe proba, 9 galería de Miis,
 // 10 pala: entrenamiento, 11 pala: CPU contra CPU, 12 pala: jugador contra la CPU, 13 pala: entrenamiento de la CPU,
 // 14 pala: kolpe proba (latigazo), 15 pala: CPU Zaila contra CPU Zaila a 2 tantos (final y biparetas),
-// 16 pala: animaciones del pelotari de cerca, 17 Aukerak (ajustes)
+// 16 pala: animaciones del pelotari de cerca, 17 Aukerak (ajustes), 18 pala: la CPU hace de jugador 1 contra la CPU
+// (se ven su mira y su puntero: para grabar cómo se juega)
 #ifndef START_SCENE
 #define START_SCENE 0
 #endif
@@ -60,11 +61,12 @@ static Scene* firstScene() {
         case 15:
         case 12:
         case 13:
+        case 18:
             cfg.sport = 1;
             cfg.training = START_SCENE == 10 || START_SCENE == 13;
             cfg.numPlayers = START_SCENE == 11 || START_SCENE == 15 ? 2 : 1;
             cfg.rounds = 1;
-            cfg.bot[0] = START_SCENE == 11 || START_SCENE == 13 || START_SCENE == 15;
+            cfg.bot[0] = START_SCENE == 11 || START_SCENE == 13 || START_SCENE == 15 || START_SCENE == 18;
             cfg.bot[1] = START_SCENE == 11 || START_SCENE == 15;
             if (START_SCENE == 15) cfg.level = 2;  // la difícil: biparetas, dejadas
             return makePalaScene(cfg);

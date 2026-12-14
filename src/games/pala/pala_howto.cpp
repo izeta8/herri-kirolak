@@ -11,7 +11,7 @@
 namespace {
 
 const int NUM_STEPS = 5;
-const float PERIOD[NUM_STEPS] = {3.9f, 4.0f, 2.2f, 4.5f, 4.2f};
+const float PERIOD[NUM_STEPS] = {3.9f, 5.0f, 2.2f, 4.5f, 4.2f};
 const Color GREEN_WALL = rgba(0x5A, 0xAE, 0x7C), GREEN_DARK = rgba(0x3E, 0x86, 0x5C), FLOOR = rgba(0xC8, 0xD6, 0xCE);
 const Color BALL = rgba(0xF6, 0xF4, 0xEC), INK = rgba(0x20, 0x30, 0x40);
 const float TARGETS[4][2] = {{-0.55f, 0.15f}, {0.5f, 0.45f}, {-0.2f, 0.85f}, {0.6f, -0.1f}};  // paso 1 (−1..1)
@@ -85,6 +85,8 @@ bool PalaHowTo::update(float dt, unsigned down) {
     }
     float u = fmodf(t_, per) / per, up = u < prevU_ ? 0 : prevU_;
     // Sonidos sincronizados con la animación
+    if (step_ == 1 && crossed(up, u, 0.45f)) audio::play(SFX_OK, 0.5f, 1.25f);  // Z: fijar (AIM_LOCK_U)
+    if (step_ == 1 && crossed(up, u, 0.8f)) audio::play(SFX_MOVE, 0.5f);        // Z: soltar (AIM_FREE_U)
     if (step_ == 2 && crossed(up, u, 0.42f)) audio::play(SFX_PALA, 0.7f, 1.05f);
     if (step_ == 2 && crossed(up, u, 0.34f)) audio::play(SFX_WHOOSH, 0.45f, 1.2f);
     if (step_ == 3)
@@ -164,7 +166,18 @@ void PalaHowTo::drawMove(float cx, float cy) {
     drawNunchuk(cx - 120, cy + 10, sx, sy, false);
 }
 
-// Paso 2: el frontis de frente y la pared izquierda en perspectiva; la mira va de un lado al otro y llega a la pared
+// Paso 2: el frontis de frente y la pared izquierda en perspectiva. La mano del puntero recorre la pared y la mira la
+// sigue (llega a la pared: bipareta); Z la fija (candado) aunque la mano se vaya, y otra Z la suelta.
+namespace {
+const float AIM_LOCK_U = 0.45f, AIM_FREE_U = 0.8f;  // momentos de las dos Z (fracción del periodo)
+float aimHandAt(float u) {
+    if (u < 0.3f) return lerpf(0.8f, -1.7f, smooth01(u / 0.3f));
+    if (u < AIM_LOCK_U) return lerpf(-1.7f, -0.5f, smooth01((u - 0.3f) / (AIM_LOCK_U - 0.3f)));
+    if (u < AIM_FREE_U) return lerpf(-0.5f, 0.8f, smooth01((u - AIM_LOCK_U) / (AIM_FREE_U - AIM_LOCK_U - 0.05f)));
+    return 0.8f;
+}
+}  // namespace
+
 void PalaHowTo::drawAim(float cx, float cy) {
     const float fx = cx - 20, fy = cy - 95, fw = 190, fh = 150;
     // pared izquierda (trapecio hacia el espectador)
@@ -176,21 +189,37 @@ void PalaHowTo::drawAim(float cx, float cy) {
     gfx::rect(fx, fy + fh, fw, 50, FLOOR);
     gfx::triangle(fx, fy + fh, fx - 70, fy + fh + 50, fx, fy + fh + 50, FLOOR);
     float u = fmodf(t_, PERIOD[1]) / PERIOD[1];
-    // u: 1 (lado abierto) → −2 (pared) y vuelta
-    float a = 1.0f - 3.0f * (0.5f - 0.5f * cosf(2 * PI * u));
-    float rx, ry = fy + fh * 0.45f;
+    // a: 1 (lado abierto) … −1 (esquina) … −2 (pared hacia el espectador)
+    auto place = [&](float a, float& x, float& y) {
+        y = fy + fh * 0.45f;
+        if (a >= -1.0f) x = fx + 14 + (a + 1) * 0.5f * (fw - 28);
+        else {
+            float k = clampv(-1.0f - a, 0.0f, 1.0f);
+            x = fx - k * 60;
+            y += k * 12;
+        }
+    };
+    float hand = aimHandAt(u);
+    bool locked = u >= AIM_LOCK_U && u < AIM_FREE_U;
+    float a = hand;
+    if (locked) a = aimHandAt(AIM_LOCK_U);
+    else if (u >= AIM_FREE_U) a = lerpf(aimHandAt(AIM_LOCK_U), hand, smooth01((u - AIM_FREE_U) / 0.08f));
+    float rx, ry;
+    place(a, rx, ry);
     bool wall = a < -1.0f;
-    if (!wall) rx = fx + 14 + (a + 1) * 0.5f * (fw - 28);
-    else {
-        float k = clampv(-1.0f - a, 0.0f, 1.0f);  // por la pared, hacia el espectador
-        rx = fx - k * 60;
-        ry = fy + fh * 0.45f + k * 12;
+    float pulse = 1.0f + (locked ? 0.12f : 0.04f) * sinf(total_ * 10);
+    float rr = (locked ? 15 : 12) * pulse;
+    gfx::ring(rx, ry, rr, rr + 4, INK, 24);
+    gfx::ring(rx, ry, rr - 2, rr + 2, locked ? UI_TEAL_GLOW : withAlpha(UI_TEAL_GLOW, 0.7f), 24);
+    gfx::rect(rx - 1, ry - rr - 10, 2, 9, UI_TEAL_GLOW);
+    gfx::rect(rx - 1, ry + rr + 1, 2, 9, UI_TEAL_GLOW);
+    if (locked) {
+        float lx = rx + rr + 14, ly = ry - rr - 8;
+        gfx::arc(lx, ly - 4, 5, 8, PI, 2 * PI, INK, 10);
+        gfx::arc(lx, ly - 4, 5.5f, 7.5f, PI, 2 * PI, UI_WHITE, 10);
+        gfx::roundRect(lx - 9, ly - 4, 18, 14, 4, UI_TEAL);
+        gfx::rect(lx - 1, ly, 2, 5, UI_WHITE);
     }
-    float pulse = 1.0f + 0.12f * sinf(total_ * 10);
-    gfx::ring(rx, ry, 14 * pulse, 18 * pulse, INK, 24);
-    gfx::ring(rx, ry, 12 * pulse, 16 * pulse, UI_TEAL_GLOW, 24);
-    gfx::rect(rx - 1, ry - 24, 2, 9, UI_TEAL_GLOW);
-    gfx::rect(rx - 1, ry + 15, 2, 9, UI_TEAL_GLOW);
     if (wall) {
         // la pelota da en la pared, luego en el frontis y sale hacia el ancho
         float k = clampv(-1.0f - a, 0.0f, 1.0f);
@@ -199,8 +228,12 @@ void PalaHowTo::drawAim(float cx, float cy) {
         gfx::triangle(hx, hy - 2, fx + fw + 30, fy + fh + 40, fx + fw + 26, fy + fh + 44, rgba(255, 255, 255, 140));
         font::draw(txt::BIPARETA, fx + fw * 0.6f, fy - 34, 26, UI_GOLD, rgba(0x80, 0x48, 0x00), ALIGN_CENTER);
     }
-    float stick = a >= 0 ? a : a / 2.0f;
-    drawNunchuk(cx - (gfx::widescreen() ? 150 : 138), cy + 20, stick, 0, true);
+    // la mano del puntero (un poco por debajo de la mira para que no la tape)
+    float hx, hy;
+    place(hand, hx, hy);
+    ui::pointerHand(hx + 4, hy + 30 + 6 * sinf(total_ * 2.3f), 0);
+    bool zLit = (u > AIM_LOCK_U - 0.03f && u < AIM_LOCK_U + 0.06f) || (u > AIM_FREE_U - 0.03f && u < AIM_FREE_U + 0.06f);
+    drawNunchuk(cx - (gfx::widescreen() ? 150 : 138), cy + 20, 0, 0, zLit);
 }
 
 // Paso 3: el Wii Remote en 3D hace el latigazo; se llena la fuerza y sale la pelota

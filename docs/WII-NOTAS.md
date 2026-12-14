@@ -115,4 +115,6 @@ la derecha 90°"). **Sin probar en la Wii real**: en "Pala: kolpe proba"
   del mando.
 - En Dolphin el IR sale del ratón aunque la ventana no tenga el foco: si el ratón está encima de la imagen, la mano
   aparece y los menús responden (útil para probar el puntero; las teclas, en cambio, necesitan el foco).
+  Pero el 14/12, en la pala, el puntero **no llegó sin el foco** (la mira no se movió) y con el foco sí: dar el foco
+  antes (`keys.ps1` lo da) y mover el ratón poco a poco.
 

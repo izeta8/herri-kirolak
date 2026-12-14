@@ -20,7 +20,8 @@ editar código ─► compilar ─► probar en Dolphin (capturas + teclas) ─�
 6 lehiaketa 4 CPU a la vez · 7 entrenamiento con la CPU · 8 Kolpe proba · 9 galería de Miis (de cerca; el zoom cambia
 solo cada 4 s) · **pala**: 10 entrenamiento · 11 CPU contra CPU · 12 jugador contra la CPU · 13 entrenamiento de la CPU ·
 14 kolpe proba de la pala (latigazo, grabación guiada S/F/B) · 15 CPU Zaila contra CPU Zaila a 2 tantos (para ver
-el final, los resultados y las biparetas) · 16 animaciones del pelotari de cerca · 17 Aukerak (ajustes). La escena 10 empieza con el tutorial
+el final, los resultados y las biparetas) · 16 animaciones del pelotari de cerca · 17 Aukerak (ajustes) · 18 la CPU hace de jugador 1 contra la CPU, con
+su mira y su candado a la vista (para grabar cómo se juega). La escena 10 empieza con el tutorial
 animado (sin tocar nada avanza solo).
 Con `-Test`, en la pala 1 = latigazo suave y 2 = fuerte; el saque con A (X en Dolphin) y el stick del Nunchuk con WASD. **Al crear algo nuevo, añadir su número.**
 
@@ -37,6 +38,12 @@ Con `-Test`, en la pala 1 = latigazo suave y 2 = fuerte; el saque con A (X en Do
 - **Vídeo para el usuario** (cuando no está en casa): `scripts/record.ps1 -Dol build-test/boot.dol -Seconds 75 -Name x`
   vuelca cada fotograma de Dolphin (vale con la pantalla apagada, donde PrintWindow sale en blanco) y deja
   `build/screenshots/x.gif`; mandarlo con SendUserFile. Restaura la configuración de Dolphin al terminar.
+  Para un **MP4** (mejor que el GIF para una partida): el ffmpeg de `imageio_ffmpeg`
+  (`python -c "import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())"`) con
+  `-framerate 60 -i build/dump-…/Frames/framedump_%d.png -frames:v N -vf scale=1280:-2,format=yuv420p -c:v libx264`;
+  el último fotograma suele quedar cortado (Dolphin se cierra a la fuerza): dejarlo fuera con `-frames:v`.
+- **Puntero en Dolphin** (ratón): solo con la ventana de Dolphin con el foco (p. ej. tras `keys.ps1`) y moviendo el
+  ratón poco a poco (`SetCursorPos` a saltos no llega).
 - En este PC Dolphin tarda **~40 s** en abrir la ventana: esperar con un bucle, no darlo por colgado a los 15 s.
 
 ## 2b. Miis de verdad en Dolphin — `scripts/pull-miis.ps1`

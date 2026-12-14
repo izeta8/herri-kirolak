@@ -52,12 +52,14 @@ Añadir una línea cada vez que decida algo (aunque sea pequeño).
 | 2026-10-16 | **Juego de habilidad**: punto dulce (tiempo + sitio), apuntar con el stick, riesgo con la fuerza, volea y bote pronto, peloteo que se acelera, CPU por niveles (SPEC §6 v2) | "Ahora no es en absoluto un juego de habilidad" |
 | 2026-10-16 | Cámara **isométrica y más cerca**, fija desde **atrás-derecha** (lado de la grada) | Descartó la lateral |
 | 2026-10-16 | No probar en la Wii todavía: **iterar el diseño primero**, por pasos pequeños apuntados en el ROADMAP | Tiene pocos tokens |
-| 2026-10-16 | **Apuntar con Z + stick**: el stick mueve; con Z mantenida el pelotari se planta y el stick mueve una mira en el frontis y la pared izquierda (biparetas). Fuerza = aceleración del golpe | Idea del usuario: "así es habilidad de la persona adónde tira" |
+| 2026-10-16 | ~~**Apuntar con Z + stick**~~ (sustituido el 14/12 por el puntero): el stick mueve; con Z mantenida el pelotari se planta y el stick mueve una mira en el frontis y la pared izquierda (biparetas). Fuerza = aceleración del golpe | Idea del usuario: "así es habilidad de la persona adónde tira" |
 | 2026-10-16 | **Tipo de golpe con botones** al hacer el latigazo: B = dejada, sin botón = media cancha, A = tiro largo; la fuerza = aceleración | Del usuario |
 | 2026-10-16 | Cámara **mucho más cerca** que sigue a la pelota: pelota cerca del frontis → cámara cerca; lejos → lejos | Del usuario |
 | 2026-10-16 | La mira de Z solo marca la **dirección** (recorrido pared izquierda → txoko → frontis); la altura sale del tipo de golpe y la fuerza | Decidido por Claude al juntar botones y mira (revisar con el usuario) |
 | 2026-10-16 | Iterar solo (sin el usuario) hasta un resultado excelente en juego, cámara, estilo y animaciones de Resort | El usuario deja el PC encendido toda la noche |
 | 2026-10-16 | De momento **se queda la marca de bote**; sin valoración de calidad por puntos en entrenamiento | No los eligió |
+| 2026-12-14 | **Apuntar con el puntero IR**, y **Z fija / suelta la mira** (toque, no mantener). El Nunchuk **solo para moverse** (ya no se planta al apuntar). Sustituye a "Z + stick" | Del usuario: "el nunchuck solo sea para mover por la pista" |
+| 2026-12-14 | Con la mira fijada se ve un candado y un punto donde está el puntero; al empezar el latigazo la mira vuelve a donde estaba 0,15 s antes y no se mueve durante el golpe | Decidido por Claude (el puntero salta al golpear). Revisar en la Wii |
 
 ## Experiencia de uso
 | Fecha | Decisión | Motivo / detalle |

@@ -1,6 +1,6 @@
 #pragma once
 // "Nola jokatu" de la pala: tutorial animado al estilo de Wii Sports Resort (como el de aizkolaritza). Cinco pasos:
-// moverse con el Nunchuk, apuntar con Z (biparetas), el latigazo del Wii Remote, los tipos de golpe (B / nada / A) y
+// moverse con el Nunchuk, apuntar con el puntero y fijar la mira con Z (biparetas), el latigazo del Wii Remote, los tipos de golpe (B / nada / A) y
 // el punto dulce. A = siguiente (en el último, empezar), B = anterior. Sin tocar nada, avanza solo.
 
 class PalaHowTo {
