@@ -101,11 +101,15 @@ jugadores → rondas → personajes, con − para CPU) → escena del deporte. `
   Entrenamiento: 1 jugador, cámara que gira con él. Lehiaketa: hasta 4 a la vez en fila (`SPACING` 2.1 m), cámara fija,
   un panel por jugador.
 
-## Pala (`src/games/pala/`) — diseño v2 de habilidad (SPEC §6), frontón provisional
-- `fronton` — malla del frontón: frontis (z = 0) y pared izquierda (x = −COURT_W/2) de bloques de piedra con color
-  algo distinto, chapa, línea de arriba, rayas de los cuadros (falta y pasa en rojo), suelo con sombra suave junto a las
-  paredes, rebote, grada con barandilla; lejos, casas y montes. Público Mii sentado en la grada (`cheer`, `clap`) y
-  números de los cuadros en 2D (`drawLabels`). Medidas en `tuning.h` (sección Palas).
+## Pala (`src/games/pala/`) — diseño v2 de habilidad (SPEC §6), frontón de Urteta (Zarautz)
+- `fronton` — el frontón de Urteta, estilo Wii Sports, en tres mallas: `mesh_` (suelo con oclusión suave, frontis verde
+  enmarcado en rosa con la pilastra y el escudo, pared izquierda con postes numerados —falta y pasa en rosa fuerte—,
+  gradas de hormigón con bancos de madera y barandillas, escalinata del fondo, terreno, camino y valla), `roof_`
+  (cubierta de madera a dos aguas, vigas curvas laminadas, pies sobre la pared izquierda, columnas blancas y farolas) y
+  `far_` (árboles de bolas, baserris y montes). Público Mii sentado en las gradas (`cheer`, `clap`). En 2D
+  (`drawLabels`): números de los postes y URTETA / 1997, proyectados y escalados con la distancia. Medidas de juego en
+  `tuning.h` (sección Palas); las del decorado, constantes arriba de `fronton.cpp`. Los árboles del fondo van más allá
+  de z ≈ 44 para no tapar la cámara (que llega a z ≈ 42), y la cubierta está por encima de su altura máxima (~10,6 m).
 - `ball` — `Ball`: física con subpasos (suelo, frontis, pared izquierda, rebote) y estado de la jugada (`needFrontis`,
   `bounces`, `drop` = saque botado). `step()` devuelve eventos con el estado de ese instante; las reglas las aplica la
   escena. `BallPath::predict()` simula hacia delante (con botes y tiempo desde el bote: volea / bote pronto).
@@ -131,6 +135,8 @@ jugadores → rondas → personajes, con − para CPU) → escena del deporte. `
   - **Cámara** (`updateCamera`): dirección fija desde atrás-derecha; objetivo entre el pelotari que golpea y la pelota;
     distancia según la z de la pelota (cerca del frontis = cerca); si no caben el que golpea, la pelota y los humanos,
     primero abre el FOV (hasta `CAM_FOV_MAX`) y luego se aleja (hasta `CAM_DIST_MAX`).
+    Presentación (`draw`, `PALA_INTRO_T`): desde lo alto de las gradas, junto a las columnas, mirando al frontis con la
+    cubierta encima, y baja a la cámara de juego; abajo, el nombre del frontón (`txt::PALA_PLACE`).
   - Efectos 2D: estela de la pala, anillo en el frontis, chispa del golpe, mira; HUD con marcador, tiempo/sitio del
     último golpe, tipo de golpe según los botones y tarjeta "Nola jo" (entrenamiento).
 - `whiptest` — "Pala: kolpe proba": el latigazo en directo y grabación guiada para calibrarlo.

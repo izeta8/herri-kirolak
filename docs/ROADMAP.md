@@ -138,7 +138,11 @@ Pendiente:
 - [ ] Calibrar el latigazo con datos (escena 14: grabación guiada) y medir el retraso del golpe
 - [ ] Ajustar el ritmo con el usuario: velocidades (`SHOT_SPEED`), profundidades (`SHOT_DEPTH`), nivel de la CPU
 - [ ] ¿Quitar la marca de bote (`SHOW_LANDING`) cuando se lea bien la pelota?
-- [ ] Frontón de Zarautz (fotos del usuario) · 2v2 (delantero y zaguero)
+- [x] **Frontón de Urteta (Zarautz)** a partir de las fotos del usuario, estilo Wii Sports: frontis verde con marco rosa,
+  pilastra URTETA/escudo/1997, pared con postes numerados, cubierta de madera con vigas curvas y columnas blancas,
+  farolas, gradas con bancos de madera y barandilla, escalinata al fondo, árboles; intro desde las gradas (14/12)
+- [ ] Revisar el frontón con el usuario (¿colores, escudo, algo que falte de las fotos?) y la fluidez en la Wii
+- [ ] 2v2 (delantero y zaguero)
 - [ ] Juntar `palas` con `develop` cuando el usuario lo apruebe
 
 ## Experiencia de uso de todo el juego (16/10, repaso pedido por el usuario; no toca el gameplay)

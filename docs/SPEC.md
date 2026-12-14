@@ -93,7 +93,7 @@ El prototipo era demasiado permisivo (casi cualquier latigazo devolvía la pelot
 
 **Base que se mantiene**: 1v1 primero (luego 2v2) · moverse con el **Nunchuk (obligatorio)** · golpe = **latigazo**
 del Wii Remote · derecha/revés automático según el lado de la pelota · saque con **A (bota) + latigazo** · partidos a
-**10/15/22** · frontón provisional ahora, **Zarautz** después.
+**10/15/22** · frontón de **Urteta (Zarautz)** (14/12, de las fotos del usuario).
 
 **1. Punto dulce (tiempo + sitio).** Cada golpe tiene una *calidad* 0..1 = tiempo × sitio:
 - *Tiempo*: diferencia entre el pico del latigazo y el instante ideal (pelota a la altura de la pala). Perfecto

@@ -232,6 +232,7 @@ constexpr const char* PALA_HOW[PALA_HOW_N][2] = {
     {"Nunchuk", "mugitu"}, {"Seinalatu", "zuzendu"}, {"Z", "mira finkatu"}, {"Wii Remote", "jo (indarra)"},
     {"B + jo", "dejada"}, {"jo", "erdira"}, {"A + jo", "luzea"},
 };
+constexpr const char* PALA_PLACE = "Urtetako frontoia, Zarautz";  // presentación de la partida
 constexpr const char* LEVELS[3] = {"Erraza", "Normala", "Zaila"};
 constexpr const char* WHIP_GUIDE[3] = {"LEUN eskuinetik", "GOGOR eskuinetik", "EZKERRETIK"};
 constexpr const char* WHIP_GUIDE_SHORT[3] = {"Leun", "Gogor", "Ezker"};

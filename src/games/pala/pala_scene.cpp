@@ -906,7 +906,7 @@ void PalaScene::update(float dt) {
     stateT_ += dt;
     switch (state_) {
         case ST_INTRO:
-            if (stateT_ > 2.4f || (stateT_ > 0.6f && (downAll & WPAD_BUTTON_A))) {
+            if (stateT_ > PALA_INTRO_T || (stateT_ > 0.6f && (downAll & WPAD_BUTTON_A))) {
                 state_ = ST_SERVE;
                 stateT_ = 0;
                 audio::play(SFX_BELL, 0.5f);
@@ -1080,12 +1080,13 @@ void PalaScene::draw() {
         cam.fov = lerpf(camFov_, 40.0f, k);
     }
     if (state_ == ST_INTRO && !cfg_.demo) {
-        // Presentación (estilo Resort): desde lo alto de la esquina del frontis, con la ikurriña, hasta el juego
-        float k = smooth01(stateT_ / 2.3f);
-        Vec3 e0(XR + 7.0f, 13.0f, -3.0f), t0(-1.0f, 1.0f, 17.0f);
+        // Presentación (estilo Resort): el frontón de Urteta desde lo alto de las gradas, junto a las columnas, mirando
+        // al frontis con el tejado de madera encima; de ahí baja a la cancha
+        float a = smooth01(stateT_ / PALA_INTRO_T), k = smooth01((stateT_ - 1.3f) / (PALA_INTRO_T - 1.4f));
+        Vec3 e0 = lerpv(Vec3(XR + 2.6f, 3.7f, 27.0f), Vec3(XR + 2.2f, 4.1f, 21.0f), a), t0(-2.0f, 6.2f, 1.0f);
         cam.eye = lerpv(e0, cam.eye, k);
         cam.target = lerpv(t0, cam.target, k);
-        cam.fov = lerpf(46.0f, camFov_, k);
+        cam.fov = lerpf(52.0f, camFov_, k);
     }
     cam.zfar = 400;
     gfx::begin3D(cam);
@@ -1349,7 +1350,8 @@ void PalaScene::drawHud() {
     bool anyHuman = false;
     for (int i = 0; i < n_; i++) anyHuman |= !pl_[i].bot;
     bool firstPoint = !cfg_.training && pl_[0].score + pl_[n_ - 1].score == 0;
-    bool howTo = (cfg_.training || firstPoint) && (state_ == ST_SERVE || state_ == ST_INTRO) && anyHuman;
+    bool howTo = (cfg_.training || firstPoint) && (state_ == ST_SERVE || (state_ == ST_INTRO && stateT_ > PALA_INTRO_T - 1.0f)) &&
+                 anyHuman;
     if (state_ == ST_SERVE && !pl_[server_].bot) {
         // Abajo a la derecha, sobre la contracancha: arriba están el frontis y la mira
         float cx = W * 0.78f, cy = 286;
@@ -1380,6 +1382,7 @@ void PalaScene::drawHud() {
         if (cfg_.training) snprintf(buf, sizeof(buf), "%s", txt::PALA_TRAINING_SUB);
         else snprintf(buf, sizeof(buf), txt::POINTS_N, target_);
         font::draw(buf, W / 2, 196, 30, UI_WHITE, UI_TEAL, ALIGN_CENTER, a);
+        font::draw(txt::PALA_PLACE, W / 2, 400, 26, UI_WHITE, rgba(0x20, 0x30, 0x40), ALIGN_CENTER, a);
     } else if (state_ == ST_FINISH) {
         float s = easeOutBack(clampv(stateT_ / 0.3f, 0.0f, 1.0f));
         int w = pl_[0].score >= pl_[1].score ? 0 : 1;

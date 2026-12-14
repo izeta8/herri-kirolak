@@ -75,6 +75,7 @@ constexpr float FALTA_Z = 14.0f;        // saque: tiene que botar entre falta (c
 constexpr float PASA_Z = 24.5f;         // …y pasa (cuadro 7)
 constexpr float SERVE_Z = 17.5f;        // desde donde se saca (cuadro 5)
 constexpr float RECEIVE_Z = 23.0f;      // donde espera el que resta
+constexpr float PALA_INTRO_T = 4.0f;    // s de presentación del frontón al empezar la partida
 
 // --- Palas: pelota ---
 constexpr float BALL_R = 0.035f;        // radio real
