@@ -5,7 +5,10 @@
 #include "engine/input.h"
 #include "game/palette.h"
 #include "game/text.h"
+#include <malloc.h>
 #include <stdio.h>
+#include <string.h>
+#include "hand_bin.h"
 #include <wiiuse/wpad.h>
 
 namespace ui {
@@ -281,26 +284,37 @@ void hoverFeedback() {
     input::rumble(s_ptr.pad, 0.025f);
 }
 
-// Mano del puntero (diseño propio): guante blanco con el índice apuntando (la punta es el punto exacto), puño del color
-// del jugador con su número. Sobre un botón crece un poco y se separa de su sombra (flota); con A pulsada se encoge.
+// Mano del puntero (diseño propio, textura de tools/gen_hand.py): guante blanco recto con el índice hacia arriba; la
+// punta del dedo es el punto exacto. El número del jugador va en la palma, de su color. Sobre un botón crece un poco y
+// se separa de su sombra (flota); con A pulsada se encoge.
+static const float HAND_SIZE = 84.0f;                     // lado del cuadro de la textura en pantalla
+static const float HAND_TIP_U = 0.377f, HAND_TIP_V = 0.02f;  // punta del índice (fracción de la textura)
+static const float HAND_NUM_U = 0.60f, HAND_NUM_V = 0.70f;   // centro del número
+static GXTexObj s_handTex;
+static bool s_handTexOk = false;
+
+static void handTexture() {
+    if (s_handTexOk) return;
+    void* tex = memalign(32, hand_bin_size);
+    memcpy(tex, hand_bin, hand_bin_size);
+    DCFlushRange(tex, hand_bin_size);
+    GX_InitTexObj(&s_handTex, tex, 128, 128, GX_TF_RGBA8, GX_CLAMP, GX_CLAMP, GX_FALSE);
+    GX_InitTexObjLOD(&s_handTex, GX_LINEAR, GX_LINEAR, 0, 0, 0, GX_FALSE, GX_FALSE, GX_ANISO_1);
+    s_handTexOk = true;
+}
+
 static void handEx(float x, float y, Color c, int num, float hover, float pressed) {
-    const float k = 1.4f * (1.0f + 0.1f * hover) * (1.0f - 0.08f * pressed);
-    const Color white = UI_WHITE, line = rgba(0x30, 0x40, 0x50, 170), shadow = rgba(0x06, 0x20, 0x40, 50);
-    auto shape = [&](float dx, float dy, float grow, Color col) {
-        gfx::roundRect(x + dx - (4 + grow) * k, y + dy - grow * k, (11 + 2 * grow) * k, (26 + grow) * k, (5.5f + grow) * k, col);
-        gfx::circle(x + dx + 9 * k, y + dy + 30 * k, (14.5f + grow) * k, col, 22);
-        gfx::circle(x + dx - 4 * k, y + dy + 29 * k, (6 + grow) * k, col, 14);  // pulgar
-    };
-    float lift = 4 + 5 * hover;
-    shape(lift * 0.6f, lift, 0, shadow);
-    shape(0, 0, 1.4f, line);
-    shape(0, 0, 0, white);
-    gfx::roundRect(x - 1 * k, y + 2 * k, 3 * k, 9 * k, 1.5f * k, rgba(0xE6, 0xF0, 0xF8));  // brillo del dedo
-    // puño del color del jugador, con brillo
-    gfx::circle(x + 9 * k, y + 31 * k, 9.5f * k, c, 18);
-    gfx::circle(x + 6.5f * k, y + 28 * k, 3.5f * k, withAlpha(UI_WHITE, 0.35f), 10);
+    handTexture();
+    const float sz = HAND_SIZE * (1.0f + 0.1f * hover) * (1.0f - 0.08f * pressed);
+    const float x0 = x - HAND_TIP_U * sz, y0 = y - HAND_TIP_V * sz;
+    const float lift = 4 + 5 * hover;
+    // color = textura (contorno negro + vértice blanco); la sombra: vértice negro translúcido
+    gfx::beginTextured(&s_handTex, rgba(0, 0, 0), true);
+    gfx::texQuad(x0 + lift * 0.6f, y0 + lift, sz, sz, 0, 0, 1, 1, rgba(0x06, 0x20, 0x40, 60));
+    gfx::texQuad(x0, y0, sz, sz, 0, 0, 1, 1, UI_WHITE);
+    gfx::endTextured();
     char n[2] = {(char)('1' + num), 0};
-    font::plain(n, x + 9 * k, y + 22 * k, 15 * k, white, ALIGN_CENTER);
+    font::draw(n, x0 + HAND_NUM_U * sz, y0 + HAND_NUM_V * sz - 0.2f * sz, 0.4f * sz, c, UI_WHITE, ALIGN_CENTER);
 }
 static void hand(float x, float y, Color c, int num) { handEx(x, y, c, num, 0, 0); }
 void pointerHand(float x, float y, int pad) { hand(x, y, PTR_COLORS[pad % input::MAX_PADS], pad); }
