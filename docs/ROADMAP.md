@@ -52,8 +52,8 @@ Tareas medianas, en orden. Marcar `[x]` al terminar (con commit + push).
 - [ ] Rival fantasma (mejor tiempo)
 
 ## Harness y estructura
-- [x] Documentación para IA: CLAUDE.md índice + docs/ARQUITECTURA, NUEVO-JUEGO, GESTOS, DECISIONES, WII-NOTAS, HARNESS
-- [x] Skills del proyecto (.claude/skills): probar-en-dolphin, mandar-a-wii, calibrar-gesto, nuevo-juego
+- [x] Documentación para IA: `AGENTS.md` (importado por `CLAUDE.md`) + docs/ARQUITECTURA, NUEVO-JUEGO, GESTOS, DECISIONES, WII-NOTAS, HARNESS
+- [x] Skills del proyecto (`.claude/skills/`, enlazadas para Antigravity en `.agents/skills.json`): probar-en-dolphin, mandar-a-wii, calibrar-gesto, nuevo-juego
 - [x] Registro de deportes (`src/game/sports.cpp`) y `MatchConfig` común
 - [x] Récords por deporte en save.dat: v4 añade los de la pala al final (los de aizkolaritza siguen en `records`)
 

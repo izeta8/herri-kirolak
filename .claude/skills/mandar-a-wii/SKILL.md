@@ -7,8 +7,8 @@ description: Manda la versión compilada de Herri Kirolak a la Wii real del usua
 
 1. Compilar la versión adecuada:
    - para jugar: `scripts/build.ps1` → `build/boot.dol`
-   - para arrancar en una escena sin golpes de prueba (p. ej. Kolpe proba), en el bash de devkitPro:
-     `make -j8 OUTDIR=build-rec DEFS='-DSTART_SCENE=8'` → `build-rec/boot.dol`
+   - para arrancar en una escena sin golpes de prueba (p. ej. Kolpe proba):
+     `scripts/build.ps1 -Scene 8 -OutDir build-rec` → `build-rec/boot.dol`
 2. Mandar:
    ```
    & D:\PROYECTOS\herri-kirolak\scripts\deploy.ps1 [-Dol ruta]
