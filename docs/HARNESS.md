@@ -15,6 +15,7 @@ editar código ─► compilar ─► probar en Dolphin (capturas + teclas) ─�
 | `scripts/build.ps1` | `build/boot.dol`: versión para jugar (arranca en el título) |
 | `scripts/build.ps1 -Test -Scene N` | `build-test/boot.dol`: arranca en la escena N y activa `DEBUG_INPUT` (1/2/− = golpes simulados) |
 | `scripts/build.ps1 -Test -Scene N -Extra "-DDEMO_POINTER"` | además, defines extra; `DEMO_POINTER`: el puntero del mando 1 se pasea solo por la pantalla (para probar menús y grabar vídeos: en Dolphin el ratón no siempre llega) |
+| `scripts/build.ps1 -Test -Scene 12 -Extra "-DDEMO_DPAD"` | pala: el mando 1 mueve la mira solo con la cruceta (toques, mantenida a la pared y vuelta), para probarla sin teclas (Dolphin sin el foco) |
 | make directo (bash de devkitPro) | `make OUTDIR=build-rec DEFS='-DSTART_SCENE=8'`: escena N **sin** DEBUG_INPUT (para mandar a la Wii) |
 
 `START_SCENE` (en `main.cpp`): 0 título · 1 menú · 2 preparar partida · 3 jugadores · 4 récords · 5 entrenamiento ·
@@ -22,7 +23,7 @@ editar código ─► compilar ─► probar en Dolphin (capturas + teclas) ─�
 solo cada 4 s) · **pala**: 10 entrenamiento · 11 CPU contra CPU · 12 jugador contra la CPU · 13 entrenamiento de la CPU ·
 14 kolpe proba de la pala (latigazo, grabación guiada S/F/B) · 15 CPU Zaila contra CPU Zaila a 2 tantos (para ver
 el final, los resultados y las biparetas) · 16 animaciones del pelotari de cerca · 17 Aukerak (ajustes) · 18 la CPU hace de jugador 1 contra la CPU, con
-su mira y su candado a la vista (para grabar cómo se juega) · **pala binaka**: 19 cuatro CPU a 2 tantos (final y
+su guía del suelo a la vista y la cámara encuadrándolo (para grabar cómo se juega) · **pala binaka**: 19 cuatro CPU a 2 tantos (final y
 resultados binaka) · 20 jugador 1 con una CPU contra dos CPU · 21 Posizioak (`-Extra "-DPOS_PLAYERS=N"`, 1-4 jugadores). La escena 10 empieza con el tutorial
 animado (sin tocar nada avanza solo).
 Sin teclas (Dolphin sin el foco): `-Scene 2 -Extra "-DSETUP_PREVIEW=PJ"` abre "preparar partida" de la pala directamente en

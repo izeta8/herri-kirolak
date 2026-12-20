@@ -53,6 +53,9 @@ void setBlend(bool on);
 void setCull(bool on);
 void setFog(bool on, float start = 0, float end = 0, Color c = 0);
 void drawMesh(const Mesh& mesh, const Xf& model);
+// Multiplica el color de los vértices (y su alfa) por c en lo que se dibuje después; 0xFFFFFFFF lo quita. Para
+// pintar de cualquier color una malla blanca sin una malla por color. Quitarlo siempre al acabar.
+void setTint(Color c);
 // Para módulos con su propio formato de vértices (los Miis): carga la matriz del modelo (posición y normales) en
 // PNMTX0, y después restore3D() deja otra vez el estado que esperan drawMesh y el resto del motor.
 void loadModelMtx(const Xf& model, float normalScale = 1.0f);  // normalScale deshace una escala uniforme en las normales

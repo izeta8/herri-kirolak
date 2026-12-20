@@ -272,6 +272,21 @@ void drawMesh(const Mesh& mesh, const Xf& model) {
     mesh.call();
 }
 
+void setTint(Color c) {
+    use3DFormat();
+    GX_SetNumTevStages(1);
+    GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORDNULL, GX_TEXMAP_NULL, GX_COLOR0A0);
+    if (c == 0xFFFFFFFF) {
+        GX_SetTevOp(GX_TEVSTAGE0, GX_PASSCLR);
+        return;
+    }
+    GX_SetTevColor(GX_TEVREG0, (GXColor){(u8)colR(c), (u8)colG(c), (u8)colB(c), (u8)colA(c)});
+    GX_SetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_RASC, GX_CC_C0, GX_CC_ZERO);
+    GX_SetTevColorOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+    GX_SetTevAlphaIn(GX_TEVSTAGE0, GX_CA_ZERO, GX_CA_RASA, GX_CA_A0, GX_CA_ZERO);
+    GX_SetTevAlphaOp(GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV);
+}
+
 void loadModelMtx(const Xf& model, float normalScale) {
     Mtx mv, nrm;
     guMtxConcat(s_view, (MtxP)model.m, mv);

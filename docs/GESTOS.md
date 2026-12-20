@@ -68,6 +68,9 @@ pide por turnos LEUN eskuinetik / GOGOR eskuinetik / EZKERRETIK (revés) y etiqu
 
 Valores puestos a ojo a partir del hachazo: **falta grabar latigazos reales** (suaves, normales, fuertes; de derecha
 y de revés) y ajustar con datos. También: comprobar el retraso entre el golpe real y el evento.
+- La **guía del suelo** de la pala se cierra `GUIDE_LEAD` (30 ms, a ojo) antes del contacto porque el evento `whip`
+  llega cuando |a| baja del 85 % del pico (≈ 30 ms tras él, como en el hachazo). **A calibrar**: con telemetría en la
+  Wii, mirar el `tau` de los golpes hechos "al cerrarse el anillo" y llevar `GUIDE_LEAD` a que la media sea ≈ 0.
 
 ### Datos (`tuning-data/`)
 | Fichero | Contenido |

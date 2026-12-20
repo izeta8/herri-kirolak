@@ -103,18 +103,25 @@ del Wii Remote · derecha/revés automático según el lado de la pelota · saqu
 - Calidad alta → la pelota va a donde se apunta, rápida y baja. Calidad baja → sale floja, alta y desviada; muy baja →
   chapa o fuera. Se ve en pantalla: *Bikain! / Ondo / Txarto* + un destello en la pala.
 
-**2. Apuntar con el puntero; Z fija la mira (14/12, del usuario; antes Z + stick).** El Nunchuk **solo mueve** al
-pelotari por la cancha (tiene que estar físicamente bien colocado para llegar a la pelota). El **puntero** del Wii
-Remote mueve una **mira sobre las paredes**: va adonde se apunta en la pantalla, por un recorrido continuo que va por la
-**pared izquierda** (desde el cuadro 4 hasta el txoko) y sigue por el **frontis** hasta la raya del lado abierto. Si se
-apunta al suelo, cuenta la pared que hay encima. **Z fija la mira** (candado; deja de seguir al puntero, que sale como un
-punto pequeño) y otra Z la suelta. Moverse y apuntar se pueden hacer a la vez.
-- Al empezar el latigazo el puntero sale disparado: la mira se queda donde estaba un poco antes (`AIM_SWING_LOOKBACK`)
-  y no sigue al puntero durante el golpe (`AIM_SWING_HOLD`). Fijarla con Z antes de golpear es lo más seguro.
+**2. Apuntar con las flechas izquierda/derecha (20/12, del usuario; antes puntero + Z, y antes Z + stick).** El
+Nunchuk **solo mueve** al pelotari por la cancha (tiene que estar físicamente bien colocado para llegar a la pelota).
+Las **flechas izquierda/derecha** de la cruceta mueven una **mira sobre las paredes**, por un recorrido continuo que va
+por la **pared izquierda** (desde el cuadro 4 hasta el txoko) y sigue por el **frontis** hasta la raya del lado
+abierto. Un toque = un paso pequeño (`AIM_DPAD_STEP`); mantenida, se mueve seguido y cada vez más deprisa
+(`AIM_DPAD_*`). **La mira se queda donde se deja** (también tras golpear). Arriba/abajo no hacen nada (de momento).
+Mientras se mueve se ve el carril de puntos por la pared. Moverse y apuntar se pueden hacer a la vez.
+- Se ven **las miras de todos**, cada una con el color de su jugador y, con varias, su número o "CPU" encima (la CPU
+  mueve la suya como si tuviera flechas, a la misma velocidad).
 - Si la mira está en la pared, la pelota da primero en ella y luego en el frontis: **bipareta**, sale muy desviada
   hacia el ancho. Cuanto más cerca del txoko, más desvío.
-- Si el puntero no apunta a la pantalla, la mira se queda donde estaba (al principio, en el centro del frontis).
 - La mira solo marca **adónde** (en horizontal); la altura en la pared sale del tipo de golpe y de la fuerza.
+
+**2b. Guía en el suelo: dónde ponerse y cuándo golpear (20/12, del usuario: "algo más sutil que llamativo").** Al que le
+toca (humano), un **anillo fino del color del jugador** en el suelo donde tiene que estar para que la pelota pase a la
+distancia de la pala tras el bote, a media altura (lo mismo que elige la CPU), del lado más cercano (de revés si está
+pegado a la pared). Cuando está dentro (`SWEET_DIST_TOL`) se rellena y se aclara. `GUIDE_CLOSE_T` antes de golpear
+aparece un **anillo blanco que se va cerrando** sobre él: el momento de golpear es cuando se cierra (destello dorado si
+estaba en su sitio). Se va en cuanto golpea. Volea y bote pronto siguen siendo posibles, pero la guía no los marca.
 
 **3. Tipo de golpe con los botones del Wii Remote (16/10, del usuario)**, mantenidos al hacer el latigazo:
 - **B: dejada** (bota cerca del frontis) · **sin botón: a media cancha** · **A: tiro largo** (al fondo del frontón).

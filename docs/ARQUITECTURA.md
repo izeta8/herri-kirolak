@@ -25,7 +25,7 @@ nueva → `scenes::frame(dt)` (actualiza y dibuja la escena, fundidos y diálogo
 
 | Módulo | Qué hace | API principal |
 |---|---|---|
-| `gfx` | Vídeo y GX. 3D con 2 luces + ambiente + niebla; 2D en coordenadas virtuales **854×480 (16:9) / 640×480 (4:3)** | `begin3D(Camera)`, `drawMesh(mesh, Xf)`, `setLighting/Depth/Blend/Cull/Fog`, `project(p, sx, sy)`; `begin2D()`, `rect`, `rectGrad`, `roundRect(Grad)`, `circle`, `ring`, `arc`, `triangle`; `screenW()`, `widescreen()` |
+| `gfx` | Vídeo y GX. 3D con 2 luces + ambiente + niebla; 2D en coordenadas virtuales **854×480 (16:9) / 640×480 (4:3)** | `begin3D(Camera)`, `drawMesh(mesh, Xf)`, `setLighting/Depth/Blend/Cull/Fog`, `setTint(c)` (tiñe una malla blanca; quitarlo con 0xFFFFFFFF), `project(p, sx, sy)`; `begin2D()`, `rect`, `rectGrad`, `roundRect(Grad)`, `circle`, `ring`, `arc`, `triangle`; `screenW()`, `widescreen()` |
 | `Xf` (en gfx.h) | Transformaciones encadenables estilo OpenGL | `Xf().translate(p).rotateY(a).scale(s)`, `fromBasis`, `apply`, `applyDir` |
 | `mesh` | Mallas con color por vértice → display lists de GX | `MeshBuilder` (`box`, `sphere`, `cylinder`, `capsule`, `disc`, `tri`, `quad`, campo `xf`) → `build(Mesh&)`; `Mesh::release()` |
 | `font` | Texto con contorno (Nunito OFL, atlas IA8, Latin-1: ñ, tildes) | `font::draw(txt, x, y, size, relleno, contorno, align, alpha)`, `font::plain(...)`, `font::width` |
@@ -126,12 +126,18 @@ pelotariak → `positions`) → escena del deporte. `profiles` (editor con tecla
   el turno son **del equipo** (`teamScore_`, `mustTeam_`): cualquiera de los dos puede golpear. `pickHitter()` decide tras
   cada golpe quién del equipo va a por la pelota (`teamHitter_`, el más cerca del punto de golpe; los humanos con
   ventaja `DOUBLES_HUMAN_PREF`): la CPU solo va si es ella; si no, espera delante o atrás (`rolePos`, al revés que su
-  compañero humano). Al recuperar el saque, binaka saca el otro del equipo (`nextServer_`). Cada jugador rellena un `Ctl` (stick, puntero → `pu`, Z pulsada, A, B, latigazo) desde el
+  compañero humano). Al recuperar el saque, binaka saca el otro del equipo (`nextServer_`). Cada jugador rellena un `Ctl` (stick, mira → `aimNudge`/`aimMove`, A, B, latigazo) desde el
   mando (`readHuman`) o la CPU (`updateBot`), y el resto del código es el mismo para los dos.
-  - **Mira**: `readHuman` lanza un rayo desde la cámara del último frame dibujado (`camEyeDraw_`, `camFovDraw_`) por el
-    puntero IR y `aimFromRay()` lo convierte en `u` (frontis, pared izquierda o, si toca antes el suelo, la pared encima).
-    Z alterna `aimLocked`. Al empezar el latigazo, la mira vuelve a la de hace `AIM_SWING_LOOKBACK` (historial
-    `aimHist`) y no sigue al puntero durante `AIM_SWING_HOLD`. `showAim` = se dibuja (humanos; escena 18, la CPU).
+  - **Mira**: `readHuman` convierte las flechas izquierda/derecha en `aimNudge` (toque) y `aimMove` (mantenida, tras
+    `AIM_DPAD_DELAY`, acelerando); la CPU rellena `aimMove` hacia su `botAim`. `updatePlayer` mueve `aimTarget` (en
+    `AIM_MIN..AIM_MAX`) y suaviza `aim`; `aimGlow` = se está moviendo (se dibuja el carril). `showAim` = se dibuja (todos
+    menos en la demo del título); con más de una mira, etiqueta con el número del mando o "CPU". Las miras no suben de
+    `AIM_TOP_Y` en pantalla (el marcador taparía lo alto del frontis con la cámara lejos).
+  - **Guía del suelo** (`updateGuide` / `drawGuides`, solo `guide` = humanos; escena 18, la CPU del jugador 1):
+    `plannedContact()` busca en `BallPath` el punto "normal" (tras el bote, media altura); `guideAt` = a `SWEET_DIST` a
+    un lado (el más cercano, con histéresis `GUIDE_SWITCH`; pegado a la pared, de revés), `guideT` = cuánto falta. Se
+    dibuja en 3D antes de los pelotaris (no los tapa) con mallas blancas teñidas con `gfx::setTint`. `guideDone` al
+    golpear o al cerrarse (`guideFlash`); se reinicia en cada golpe nuevo.
   - **Golpe** (`tryHit`): `closest()` busca cuándo pasa la pelota más cerca (historial hacia atrás + `BallPath`); calidad
     = tiempo × sitio × altura con ventanas que se estrechan con la fuerza y en volea/bote pronto. Si llega pronto,
     queda pendiente hasta que la pelota llega.
@@ -140,7 +146,7 @@ pelotariak → `positions`) → escena del deporte. `profiles` (editor con tecla
     bota más cerca de la profundidad pedida (las biparetas salen solas de la física). La calidad mete error y quita
     velocidad. El peloteo se acelera (`rallyHits_`).
   - **CPU** por niveles (`tuning::BOT_LEVELS`, `MatchConfig::level`): elige dónde golpear en la trayectoria, se coloca a
-    `SWEET_DIST`, apunta con su "puntero" (`pu`) y fija la mira con Z `BOT_LOCK_T` s antes, elige tipo de golpe según el rival y golpea con su error de tiempo.
+    `SWEET_DIST`, lleva la mira con sus "flechas" (`aimMove`) adonde quiere, elige tipo de golpe según el rival y golpea con su error de tiempo.
   - **Cámara** (`updateCamera`): dirección fija desde atrás-derecha; objetivo entre el pelotari que golpea y la pelota;
     distancia según la z de la pelota (cerca del frontis = cerca); si no caben el que golpea, la pelota y los humanos,
     primero abre el FOV (hasta `CAM_FOV_MAX`) y luego se aleja (hasta `CAM_DIST_MAX`).
@@ -150,7 +156,7 @@ pelotariak → `positions`) → escena del deporte. `profiles` (editor con tecla
     último golpe, tipo de golpe según los botones y tarjeta "Nola jo" (entrenamiento).
 - `whiptest` — "Pala: kolpe proba": el latigazo en directo y grabación guiada para calibrarlo.
 - `pala_howto` — "Nola jokatu" animado (estilo Resort, como el de aizkolaritza) al empezar el entrenamiento: moverse,
-  apuntar con el puntero y fijar con Z (bipareta), latigazo (Wii Remote 3D de `game/remote3d`), tipos de golpe y punto dulce.
+  apuntar con las flechas (bipareta), latigazo (Wii Remote 3D de `game/remote3d`), tipos de golpe y punto dulce.
 - `showcase` — escena de prueba 16: un pelotari de cerca repitiendo todas sus animaciones.
 
 ## Puntero y mandos (experiencia de uso)

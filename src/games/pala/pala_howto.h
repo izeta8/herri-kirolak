@@ -1,6 +1,6 @@
 #pragma once
 // "Nola jokatu" de la pala: tutorial animado al estilo de Wii Sports Resort (como el de aizkolaritza). Cinco pasos:
-// moverse con el Nunchuk, apuntar con el puntero y fijar la mira con Z (biparetas), el latigazo del Wii Remote, los tipos de golpe (B / nada / A) y
+// moverse con el Nunchuk al anillo del suelo, apuntar con las flechas (biparetas), el latigazo del Wii Remote, los tipos de golpe (B / nada / A) y
 // el punto dulce. A = siguiente (en el último, empezar), B = anterior. Sin tocar nada, avanza solo.
 
 class PalaHowTo {
@@ -14,6 +14,7 @@ private:
     void drawNunchuk(float cx, float cy, float sx, float sy, bool zLit);
     void drawMove(float cx, float cy);
     void drawAim(float cx, float cy);
+    void drawDpad(float cx, float cy, int dir);
     void drawWhip(float cx, float cy);
     void drawShots(float cx, float cy);
     void drawSweet(float cx, float cy);

@@ -96,17 +96,27 @@ constexpr float SHOT_SPEED[3][2] = {{8.5f, 12.0f}, {13.0f, 19.0f}, {15.0f, 23.0f
 constexpr float SHOT_DEPTH[3][2] = {{4.5f, 7.0f}, {13.0f, 17.5f}, {24.0f, 28.5f}};
 constexpr float SERVE_DEPTH[3] = {15.5f, 19.0f, 23.0f};  // saque: siempre entre falta y pasa (más o menos al límite)
 constexpr float SHOT_MIN_SPEED_Q = 0.72f;  // con calidad 0 la pelota sale a este × la velocidad
-// Mira (puntero del Wii Remote; Z la fija y la suelta): recorrido continuo. u en [-1, 1] = frontis (de la esquina con la pared al lado abierto);
+// Mira (flechas izquierda/derecha del Wii Remote; se queda donde se deja): recorrido continuo. u en [-1, 1] = frontis (de la esquina con la pared al lado abierto);
 // u en [-2, -1) = pared izquierda, hasta AIM_WALL_LEN m desde el frontis (biparetas)
 constexpr float AIM_WALL_LEN = 7.0f;
 constexpr float AIM_RATE = 14.0f;          // suavizado de la mira
 constexpr float AIM_ERR = 0.9f;            // error de la mira (en u) con calidad 0
 constexpr float AIM_ERR_TIMING = 0.5f;     // y cuánto lo desvía pegar pronto (hacia el ancho) o tarde (hacia la pared)
 constexpr float HEIGHT_ERR = 3.5f;         // error vertical (m/s) con calidad 0: puede acabar en la chapa o alta
-constexpr float AIM_SWING_LOOKBACK = 0.15f; // s: al empezar el latigazo, la mira vuelve a donde estaba hace esto
-constexpr float AIM_SWING_HOLD = 0.6f;     // s: y durante esto no sigue al puntero (sale disparado con el golpe)
-constexpr int AIM_HIST_N = 24;             // frames de mira guardados (más de AIM_SWING_LOOKBACK a 60 Hz)
-constexpr float BOT_LOCK_T = 0.45f;        // s antes del golpe en que la CPU fija la mira con Z
+constexpr float AIM_MIN = -2.0f, AIM_MAX = 1.0f;  // fondo de la pared izquierda … lado abierto del frontis
+constexpr float AIM_DPAD_STEP = 0.08f;     // u que avanza un toque de flecha
+constexpr float AIM_DPAD_DELAY = 0.2f;     // s con la flecha pulsada antes de moverse seguido
+constexpr float AIM_DPAD_SPEED0 = 0.9f;    // u/s al empezar a moverse seguido…
+constexpr float AIM_DPAD_SPEED1 = 2.2f;    // …y al rato (todo el recorrido en ~1,5 s)
+constexpr float AIM_DPAD_RAMP = 0.5f;      // s en pasar de SPEED0 a SPEED1
+// Guía en el suelo (humanos): un anillo donde ponerse para que la pelota pase a la distancia de la pala, y otro que
+// se va cerrando sobre él y se cierra en el momento de golpear
+constexpr float GUIDE_R = 0.34f;           // m: radio del anillo del sitio
+constexpr float GUIDE_CLOSE_T = 0.65f;     // s: el anillo del momento aparece esto antes y se va cerrando
+constexpr float GUIDE_CLOSE_R = 3.2f;      // × GUIDE_R: tamaño del anillo del momento al aparecer
+constexpr float GUIDE_LEAD = 0.03f;        // s: se cierra esto antes del contacto (el latigazo se resuelve ~30 ms tras
+                                           // el pico; A CALIBRAR con telemetría en la Wii)
+constexpr float GUIDE_SWITCH = 0.6f;       // m: cambia de lado (derecha/revés) si el otro está esto más cerca
 // Punto dulce: tiempo (pico del latigazo frente al momento en que la pelota pasa a su lado) y sitio (distancia)
 constexpr float HIT_WINDOW = 0.16f;        // s: fuera de esto, ni la toca
 constexpr float SWEET_TIME = 0.035f;       // s: dentro de esto, tiempo perfecto

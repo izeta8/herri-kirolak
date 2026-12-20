@@ -85,8 +85,7 @@ bool PalaHowTo::update(float dt, unsigned down) {
     }
     float u = fmodf(t_, per) / per, up = u < prevU_ ? 0 : prevU_;
     // Sonidos sincronizados con la animación
-    if (step_ == 1 && crossed(up, u, 0.45f)) audio::play(SFX_OK, 0.5f, 1.25f);  // Z: fijar (AIM_LOCK_U)
-    if (step_ == 1 && crossed(up, u, 0.8f)) audio::play(SFX_MOVE, 0.5f);        // Z: soltar (AIM_FREE_U)
+    if (step_ == 1 && (crossed(up, u, 0.1f) || crossed(up, u, 0.55f))) audio::play(SFX_MOVE, 0.4f, 1.3f);  // flechas
     if (step_ == 2 && crossed(up, u, 0.42f)) audio::play(SFX_PALA, 0.7f, 1.05f);
     if (step_ == 2 && crossed(up, u, 0.34f)) audio::play(SFX_WHOOSH, 0.45f, 1.2f);
     if (step_ == 3)
@@ -157,6 +156,9 @@ void PalaHowTo::drawMove(float cx, float cy) {
     // marca de bote y pelota
     gfx::ring(bx, by, 9, 12, rgba(0xFF, 0xFF, 0xFF, 220), 20);
     ball2D(bx, by, 6);
+    // el anillo del suelo: ahí hay que ponerse
+    float gx = mapX(tx_ - 0.22f), gy = mapY(ty_);
+    gfx::ring(gx, gy, 12, 15, rgba(0x3C, 0xCC, 0xF4, 230), 20);
     float qx = mapX(px_), qy = mapY(py_);
     pelotari2D(qx, qy, 11);
     float dx = (tx_ - 0.22f) - px_, dy = ty_ - py_;
@@ -166,17 +168,39 @@ void PalaHowTo::drawMove(float cx, float cy) {
     drawNunchuk(cx - 120, cy + 10, sx, sy, false);
 }
 
-// Paso 2: el frontis de frente y la pared izquierda en perspectiva. La mano del puntero recorre la pared y la mira la
-// sigue (llega a la pared: bipareta); Z la fija (candado) aunque la mano se vaya, y otra Z la suelta.
+// Paso 2: el frontis de frente y la pared izquierda en perspectiva. La flecha izquierda lleva la mira hasta la pared
+// (bipareta), la derecha la trae de vuelta, y la mira se queda donde se deja.
 namespace {
-const float AIM_LOCK_U = 0.45f, AIM_FREE_U = 0.8f;  // momentos de las dos Z (fracción del periodo)
-float aimHandAt(float u) {
-    if (u < 0.3f) return lerpf(0.8f, -1.7f, smooth01(u / 0.3f));
-    if (u < AIM_LOCK_U) return lerpf(-1.7f, -0.5f, smooth01((u - 0.3f) / (AIM_LOCK_U - 0.3f)));
-    if (u < AIM_FREE_U) return lerpf(-0.5f, 0.8f, smooth01((u - AIM_LOCK_U) / (AIM_FREE_U - AIM_LOCK_U - 0.05f)));
-    return 0.8f;
+const float AIM_L0 = 0.1f, AIM_L1 = 0.45f, AIM_R0 = 0.55f, AIM_R1 = 0.8f;  // flecha izquierda y derecha (fracción)
+float aimAtU(float u) {
+    if (u < AIM_L0) return 0.6f;
+    if (u < AIM_L1) return lerpf(0.6f, -1.7f, (u - AIM_L0) / (AIM_L1 - AIM_L0));
+    if (u < AIM_R0) return -1.7f;
+    if (u < AIM_R1) return lerpf(-1.7f, -0.2f, (u - AIM_R0) / (AIM_R1 - AIM_R0));
+    return -0.2f;
 }
 }  // namespace
+
+// Parte de arriba del Wii Remote con la cruceta; dir = flecha pulsada (−1 izquierda, +1 derecha, 0 ninguna)
+void PalaHowTo::drawDpad(float cx, float cy, int dir) {
+    const Color body = rgba(0xF6, 0xF6, 0xF4), shadow = rgba(0xD0, 0xD4, 0xDA), pad = rgba(0x6A, 0x6E, 0x76);
+    gfx::roundRect(cx - 36 + 4, cy - 70 + 6, 72, 150, 30, rgba(0, 0, 0, 40));
+    gfx::roundRect(cx - 36, cy - 70, 72, 150, 30, body);
+    gfx::circle(cx, cy - 22, 30, shadow, 28);
+    gfx::rect(cx - 24, cy - 30, 48, 16, pad);
+    gfx::rect(cx - 8, cy - 46, 16, 48, pad);
+    float pulse = 0.5f + 0.5f * sinf(total_ * 8);
+    if (dir != 0) {
+        float ax = cx + dir * 16;
+        gfx::roundRect(ax - 11, cy - 33, 22, 22, 6, rgba(0x3C, 0xCC, 0xF4, (int)(150 + 100 * pulse)));
+        gfx::rect(ax - 7, cy - 29, 14, 14, UI_WHITE);
+    }
+    gfx::triangle(cx - 21, cy - 22, cx - 14, cy - 27, cx - 14, cy - 17, dir < 0 ? UI_TEAL : rgba(0xB0, 0xB4, 0xBA));
+    gfx::triangle(cx + 21, cy - 22, cx + 14, cy - 27, cx + 14, cy - 17, dir > 0 ? UI_TEAL : rgba(0xB0, 0xB4, 0xBA));
+    // el botón A debajo
+    gfx::circle(cx, cy + 28, 14, shadow, 20);
+    font::plain("A", cx, cy + 17, 18, UI_TEXT_LIGHT, ALIGN_CENTER);
+}
 
 void PalaHowTo::drawAim(float cx, float cy) {
     const float fx = cx - 20, fy = cy - 95, fw = 190, fh = 150;
@@ -199,27 +223,23 @@ void PalaHowTo::drawAim(float cx, float cy) {
             y += k * 12;
         }
     };
-    float hand = aimHandAt(u);
-    bool locked = u >= AIM_LOCK_U && u < AIM_FREE_U;
-    float a = hand;
-    if (locked) a = aimHandAt(AIM_LOCK_U);
-    else if (u >= AIM_FREE_U) a = lerpf(aimHandAt(AIM_LOCK_U), hand, smooth01((u - AIM_FREE_U) / 0.08f));
+    int dir = u >= AIM_L0 && u < AIM_L1 ? -1 : u >= AIM_R0 && u < AIM_R1 ? 1 : 0;
+    // el carril (adónde puede ir la mira) mientras se mueve
+    if (dir != 0)
+        for (int k = 0; k <= 12; k++) {
+            float qx, qy;
+            place(-2.0f + 3.0f * k / 12.0f, qx, qy);
+            gfx::circle(qx, qy, 3, withAlpha(UI_TEAL_GLOW, 0.8f), 10);
+        }
+    float a = aimAtU(u);
     float rx, ry;
     place(a, rx, ry);
     bool wall = a < -1.0f;
-    float pulse = 1.0f + (locked ? 0.12f : 0.04f) * sinf(total_ * 10);
-    float rr = (locked ? 15 : 12) * pulse;
+    float rr = 13 + (dir != 0 ? 2 : 0);
     gfx::ring(rx, ry, rr, rr + 4, INK, 24);
-    gfx::ring(rx, ry, rr - 2, rr + 2, locked ? UI_TEAL_GLOW : withAlpha(UI_TEAL_GLOW, 0.7f), 24);
+    gfx::ring(rx, ry, rr - 2, rr + 2, UI_TEAL_GLOW, 24);
     gfx::rect(rx - 1, ry - rr - 10, 2, 9, UI_TEAL_GLOW);
     gfx::rect(rx - 1, ry + rr + 1, 2, 9, UI_TEAL_GLOW);
-    if (locked) {
-        float lx = rx + rr + 14, ly = ry - rr - 8;
-        gfx::arc(lx, ly - 4, 5, 8, PI, 2 * PI, INK, 10);
-        gfx::arc(lx, ly - 4, 5.5f, 7.5f, PI, 2 * PI, UI_WHITE, 10);
-        gfx::roundRect(lx - 9, ly - 4, 18, 14, 4, UI_TEAL);
-        gfx::rect(lx - 1, ly, 2, 5, UI_WHITE);
-    }
     if (wall) {
         // la pelota da en la pared, luego en el frontis y sale hacia el ancho
         float k = clampv(-1.0f - a, 0.0f, 1.0f);
@@ -228,12 +248,7 @@ void PalaHowTo::drawAim(float cx, float cy) {
         gfx::triangle(hx, hy - 2, fx + fw + 30, fy + fh + 40, fx + fw + 26, fy + fh + 44, rgba(255, 255, 255, 140));
         font::draw(txt::BIPARETA, fx + fw * 0.6f, fy - 34, 26, UI_GOLD, rgba(0x80, 0x48, 0x00), ALIGN_CENTER);
     }
-    // la mano del puntero (un poco por debajo de la mira para que no la tape)
-    float hx, hy;
-    place(hand, hx, hy);
-    ui::pointerHand(hx + 4, hy + 30 + 6 * sinf(total_ * 2.3f), 0);
-    bool zLit = (u > AIM_LOCK_U - 0.03f && u < AIM_LOCK_U + 0.06f) || (u > AIM_FREE_U - 0.03f && u < AIM_FREE_U + 0.06f);
-    drawNunchuk(cx - (gfx::widescreen() ? 150 : 138), cy + 20, 0, 0, zLit);
+    drawDpad(cx - (gfx::widescreen() ? 150 : 138), cy + 20, dir);
 }
 
 // Paso 3: el Wii Remote en 3D hace el latigazo; se llena la fuerza y sale la pelota
@@ -348,6 +363,16 @@ void PalaHowTo::drawSweet(float cx, float cy) {
     const float pX = cx + 40, lineY = cy - 20;
     // el pelotari de lado y la zona buena a su lado
     gfx::roundRect(pX - 40, lineY - 40, 80, 80, 40, rgba(0x3C, 0xB8, 0x48, 70));
+    // el anillo que se cierra: cuando llega al del sitio, es el momento (el de "justo")
+    {
+        const float rIn = 30, close = 0.3f;
+        float left = hitAt[1] - v;
+        gfx::ring(pX, lineY + 26, rIn, rIn + 4, withAlpha(UI_TEAL, 0.8f), 28);
+        if (left > 0 && left < close) {
+            float r = rIn * lerpf(1.0f, 3.0f, left / close);
+            gfx::ring(pX, lineY + 26, r, r + 2.5f, withAlpha(UI_WHITE, 0.3f + 0.6f * (1 - left / close)), 36);
+        }
+    }
     gfx::circle(pX + 30, lineY - 28, 13, UI_TEAL, 18);
     gfx::roundRect(pX + 22, lineY - 16, 16, 44, 6, rgba(0x26, 0x32, 0x58));
     // la pelota viene de la izquierda

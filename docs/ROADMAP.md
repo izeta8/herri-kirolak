@@ -120,8 +120,8 @@ Hecho:
 - [x] Frontón provisional (bloques, chapa, cuadros numerados, grada con público Mii, ikurriña, paneles, casas y montes)
 - [x] Pelota con física y predicción; reglas: chapa, gainetik, kanpora, luze, motz, bi bote, falta/pasa en el saque; la
   pelota que rueda cuenta como bote; marcador a 10/15/22; saca el que gana el tanto
-- [x] Controles comunes mando/CPU (`Ctl`): Nunchuk solo para moverse (obligatorio), puntero = mira por el frontis y la
-  pared izquierda (biparetas), Z = fijar/soltar la mira (14/12; antes Z + stick), latigazo = golpe y fuerza, B dejada / nada media / A largo; saque A + latigazo
+- [x] Controles comunes mando/CPU (`Ctl`): Nunchuk solo para moverse (obligatorio), flechas izquierda/derecha = mira
+  por el frontis y la pared izquierda (biparetas) (20/12; antes puntero + Z, y antes Z + stick), latigazo = golpe y fuerza, B dejada / nada media / A largo; saque A + latigazo
 - [x] Punto dulce (tiempo × sitio × altura) con ventanas más estrechas con fuerza y en volea / bote pronto; el golpe se
   resuelve simulando la pelota; peloteo que se acelera
 - [x] CPU Erraza / Normala / Zaila (paso en el menú) con los mismos controles
@@ -133,10 +133,16 @@ Hecho:
   animado "Nola jokatu" (5 pasos); resultados con estadísticas; récords en save.dat v4 y página en Errekorrak
 - [x] Kolpe proba de la pala con grabación guiada (S/F/B) para calibrar
 - [x] Mira con el puntero IR y Z para fijarla (tutorial y "Nola jo" al día; escena 18 para grabar cómo se juega)
+- [x] **Comodidad al jugar** (2026-12-20, pedido por el usuario): la mira se mueve con las **flechas izquierda/derecha**
+  y se queda donde se deja (sustituye al puntero + Z); se ven las miras de todos, también la de la CPU, con su color y
+  número/"CPU". **Guía en el suelo**: anillo del color del jugador donde ponerse y un anillo blanco que se cierra en el
+  momento de golpear. Tutorial (pasos 1, 2 y 5) y "Nola jo" al día. Probado en Dolphin (escenas 10, 12 con
+  `DEMO_DPAD`, 18); falta el tacto en la Wii
 
 Pendiente:
-- [ ] **Wii real** (lo primero): moverse, apuntar con el puntero y fijar con Z (¿el puntero se pierde al golpear?
-  `AIM_SWING_LOOKBACK`/`HOLD`), A/B al golpear, saque; ¿se nota el punto dulce o es demasiado
+- [ ] **Wii real** (lo primero): la guía del suelo (¿se ve sin molestar?, ¿el anillo se cierra a tiempo o hay que
+  ajustar `GUIDE_LEAD` con telemetría?, ¿tamaño `GUIDE_R`?), la mira con flechas (¿velocidad `AIM_DPAD_*`?, ¿qué hacer con
+  arriba/abajo?), A/B al golpear, saque; ¿se nota el punto dulce o es demasiado
   estrecho? (`SWEET_TIME`, `HIT_WINDOW`, `SWEET_DIST*`); ¿la cámara marea o está bien? (`CAM_*`); fluidez con el público
 - [ ] Calibrar el latigazo con datos (escena 14: grabación guiada) y medir el retraso del golpe
 - [ ] Ajustar el ritmo con el usuario: velocidades (`SHOT_SPEED`), profundidades (`SHOT_DEPTH`), nivel de la CPU
