@@ -140,6 +140,8 @@ Hecho:
   `DEMO_DPAD`, 18); falta el tacto en la Wii
 
 Pendiente:
+- [x] Arreglo: un toque de flecha llevaba la mira al final (el `Ctl` del humano no se ponía a cero)
+- [x] Cámara: el punto de golpe siempre a la vista con margen (`CAM_HIT_*`; con `-DCAM_DEBUG` se marca y se cuenta cuándo queda fuera: 291 → 32 fotogramas de 720 en la escena 11). Quedan casos al borde: revisar
 - [ ] **Wii real** (lo primero): la guía del suelo (¿se ve sin molestar?, ¿el anillo se cierra a tiempo o hay que
   ajustar `GUIDE_LEAD` con telemetría?, ¿tamaño `GUIDE_R`?), la mira con flechas (¿velocidad `AIM_DPAD_*`?, ¿qué hacer con
   arriba/abajo?), A/B al golpear, saque; ¿se nota el punto dulce o es demasiado

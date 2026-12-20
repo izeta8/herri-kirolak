@@ -207,7 +207,7 @@ private:
     void addFx(int kind, const Vec3& pos, Color c, float size);
     void enterResults();
     void updateCamera(float dt);
-    bool inView(const Vec3& eye, const Vec3& q) const;
+    bool inView(const Vec3& eye, const Vec3& q, float margin = CAM_MARGIN) const;
     void drawEffects2D();
     void drawGuides();
     void drawHud();
@@ -725,6 +725,7 @@ void PalaScene::readHuman(int i, float dt) {
     Ctl& c = p.ctl;
     c.mx = in.stickX;
     c.my = in.stickY;
+    c.aimNudge = c.aimMove = 0;  // (el Ctl del humano no se reinicia entero cada frame)
     // Mira: flechas izquierda/derecha (un toque = un paso; mantenida, se mueve seguido y cada vez más deprisa)
     u32 held = in.held, down = in.down;
 #ifdef DEMO_DPAD
@@ -1134,7 +1135,7 @@ void PalaScene::update(float dt) {
 }
 
 // ¿Cabe el punto q en la pantalla con la cámara en `eye` mirando a lo largo de -dir?
-bool PalaScene::inView(const Vec3& eye, const Vec3& q) const {
+bool PalaScene::inView(const Vec3& eye, const Vec3& q, float margin) const {
     // La cámara mira a target + CAM_LOOK_UP: su dirección real depende de la distancia (aproximada con la del objetivo)
     Vec3 dir = normalize(Vec3(CAM_DIR_X, CAM_DIR_Y, CAM_DIR_Z));
     Vec3 f = normalize(-dir * camDistTry_ + Vec3(0, CAM_LOOK_UP, 0));
@@ -1143,7 +1144,7 @@ bool PalaScene::inView(const Vec3& eye, const Vec3& q) const {
     if (z < 1.0f) return false;
     Vec3 right = normalize(cross(f, Vec3(0, 1, 0)));
     Vec3 up = cross(right, f);
-    float t = tanf(camFovTry_ * 0.5f * DEG) * CAM_MARGIN;
+    float t = tanf(camFovTry_ * 0.5f * DEG) * margin;
     float aspect = gfx::widescreen() ? 16.0f / 9.0f : 4.0f / 3.0f;
     return fabsf(dot(v, up) / z) < t && fabsf(dot(v, right) / z) < t * aspect;
 }
@@ -1160,23 +1161,62 @@ void PalaScene::updateCamera(float dt) {
     // Tras el tanto la pelota está muerta: la cámara se queda con el pelotari
     bool deadBall = state_ == ST_POINT || !ball_.live;
     Vec3 target = lerpv(me, ball, deadBall ? 0.15f : CAM_BALL_WEIGHT);
+    // Dónde se le va a dar a la pelota (el sitio de la guía del suelo, a los dos lados, y la pelota a esa altura):
+    // siempre a la vista, con margen de sobra (CAM_HIT_MARGIN). Si no cabe alejándose (una pelota larga queda casi
+    // debajo de la cámara), el objetivo se va acercando a ese sitio y, al final, deja de exigir que se vea la pelota
+    bool hitKnown = false;
+    Vec3 hitBall, hitStand;
+#ifndef CAM_OLD
+    if (rally_ && !deadBall) {
+#else
+    if (false) {  // prueba: la cámara de antes
+#endif
+        int k = plannedContact();
+        if (k >= 0) {
+            hitKnown = true;
+            hitBall = path_.p[k];
+            hitStand = Vec3(hitBall.x, 0, hitBall.z);
+        }
+    }
     float zk = clampv(ball.z / COURT_LEN, 0.0f, 1.0f);
-    float dist = lerpf(CAM_DIST_NEAR, CAM_DIST_FAR, smooth01(zk));
-    if (state_ == ST_SERVE || (state_ == ST_RALLY && ball_.drop)) dist = CAM_DIST_NEAR + 1.0f;
+    float dist0 = lerpf(CAM_DIST_NEAR, CAM_DIST_FAR, smooth01(zk));
+    if (state_ == ST_SERVE || (state_ == ST_RALLY && ball_.drop)) dist0 = CAM_DIST_NEAR + 1.0f;
     // Que quepan el que golpea (pies y cabeza), la pelota y los humanos: primero se abre el ángulo, luego se aleja
-    float fov = CAM_FOV;
-    for (int k = 0; k < 60 && dist < CAM_DIST_MAX; k++) {
-        Vec3 eye = target + dir * dist;
-        camDistTry_ = dist;
-        camFovTry_ = fov;
-        bool ok = inView(eye, pl_[focus].pel.pos) && inView(eye, pl_[focus].pel.pos + Vec3(0, 1.7f, 0)) &&
-                  (deadBall || inView(eye, ball));
-        // Los humanos siempre; al sacar, los dos (que se vea al que resta)
-        for (int i = 0; i < n_; i++)
-            if (!pl_[i].bot || pl_[i].guide || state_ == ST_SERVE) ok = ok && inView(eye, pl_[i].pel.pos) && inView(eye, pl_[i].pel.pos + Vec3(0, 1.7f, 0));
-        if (ok) break;
-        if (fov < CAM_FOV_MAX) fov += 2.0f;
-        else dist += 0.5f;
+    auto fits = [&](const Vec3& tg, float& dist, float& fov, bool needBall) {
+        dist = dist0;
+        fov = CAM_FOV;
+        for (int k = 0; k < 60; k++) {
+            Vec3 eye = tg + dir * dist;
+            camDistTry_ = dist;
+            camFovTry_ = fov;
+            bool ok = inView(eye, pl_[focus].pel.pos) && inView(eye, pl_[focus].pel.pos + Vec3(0, 1.7f, 0)) &&
+                      (!needBall || deadBall || inView(eye, ball));
+            if (hitKnown)
+                for (int s = -1; s <= 1; s += 2)  // a los dos lados (derecha y revés) y la pelota encima
+                    ok = ok && inView(eye, hitStand + Vec3(s * SWEET_DIST, 0, 0), CAM_HIT_MARGIN) &&
+                         inView(eye, hitBall + Vec3(s * SWEET_DIST, 0.3f, 0), CAM_HIT_MARGIN);
+            // Los humanos siempre; al sacar, los dos (que se vea al que resta)
+            for (int i = 0; i < n_; i++)
+                if (!pl_[i].bot || pl_[i].guide || state_ == ST_SERVE)
+                    ok = ok && inView(eye, pl_[i].pel.pos) && inView(eye, pl_[i].pel.pos + Vec3(0, 1.7f, 0));
+            if (ok) return true;
+            if (dist >= CAM_DIST_MAX) return false;
+            if (fov < CAM_FOV_MAX) fov += 2.0f;
+            else dist += 0.5f;
+        }
+        return false;
+    };
+    float dist = dist0, fov = CAM_FOV;
+    if (!hitKnown) fits(target, dist, fov, true);
+    else {
+        // (peso hacia el sitio del golpe, ¿hace falta ver la pelota?)
+        const float W[] = {CAM_HIT_WEIGHT, 0.5f, 0.5f, 0.7f, 0.9f};
+        const bool B[] = {true, true, false, false, false};
+        Vec3 base = target;
+        for (int pass = 0; pass < 5; pass++) {
+            target = lerpv(base, hitBall, W[pass]);
+            if (fits(target, dist, fov, B[pass])) break;
+        }
     }
     if (state_ == ST_INTRO) {
         // la presentación la hace draw(); aquí la cámara ya espera en su sitio de juego
@@ -1467,6 +1507,18 @@ void PalaScene::drawEffects2D() {
 
 void PalaScene::drawHud() {
     const float W = gfx::screenW();
+#ifdef CAM_DEBUG
+    // prueba: el punto de golpe en magenta; cuadrado rojo arriba a la izquierda si queda fuera (o cerca del borde)
+    if (rally_ && ball_.live && state_ == ST_RALLY) {
+        int k = plannedContact();
+        if (k >= 0) {
+            float sx, sy;
+            bool ok = gfx::project(Vec3(path_.p[k].x, 0, path_.p[k].z), sx, sy);
+            if (ok) gfx::rect(sx - 4, sy - 4, 8, 8, rgba(255, 0, 255));
+            if (!ok || sx < 20 || sx > W - 20 || sy < 20 || sy > gfx::SCREEN_H - 20) gfx::rect(0, 0, 30, 30, rgba(255, 0, 0));
+        }
+    }
+#endif
     char buf[64];
     // Etiquetas flotantes
     for (int i = 0; i < numLabels_; i++) {

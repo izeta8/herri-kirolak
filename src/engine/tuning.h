@@ -171,6 +171,8 @@ constexpr float CAM_DIST_MAX = 19.0f;      // tope al abrirse para no perder al 
 constexpr float CAM_BALL_WEIGHT = 0.6f;    // el objetivo es la pelota con este peso; el resto, el pelotari que golpea
 constexpr float CAM_RATE = 2.6f;           // suavizado
 constexpr float CAM_MARGIN = 0.85f;        // fracción de la pantalla en la que tiene que caber el pelotari
+constexpr float CAM_HIT_MARGIN = 0.7f;     // y en la que tiene que caber el sitio donde se va a golpear (más margen)
+constexpr float CAM_HIT_WEIGHT = 0.3f;     // cuánto se acerca el objetivo de la cámara a ese sitio
 
 // --- Cuerpo de Mii (Wii Sports Resort, game/mii/body) ---
 // Unidades del modelo de Resort: hombros a 9.25 sobre los pies, cuello a 9.7
