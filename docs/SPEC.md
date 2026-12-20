@@ -78,8 +78,88 @@ El aizkolari se sube **encima de un tronco tumbado** y corta **entre sus pies**.
 - Rival de la CPU (fantasma).
 - Distintos troncos (grosor y tipo de madera).
 
-## 6. Otros juegos (después del MVP, uno por uno)
+## 6. Juego 2 — Pala (diseño v2 de habilidad, 16/10/2026)
+
+### Cómo es en la vida real
+Pelota vasca con **pala de madera** en frontón (frontis + pared izquierda; el lado derecho abierto, con la grada).
+La pelota tiene que dar en el **frontis** entre la **chapa** de abajo y la línea de arriba (puede tocar antes la pared
+izquierda) y **solo puede botar una vez** antes de devolverla (o se le da de volea). Saque: el pelotari bota la pelota y
+la golpea; tiene que volver del frontis y caer entre la línea de **falta** y la de **pasa**. En la vida real se juega
+sobre todo por parejas (delantero y zaguero) y a 35–40 tantos.
+
+### Diseño v2: juego de HABILIDAD (16/10/2026)
+El prototipo era demasiado permisivo (casi cualquier latigazo devolvía la pelota). Objetivo: que ganar dependa de
+**colocarse bien, golpear en el momento justo y elegir cuándo arriesgar**, como de verdad.
+
+**Base que se mantiene**: banaka (1v1) y binaka (2v2, desde el 20/12; 1-4 humanos y la CPU en los huecos) · moverse con el **Nunchuk (obligatorio)** · golpe = **latigazo**
+del Wii Remote · derecha/revés automático según el lado de la pelota · saque con **A (bota) + latigazo** · partidos a
+**10/15/22** · frontón de **Urteta (Zarautz)** (14/12, de las fotos del usuario).
+
+**1. Punto dulce (tiempo + sitio).** Cada golpe tiene una *calidad* 0..1 = tiempo × sitio:
+- *Tiempo*: diferencia entre el pico del latigazo y el instante ideal (pelota a la altura de la pala). Perfecto
+  ±`SWEET_TIME` (≈40 ms); fuera de eso cae hasta 0 en `HIT_EARLY/LATE`.
+- *Sitio*: distancia horizontal pelota–pala respecto a la ideal (`SWEET_DIST`, el largo del brazo + pala). Muy cerca
+  (encima) o muy lejos (estirándose) = peor.
+- Calidad alta → la pelota va a donde se apunta, rápida y baja. Calidad baja → sale floja, alta y desviada; muy baja →
+  chapa o fuera. Se ve en pantalla: *Bikain! / Ondo / Txarto* + un destello en la pala.
+
+**2. Apuntar con las flechas izquierda/derecha (20/12, del usuario; antes puntero + Z, y antes Z + stick).** El
+Nunchuk **solo mueve** al pelotari por la cancha (tiene que estar físicamente bien colocado para llegar a la pelota).
+Las **flechas izquierda/derecha** de la cruceta mueven una **mira sobre las paredes**, por un recorrido continuo que va
+por la **pared izquierda** (desde el cuadro 4 hasta el txoko) y sigue por el **frontis** hasta la raya del lado
+abierto. Un toque = un paso pequeño (`AIM_DPAD_STEP`); mantenida, se mueve seguido y cada vez más deprisa
+(`AIM_DPAD_*`). **La mira se queda donde se deja** (también tras golpear). Arriba/abajo no hacen nada (de momento).
+Mientras se mueve se ve el carril de puntos por la pared. Moverse y apuntar se pueden hacer a la vez.
+- Se ven **las miras de todos**, cada una con el color de su jugador y, con varias, su número o "CPU" encima (la CPU
+  mueve la suya como si tuviera flechas, a la misma velocidad).
+- Si la mira está en la pared, la pelota da primero en ella y luego en el frontis: **bipareta**, sale muy desviada
+  hacia el ancho. Cuanto más cerca del txoko, más desvío.
+- La mira solo marca **adónde** (en horizontal); la altura en la pared sale del tipo de golpe y de la fuerza.
+
+**2b. Guía en el suelo: dónde ponerse y cuándo golpear (20/12, del usuario: "algo más sutil que llamativo").** Al que le
+toca (humano), un **anillo fino del color del jugador** en el suelo donde tiene que estar para que la pelota pase a la
+distancia de la pala tras el bote, a media altura (lo mismo que elige la CPU), del lado más cercano (de revés si está
+pegado a la pared). Cuando está dentro (`SWEET_DIST_TOL`) se rellena y se aclara. `GUIDE_CLOSE_T` antes de golpear
+aparece un **anillo blanco que se va cerrando** sobre él: el momento de golpear es cuando se cierra (destello dorado si
+estaba en su sitio). Se va en cuanto golpea. Volea y bote pronto siguen siendo posibles, pero la guía no los marca.
+
+**3. Tipo de golpe con los botones del Wii Remote (16/10, del usuario)**, mantenidos al hacer el latigazo:
+- **B: dejada** (bota cerca del frontis) · **sin botón: a media cancha** · **A: tiro largo** (al fondo del frontón).
+- En el saque: B = justo pasada la falta, sin botón = al medio, A = cerca de la pasa (arriesgado).
+- La **fuerza** (pico de aceleración del latigazo) da la **velocidad**. Una dejada fuerte va baja y rápida: riesgo de
+  chapa. Un tiro largo flojo se queda corto. **Riesgo con la fuerza**: cuanto más fuerte, más pequeño el punto dulce.
+
+**4. Volea y bote pronto.** Darle **antes del bote** (volea) o **justo al botar** (bote pronto, <~80 ms tras el bote)
+tiene una ventana más corta, pero la pelota sale más rápida y el rival tiene menos tiempo. Se anuncia (*Bolea!*,
+*Bote pronto!*).
+
+**5. Peloteo que se acelera.** Cada golpe bueno del peloteo sube la velocidad base un poco (`RALLY_SPEEDUP`, con tope);
+en el tanto siguiente vuelve a la base.
+
+**6. CPU por niveles.** Erraza / Normala / Zaila (se elige al preparar el partido). El nivel cambia su error de tiempo,
+su velocidad, lo que arriesga (chapa, pared) y lo bien que se coloca. La difícil busca la pared y la chapa.
+
+**7. Cámara isométrica, mucho más cerca (16/10).** Fija en diagonal desde **atrás y a la derecha** (lado de la grada),
+en alto, con FOV estrecho; **no gira**. **Sigue a la pelota a lo largo de la cancha**: cuanto más cerca está la pelota
+del frontis, más cerca del frontis está la cámara (y más cerrada); cuanto más se aleja, más se aleja la cámara. Tira
+un poco hacia el pelotari humano para que no se pierda de vista.
+
+Se mantiene la **marca de bote** (ayuda) de momento.
+
+**8. Detalles de pelota de verdad.** Tras cada tanto, el *kantaria* canta el tanteo en euskera («Lau eta bi!», primero
+el que va ganando). El público aplaude los buenos peloteos y salta en los tantos largos.
+
+### Reglas (sin cambios)
+- Tanto perdido si la pelota: da en la chapa o por debajo, por encima de la línea de arriba, fuera de la cancha o del
+  lado abierto antes de botar, bota dos veces, o no llega al frontis.
+- Saca el que ganó el tanto anterior. Saque a un bote entre falta y pasa.
+
+### Modos
+1. **Entrenamendua**: peloteo contra el frontis con tarjeta "Nola jo"; cuenta la racha.
+2. **Lehiaketa**: 1v1 humano contra humano o contra la CPU (con nivel). Resultados y récord.
+
+## 7. Otros juegos (después del MVP, uno por uno)
 Harri-jasotzea, Sokatira, Trontza, Txingak, Lasto altxatzea, Estropadak, Segalariak.
 
-## 7. Fuera de alcance por ahora
+## 8. Fuera de alcance por ahora
 MotionPlus, online, otros idiomas. (El puntero IR, la música y los Miis reales están planificados en el ROADMAP.)

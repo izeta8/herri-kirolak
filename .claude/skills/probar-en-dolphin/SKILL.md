@@ -14,11 +14,11 @@ description: Compila Herri Kirolak y lo prueba en Dolphin con capturas y teclas.
    Si falla, la salida de make está en el error; corregir y repetir.
 3. Arrancar y capturar:
    ```
-   & D:\PROYECTOS\herri-kirolak\scripts\run.ps1 -Dol D:\PROYECTOS\herri-kirolak\build-test\boot.dol
-   Start-Sleep 6
+   & D:\PROYECTOS\herri-kirolak\scripts\run.ps1 -Dol D:\PROYECTOS\herri-kirolak\build-test\boot.dol -Wait
+   Start-Sleep 2
    & D:\PROYECTOS\herri-kirolak\scripts\screenshot.ps1 -Name prueba
    ```
-   Leer `D:\PROYECTOS\herri-kirolak\build\screenshots\prueba.png` con Read y revisarla de verdad (textos cortados,
+   Abrir `D:\PROYECTOS\herri-kirolak\build\screenshots\prueba.png` y revisarla de verdad (textos cortados,
    solapes, cosas fuera de pantalla, colores).
 4. Si hace falta interactuar: `scripts/keys.ps1 X,DOWN,X` (X = A, Z = B, flechas, 1/2 = golpes de prueba,
    E = +, ENTER = HOME, K = punta arriba, M = swing). Varias capturas → unirlas en una cuadrícula con PIL.

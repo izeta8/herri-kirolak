@@ -28,7 +28,19 @@ struct Settings {
     u8 tiltInverted;  // 1 = cambiar izquierda/derecha
     u8 sensitivity;   // 0 suave, 1 normal, 2 fuerte
     u8 raiseInverted; // 1 = "arriba" es -Y en vez de +Y
-    u8 pad[13];
+    u8 rumbleOff;     // 1 = sin vibración (desde el 16/10; en partidas viejas es 0: con vibración)
+    u8 hideLanding;   // 1 = la pala sin la marca de dónde va a botar la pelota
+    u8 seenHowTo[2];  // tutorial "Nola jokatu" ya visto: [0] aizkolaritza, [1] pala (sale solo la primera vez)
+    u8 pad[9];
+};
+
+// Récords de la pala (desde la versión 4)
+struct PalaRecords {
+    u16 bestStreak;  // entrenamiento: golpes buenos seguidos
+    u16 bestRally;   // lehiaketa: golpes del peloteo más largo (con algún humano)
+    char streakName[NAME_LEN + 1];
+    char rallyName[NAME_LEN + 1];
+    u8 pad[4];
 };
 
 struct SaveData {
@@ -38,6 +50,7 @@ struct SaveData {
     Profile profiles[MAX_PROFILES];
     Record records[REC_COUNT];
     Settings settings;  // desde la versión 2
+    PalaRecords pala;   // desde la versión 4
 };
 
 namespace save {

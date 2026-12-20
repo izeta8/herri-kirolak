@@ -50,6 +50,28 @@ resuelve 11–58 ms después del pico.
   (se notaba: "el hacha toca la madera antes que yo"). Ahora la animación espera justo encima y entra en el pico.
 - Sin pausa en el impacto ni temblor, el golpe "no pesa".
 
+## El latigazo (pala) — sin calibrar
+Golpe de pala: un latigazo con el Wii Remote, **sin subirlo antes** (independiente del hachazo, en `stepWhip`).
+Decide el **momento** (el pico es el instante del golpe) y la **fuerza**; el lado (derecha/revés) lo pone el juego.
+Mientras se hace el latigazo, el botón pulsado decide el tipo de golpe (B = dejada, nada = media, A = largo): con B
+(gatillo) o A (pulgar) apretados la muñeca se mueve igual; comprobarlo con la grabación guiada.
+
+| Fase | Cómo se detecta | Constantes (`tuning.h`) |
+|---|---|---|
+| Empieza | \|a\| > `WHIP_START_G` (2,2 g) → evento `whipStart` (para animar) | `WHIP_START_G` |
+| Resolver | en el pico (\|a\| < 0,85 × pico) si el pico ≥ `WHIP_MIN_G` (2,6 g) → evento `whip` | `WHIP_MIN_G`, `PEAK_DROP` |
+| Fuerza | (pico − 2,6) / (7,5 − 2,6) → 0..1 | `WHIP_FULL_G` |
+
+Pantalla de prueba: Aukerak → Kolpe proba (Pala) (`games/pala/whiptest.cpp`, escena 14): gráfica de los 3 ejes y de
+\|a\| con las líneas de inicio y de golpe mínimo, fuerza y pico del último latigazo. **Botón 1 = grabación guiada**:
+pide por turnos LEUN eskuinetik / GOGOR eskuinetik / EZKERRETIK (revés) y etiqueta las lecturas con `S` / `F` / `B`.
+
+Valores puestos a ojo a partir del hachazo: **falta grabar latigazos reales** (suaves, normales, fuertes; de derecha
+y de revés) y ajustar con datos. También: comprobar el retraso entre el golpe real y el evento.
+- La **guía del suelo** de la pala se cierra `GUIDE_LEAD` (30 ms, a ojo) antes del contacto porque el evento `whip`
+  llega cuando |a| baja del 85 % del pico (≈ 30 ms tras él, como en el hachazo). **A calibrar**: con telemetría en la
+  Wii, mirar el `tau` de los golpes hechos "al cerrarse el anillo" y llevar `GUIDE_LEAD` a que la media sea ≈ 0.
+
 ### Datos (`tuning-data/`)
 | Fichero | Contenido |
 |---|---|

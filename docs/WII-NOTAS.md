@@ -92,3 +92,34 @@
   `\n` usar la herramienta Edit o un script Python escrito con Write.
 - `Set-Content` de PowerShell 5 escribe con BOM; gcc lo acepta, pero mejor `[IO.File]::WriteAllText`.
 - El receptor de telemetría corre en segundo plano y se reconecta solo; si se cae, relanzarlo.
+
+## Memoria: mallas dentro de una escena
+- `Mesh` no tiene destructor (a propósito): una malla que es miembro de una escena **se queda en memoria** cuando se
+  cambia de escena. Cada "Berriro jokatu" crea otra escena → fuga. Solución: liberar en el destructor del objeto que la
+  tiene (como `Fronton`, `Log` y `Chips`, sin copias) o hacerla `static`.
+
+## Nunchuk (pala)
+- El stick se lee de `WPADData::exp.nunchuk.js` (`ang` en grados desde arriba en el sentido del reloj, `mag` 0..1):
+  `stickX = sin(ang)`, `stickY = cos(ang)` (en `input.cpp`); la cabecera de wiiuse lo confirma ("hacia arriba 0°, a
+la derecha 90°"). **Sin probar en la Wii real**: en "Pala: kolpe proba"
+  (escena 14) el punto del stick tiene que ir hacia donde se empuja y Z/C/A/B se encienden al pulsarlos. Si va girado,
+  cambiar ahí la fórmula.
+- Z y C llegan en `WPAD_ButtonsHeld` como `WPAD_NUNCHUK_BUTTON_Z/C` (bits altos).
+- **IR y Nunchuk**: si se pone `WPAD_FMT_BTNS_ACC_IR` nada más arrancar, el Nunchuk **no se detecta** (Dolphin:
+  `WPAD_Probe` da tipo 0). Por eso `input` arranca sin IR y se lo pone a cada mando 1 s después de conectarse; y la pala,
+  mientras espera un Nunchuk, llama cada 3 s a `input::refreshExpansion()` (quita el IR un momento) por si lo enchufan
+  con el juego en marcha. Comprobar en la Wii real.
+
+## Puntero IR y pilas
+- `WPADData::battery_level` ya viene en **% (0..100)** en libogc (Dolphin da 100 con pilas llenas), no el byte crudo
+  del mando.
+- En Dolphin el IR sale del ratón aunque la ventana no tenga el foco: si el ratón está encima de la imagen, la mano
+  aparece y los menús responden (útil para probar el puntero; las teclas, en cambio, necesitan el foco).
+  Pero el 14/12, en la pala, el puntero **no llegó sin el foco** (la mira no se movió) y con el foco sí: dar el foco
+  antes (`keys.ps1` lo da) y mover el ratón poco a poco.
+
+
+## PowerShell no distingue mayúsculas en variables (2026-12-14)
+En `build.ps1`, un parámetro `$Defs` pisaba a la variable `$defs` del script y el define extra no llegaba a make.
+Por eso el parámetro se llama `-Extra`. Dolphin además da el IR como "válido" fuera de pantalla cuando el ratón no
+está encima de la ventana: para vídeos de menús usar `-Extra "-DDEMO_POINTER"`.

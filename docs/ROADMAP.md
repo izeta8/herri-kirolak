@@ -46,16 +46,16 @@ Tareas medianas, en orden. Marcar `[x]` al terminar (con commit + push).
 - [x] Icono del Homebrew Channel (`hbc/herri-kirolak/icon.png`, 128×48)
 
 ## Mejoras posibles (Aizkolaritza)
-- [x] Pantalla "Kolpe proba" para ver fuerza e inclinación en vivo (Jokatu → Aizkolaritza → Kolpe proba)
+- [x] Pantalla "Kolpe proba" para ver fuerza e inclinación en vivo (desde el 20/12, en Aukerak → Kolpe proba)
 - [x] Varios jugadores a la vez (en fila, cámara compartida)
 - [ ] Troncos de distinto grosor
 - [ ] Rival fantasma (mejor tiempo)
 
 ## Harness y estructura
-- [x] Documentación para IA: CLAUDE.md índice + docs/ARQUITECTURA, NUEVO-JUEGO, GESTOS, DECISIONES, WII-NOTAS, HARNESS
-- [x] Skills del proyecto (.claude/skills): probar-en-dolphin, mandar-a-wii, calibrar-gesto, nuevo-juego
+- [x] Documentación para IA: `AGENTS.md` (importado por `CLAUDE.md`) + docs/ARQUITECTURA, NUEVO-JUEGO, GESTOS, DECISIONES, WII-NOTAS, HARNESS
+- [x] Skills del proyecto (`.claude/skills/`, enlazadas para Antigravity en `.agents/skills.json`): probar-en-dolphin, mandar-a-wii, calibrar-gesto, nuevo-juego
 - [x] Registro de deportes (`src/game/sports.cpp`) y `MatchConfig` común
-- [ ] Récords por deporte en save.dat (ahora son de aizkolaritza)
+- [x] Récords por deporte en save.dat: v4 añade los de la pala al final (los de aizkolaritza siguen en `records`)
 
 ## Estilo Wii (rama `estilo-wii-sports-resort`, pendiente de que el usuario lo vea en la Wii)
 - [x] UI y menús estilo Wii Sports Resort; fondo de menús = escenario 3D
@@ -98,15 +98,100 @@ Tareas medianas, en orden. Marcar `[x]` al terminar (con commit + push).
 - [ ] Revisar con el usuario en la Wii: parecido de Miis y plaza, y fluidez (hay muchos más polígonos)
 - [x] Tutorial "Nola jokatu" animado estilo Resort: Wii Remote en 3D, estela, JO!, tronco en V, 5 pasos
   (`games/aizkolaritza/howto.cpp`); grabado en Dolphin, sin probar aún en la Wii
+- [x] Interfaz propia "familia Wii" (2026-12-14): botones de cristal con cascada y rebote, mano-cursor con número,
+  logo animado sin "Wii", sonidos nuevos (pop/chime). Grabado en Dolphin; falta verlo en la Wii real
+- [ ] Pantalla de elegir Mii en 3D, y marcador/resultados con el mismo diseño en los dos deportes
 - [ ] Marcador de la partida al estilo Resort
 - [ ] Más caras a elegir (ojos, cejas, bocas, narices) como en el editor de Miis
 - [x] Juntado en `develop` (2026-10-15, aprobado el estilo: "me gusta el estilo conseguido")
 - [ ] Juntar `develop` con `main` cuando lo apruebe (tras probarlo en la Wii real)
 
 ## Próximo
-- [ ] **Puntero IR en los menús** (además de la cruceta)
+- [x] **Puntero IR en los menús** (además de la cruceta)
 - [ ] Probar la lehiaketa con 2-4 mandos reales
-- [ ] Siguiente deporte (skill `nuevo-juego`)
+- [x] Siguiente deporte elegido: **palas** (reglas y controles en SPEC §6 y DECISIONES)
+
+## Fase 5 — Pala (rama `palas`)
+Diseño en `docs/SPEC.md` §6 (v2, habilidad). Código en `src/games/pala/`; constantes en `tuning.h` (sección Palas).
+Escenas de prueba: 10 entrenamiento (con tutorial) · 11 CPU contra CPU · 12 jugador contra CPU · 13 entrenamiento de la
+CPU · 14 kolpe proba · 15 CPU Zaila a 2 tantos · 16 animaciones de cerca (ver `docs/HARNESS.md`).
+
+Hecho:
+- [x] Frontón provisional (bloques, chapa, cuadros numerados, grada con público Mii, ikurriña, paneles, casas y montes)
+- [x] Pelota con física y predicción; reglas: chapa, gainetik, kanpora, luze, motz, bi bote, falta/pasa en el saque; la
+  pelota que rueda cuenta como bote; marcador a 10/15/22; saca el que gana el tanto
+- [x] Controles comunes mando/CPU (`Ctl`): Nunchuk solo para moverse (obligatorio), flechas izquierda/derecha = mira
+  por el frontis y la pared izquierda (biparetas) (20/12; antes puntero + Z, y antes Z + stick), latigazo = golpe y fuerza, B dejada / nada media / A largo; saque A + latigazo
+- [x] Punto dulce (tiempo × sitio × altura) con ventanas más estrechas con fuerza y en volea / bote pronto; el golpe se
+  resuelve simulando la pelota; peloteo que se acelera
+- [x] CPU Erraza / Normala / Zaila (paso en el menú) con los mismos controles
+- [x] Cámara isométrica desde atrás-derecha con zoom según la pelota (abre el ángulo antes de alejarse; no pierde al
+  que golpea ni a los humanos; en el saque, a los dos); intro desde lo alto del frontis
+- [x] Pelotari Resort con piernas (huesos), carrera, plantado, golpe con preparación y final, saltito, celebración y
+  lamento; estela de pala y pelota, chispa, anillo en el frontis, anillo de bote
+- [x] HUD: marcador, tiempo/sitio del último golpe, tipo de golpe según los botones, mira; tarjeta "Nola jo" y tutorial
+  animado "Nola jokatu" (5 pasos); resultados con estadísticas; récords en save.dat v4 y página en Errekorrak
+- [x] Kolpe proba de la pala con grabación guiada (S/F/B) para calibrar
+- [x] Mira con el puntero IR y Z para fijarla (tutorial y "Nola jo" al día; escena 18 para grabar cómo se juega)
+- [x] **Comodidad al jugar** (2026-12-20, pedido por el usuario): la mira se mueve con las **flechas izquierda/derecha**
+  y se queda donde se deja (sustituye al puntero + Z); se ven las miras de todos, también la de la CPU, con su color y
+  número/"CPU". **Guía en el suelo**: anillo del color del jugador donde ponerse y un anillo blanco que se cierra en el
+  momento de golpear. Tutorial (pasos 1, 2 y 5) y "Nola jo" al día. Probado en Dolphin (escenas 10, 12 con
+  `DEMO_DPAD`, 18); falta el tacto en la Wii
+
+Pendiente:
+- [x] Arreglo: un toque de flecha llevaba la mira al final (el `Ctl` del humano no se ponía a cero)
+- [x] Cámara: el punto de golpe siempre a la vista con margen (`CAM_HIT_*`; con `-DCAM_DEBUG` se marca y se cuenta cuándo queda fuera: 291 → 32 fotogramas de 720 en la escena 11). Quedan casos al borde: revisar
+- [ ] **Wii real** (lo primero): la guía del suelo (¿se ve sin molestar?, ¿el anillo se cierra a tiempo o hay que
+  ajustar `GUIDE_LEAD` con telemetría?, ¿tamaño `GUIDE_R`?), la mira con flechas (¿velocidad `AIM_DPAD_*`?, ¿qué hacer con
+  arriba/abajo?), A/B al golpear, saque; ¿se nota el punto dulce o es demasiado
+  estrecho? (`SWEET_TIME`, `HIT_WINDOW`, `SWEET_DIST*`); ¿la cámara marea o está bien? (`CAM_*`); fluidez con el público
+- [ ] Calibrar el latigazo con datos (escena 14: grabación guiada) y medir el retraso del golpe
+- [ ] Ajustar el ritmo con el usuario: velocidades (`SHOT_SPEED`), profundidades (`SHOT_DEPTH`), nivel de la CPU
+- [ ] ¿Quitar la marca de bote (`SHOW_LANDING`) cuando se lea bien la pelota?
+- [x] **Frontón de Urteta (Zarautz)** a partir de las fotos del usuario, estilo Wii Sports: frontis verde con marco rosa,
+  pilastra URTETA/escudo/1997, pared con postes numerados, cubierta de madera con vigas curvas y columnas blancas,
+  farolas, gradas con bancos de madera y barandilla, escalinata al fondo, árboles; intro desde las gradas (14/12)
+- [ ] Revisar el frontón con el usuario (¿colores, escudo, algo que falte de las fotos?) y la fluidez en la Wii
+- [x] **Banaka y binaka** (2026-12-20): 1-4 jugadores; con 1-2 se elige banaka o binaka (2: "elkarrekin" contra 2 CPU o
+  "aurrez aurre", cada uno con una CPU); con 3, 1-2 contra 3 + CPU; con 4, 1-2 contra 3-4. La CPU compañera va a por la
+  pelota si es la que está más cerca y si no espera delante o atrás. Marcador y resultados por parejas. Probado en
+  Dolphin con 4 CPU (escena 19) y jugador + CPU contra 2 CPU (escena 20); el menú, con `SETUP_PREVIEW`
+- [x] **Posizioak** (2026-12-20, idea del usuario, como elegir posiciones en el tenis de Wii Sports): tras elegir
+  pelotari, cada jugador coloca su Mii en un equipo y (binaka) delante o atrás con su cruceta o apuntando; la CPU en los
+  huecos libres; banaka/binaka arriba (con 3-4, binaka); abajo 10/15/22 tantos, que empiezan la partida. Sustituye a los
+  pasos "Banaka ala binaka?" y "Zenbat tantotara?". Capturado en Dolphin con 1-4 jugadores (escena 21); sin probar con mandos
+- [ ] Posizioak en la Wii: ¿se entiende moverse con la cruceta?, ¿con 2+ mandos cada uno mueve el suyo?
+- [ ] Binaka en la Wii real con 2-4 mandos: ¿la CPU compañera se mete en tu pelota o deja pelotas que eran suyas?
+  (`DOUBLES_*` en `tuning.h`); ¿la cámara se aleja demasiado con 4 humanos?; fluidez con 4 pelotaris
+- [ ] Juntar `palas` con `develop` cuando el usuario lo apruebe
+
+## Experiencia de uso de todo el juego (16/10, repaso pedido por el usuario; no toca el gameplay)
+Hallazgos y mejoras, en orden de impacto:
+- [x] **Puntero IR en todos los menús** (decisión del usuario: cruceta Y puntero): mano de cada jugador, el botón bajo
+  el puntero se resalta con una vibración corta, A lo elige; la cruceta sigue funcionando igual
+- [x] **Jokalariak**: confirmar antes de borrar (ahora borra al instante); avisar al salir con cambios sin guardar;
+  lista con el mismo estilo de cristal que el resto; teclado con puntero
+- [x] **Mandos en partida**: si se apaga el Wii Remote de un humano, pausa con "Konektatu N. Wii Remote-a" (ahora el
+  mando 1 pasa a controlar a los dos sin avisar); en "Aukeratu" se ve qué mando es de cada jugador y si falta (y el
+  Nunchuk en la pala)
+- [x] **Preparar partida**: indicador de pasos (kirola → modua → …) para saber dónde estás
+- [x] **Batería baja** del Wii Remote: aviso pequeño, y las pilas de cada mando en el diálogo de HOME
+- [x] Tutoriales "Nola jokatu": salen solos solo la primera vez (luego, en la pausa de los dos deportes) y se saltan
+  con +
+- [x] Pausa en la lehiaketa: "Berriz hasi" y "Menura itzuli" piden confirmación (`ui::Confirm`)
+- [x] "Jokatu" recuerda lo último elegido (deporte, modo, jugadores, tantos/troncos, nivel, personajes y CPU)
+- [x] Título sin mandos: "Piztu Wii Remote-a"; ayudas de abajo dentro de la zona segura de la tele
+- [x] Repaso de menús (2026-12-20): al elegir la pala, los modos explicaban la aizkolaritza ("Enbor bat…",
+  "Azkarrena irabazle!"): ahora cada deporte trae los suyos (`Sport::trainingDesc/competitionDesc`); "Kolpe proba" sale de
+  los modos y pasa a **Aukerak** (fila con el deporte, A la abre; al salir vuelve ahí); elegir pelotari sin solapes con la
+  ayuda de abajo. Revisado con capturas en Dolphin
+- [x] **Aukerak** (ajustes) en el menú principal: vibración, marca de bote de la pala, sensibilidad e inversiones del
+  hachazo, y dónde se guarda
+
+## Arreglos pendientes
+- [x] Aizkolaritza: las mallas de `Log` y `Chips` se liberan al cambiar de escena (antes, fuga en cada "Berriro
+  jokatu"; ver WII-NOTAS)
 
 ## Más adelante
 - [ ] Cansancio bien diseñado (desactivado ahora)

@@ -1,0 +1,39 @@
+#pragma once
+// El frontón de Urteta (Zarautz) para la pala, al estilo Wii Sports (ver fronton.cpp). Medidas de juego en
+// engine/tuning.h (sección Palas).
+#include "engine/mesh.h"
+#include "game/character.h"
+
+class Fronton {
+public:
+    // Las mallas no tienen destructor: sin esto, cada partida nueva dejaría la anterior en memoria. La escena se borra
+    // antes de dibujar el fotograma siguiente, así que liberar aquí es seguro. (No copiar un Fronton.)
+    Fronton() = default;
+    Fronton(const Fronton&) = delete;
+    Fronton& operator=(const Fronton&) = delete;
+    ~Fronton() {
+        mesh_.release();
+        roof_.release();
+        far_.release();
+    }
+    void build();
+    void update(float dt);
+    void draw();
+    // 2D, después de la escena: números de los postes de la pared izquierda y URTETA / 1997 en la pilastra
+    void drawLabels();
+    void cheer(float seconds) { cheerT_ = fmaxf(cheerT_, seconds); }
+    void clap(float seconds) { clapT_ = fmaxf(clapT_, seconds); }
+
+    static constexpr int MAX_CROWD = 18;
+
+private:
+    struct Fan {
+        Vec3 pos;
+        float phase, jump, jumpV;
+        Appearance look;
+    };
+    Mesh mesh_, roof_, far_;
+    Fan fans_[MAX_CROWD];
+    int numFans_ = 0;
+    float time_ = 0, cheerT_ = 0, clapT_ = 0;
+};

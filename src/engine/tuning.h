@@ -57,6 +57,123 @@ constexpr float TURN_ALLOWED = 0.6f;         // profundidad (× radio) para pode
 constexpr float TURN_PROMPT = 0.9f;          // profundidad para mostrar "Buelta eman!"
 constexpr float SIDE_MAX = 1.3f;             // profundidad máxima por lado (× radio)
 
+// --- Palas: latigazo y nunchuk (sin datos reales todavía: calibrar con telemetría) ---
+constexpr float WHIP_START_G = 2.2f;    // |a| que inicia el latigazo
+constexpr float WHIP_MIN_G = 2.6f;      // pico mínimo para que sea golpe
+constexpr float WHIP_FULL_G = 7.5f;     // pico que da fuerza máxima
+constexpr float WHIP_COOLDOWN = 0.25f;  // s entre latigazos
+constexpr float STICK_DEADZONE = 0.15f;
+
+// --- Palas: frontón (m). El frontis está en z = 0 y la cancha va hacia +z; pared izquierda en x = -COURT_W/2 ---
+constexpr float COURT_LEN = 30.0f;      // largo de la cancha (frontón corto)
+constexpr float COURT_W = 10.0f;        // ancho (de la pared izquierda a la línea del lado abierto)
+constexpr float CUADRO = 3.5f;          // separación de las rayas de la pared izquierda
+constexpr float WALL_H = 10.0f;         // altura del frontis y de la pared izquierda
+constexpr float CHAPA_H = 0.9f;         // chapa: la pelota tiene que dar por encima
+constexpr float TOP_LINE = 9.5f;        // línea de arriba del frontis
+constexpr float FALTA_Z = 14.0f;        // saque: tiene que botar entre falta (cuadro 4)…
+constexpr float PASA_Z = 24.5f;         // …y pasa (cuadro 7)
+constexpr float SERVE_Z = 17.5f;        // desde donde se saca (cuadro 5)
+constexpr float RECEIVE_Z = 23.0f;      // donde espera el que resta
+constexpr float PALA_INTRO_T = 4.0f;    // s de presentación del frontón al empezar la partida
+
+// --- Palas: pelota ---
+constexpr float BALL_R = 0.035f;        // radio real
+constexpr float BALL_DRAW_R = 0.11f;    // radio con el que se dibuja (si no, no se ve desde la cámara)
+constexpr float BALL_G = 9.8f;
+constexpr float FLOOR_E = 0.62f;        // rebote vertical en el suelo
+constexpr float FLOOR_F = 0.86f;        // y lo que conserva en horizontal
+constexpr float FRONTIS_E = 0.62f;      // rebote en el frontis (velocidad normal)
+constexpr float FRONTIS_F = 0.9f;       // y lo que conserva en tangencial
+constexpr float WALL_E = 0.7f;          // pared izquierda
+constexpr float DROP_VY = -4.0f;        // saque: velocidad con la que el pelotari bota la pelota (m/s)
+constexpr float DROP_Y = 1.0f;          // altura desde la que la suelta
+
+// --- Palas: golpe (diseño v2 de habilidad, SPEC §6) ---
+// Tipo de golpe según el botón pulsado al hacer el latigazo: 0 = B dejada, 1 = nada (media), 2 = A largo.
+// Velocidad horizontal hacia la mira (m/s) con la fuerza mínima y máxima, y dónde bota al volver (z)
+constexpr float SHOT_SPEED[3][2] = {{8.5f, 12.0f}, {13.0f, 19.0f}, {15.0f, 23.0f}};
+constexpr float SHOT_DEPTH[3][2] = {{4.5f, 7.0f}, {13.0f, 17.5f}, {24.0f, 28.5f}};
+constexpr float SERVE_DEPTH[3] = {15.5f, 19.0f, 23.0f};  // saque: siempre entre falta y pasa (más o menos al límite)
+constexpr float SHOT_MIN_SPEED_Q = 0.72f;  // con calidad 0 la pelota sale a este × la velocidad
+// Mira (flechas izquierda/derecha del Wii Remote; se queda donde se deja): recorrido continuo. u en [-1, 1] = frontis (de la esquina con la pared al lado abierto);
+// u en [-2, -1) = pared izquierda, hasta AIM_WALL_LEN m desde el frontis (biparetas)
+constexpr float AIM_WALL_LEN = 7.0f;
+constexpr float AIM_RATE = 14.0f;          // suavizado de la mira
+constexpr float AIM_ERR = 0.9f;            // error de la mira (en u) con calidad 0
+constexpr float AIM_ERR_TIMING = 0.5f;     // y cuánto lo desvía pegar pronto (hacia el ancho) o tarde (hacia la pared)
+constexpr float HEIGHT_ERR = 3.5f;         // error vertical (m/s) con calidad 0: puede acabar en la chapa o alta
+constexpr float AIM_MIN = -2.0f, AIM_MAX = 1.0f;  // fondo de la pared izquierda … lado abierto del frontis
+constexpr float AIM_DPAD_STEP = 0.08f;     // u que avanza un toque de flecha
+constexpr float AIM_DPAD_DELAY = 0.2f;     // s con la flecha pulsada antes de moverse seguido
+constexpr float AIM_DPAD_SPEED0 = 0.9f;    // u/s al empezar a moverse seguido…
+constexpr float AIM_DPAD_SPEED1 = 2.2f;    // …y al rato (todo el recorrido en ~1,5 s)
+constexpr float AIM_DPAD_RAMP = 0.5f;      // s en pasar de SPEED0 a SPEED1
+// Guía en el suelo (humanos): un anillo donde ponerse para que la pelota pase a la distancia de la pala, y otro que
+// se va cerrando sobre él y se cierra en el momento de golpear
+constexpr float GUIDE_R = 0.34f;           // m: radio del anillo del sitio
+constexpr float GUIDE_CLOSE_T = 0.65f;     // s: el anillo del momento aparece esto antes y se va cerrando
+constexpr float GUIDE_CLOSE_R = 3.2f;      // × GUIDE_R: tamaño del anillo del momento al aparecer
+constexpr float GUIDE_LEAD = 0.03f;        // s: se cierra esto antes del contacto (el latigazo se resuelve ~30 ms tras
+                                           // el pico; A CALIBRAR con telemetría en la Wii)
+constexpr float GUIDE_SWITCH = 0.6f;       // m: cambia de lado (derecha/revés) si el otro está esto más cerca
+// Punto dulce: tiempo (pico del latigazo frente al momento en que la pelota pasa a su lado) y sitio (distancia)
+constexpr float HIT_WINDOW = 0.16f;        // s: fuera de esto, ni la toca
+constexpr float SWEET_TIME = 0.035f;       // s: dentro de esto, tiempo perfecto
+constexpr float SWEET_DIST = 0.78f;        // m: distancia ideal del cuerpo a la pelota (brazo + pala)
+constexpr float SWEET_DIST_TOL = 0.2f;     // m: dentro de esto, sitio perfecto
+constexpr float SWEET_DIST_FALL = 0.5f;    // m más allá de la tolerancia hasta calidad mínima
+constexpr float SWEET_DIST_MIN_Q = 0.15f;  // calidad de sitio al límite del alcance
+constexpr float REACH = 1.4f;              // m: más lejos, no llega
+constexpr float REACH_Y_MIN = 0.1f, REACH_Y_MAX = 2.4f;
+constexpr float SWEET_Y_LO = 0.35f, SWEET_Y_HI = 1.55f;  // alturas cómodas; fuera, peor calidad
+constexpr float WINDOW_STRONG = 0.7f;      // con fuerza máxima las ventanas se estrechan a esto…
+constexpr float WINDOW_SOFT = 1.25f;       // …y con la mínima se ensanchan a esto
+constexpr float WINDOW_VOLLEY = 0.75f;     // volea y bote pronto: ventana más corta…
+constexpr float SPEED_VOLLEY = 1.12f;      // …pero la pelota sale más rápida
+constexpr float BOTE_PRONTO_T = 0.09f;     // s tras el bote que cuentan como bote pronto
+constexpr float Q_GREAT = 0.85f, Q_GOOD = 0.5f;  // Bikain! / Ondo / Txarto
+// Peloteo que se acelera
+constexpr float RALLY_SPEEDUP = 0.03f;     // por golpe bueno
+constexpr float RALLY_SPEEDUP_MAX = 0.3f;
+constexpr float PLAYER_SPEED = 6.5f;       // m/s corriendo con el stick
+constexpr float PLAYER_ACCEL = 14.0f;      // suavizado de la carrera
+constexpr float PLAYER_GAP = 0.8f;         // m: los dos pelotaris no se acercan más que esto
+// Binaka (2 contra 2): dónde espera cada uno, y a quién le toca la pelota
+constexpr float DOUBLES_FRONT_Z = 12.5f;   // m: el de delante (aurrelaria) espera aquí
+constexpr float DOUBLES_BACK_Z = 23.0f;    // m: el de atrás (atzelaria)
+constexpr float DOUBLES_MID_Z = 18.5f;     // m: un humano más atrás que esto juega "atrás" (su CPU se pone delante)
+constexpr float DOUBLES_HUMAN_PREF = 1.0f; // m: ventaja del humano al decidir quién va a por la pelota
+constexpr float FINISH_MATE_X = 1.3f;      // m: al ganar, el compañero se pone a este lado del ganador
+constexpr bool SHOW_LANDING = true;        // marca dónde va a botar la pelota (ayuda; se puede quitar en Aukerak)
+// CPU por niveles (0 erraza, 1 normala, 2 zaila)
+struct BotLevel {
+    float timingNoise;  // s de error en el momento del golpe
+    float distNoise;    // m de error al colocarse
+    float speed;        // × PLAYER_SPEED
+    float mistake;      // probabilidad de un golpe muy a destiempo
+    float risk;         // 0..1: cuánto busca la pared, el ancho y las dejadas
+};
+constexpr BotLevel BOT_LEVELS[3] = {
+    {0.07f, 0.35f, 0.75f, 0.14f, 0.15f},
+    {0.045f, 0.2f, 0.88f, 0.07f, 0.45f},
+    {0.025f, 0.1f, 1.0f, 0.03f, 0.8f},
+};
+constexpr float BOT_MISTAKE_NOISE = 0.13f;
+// Cámara isométrica (desde atrás a la derecha, en alto) con zoom según la distancia de la pelota al frontis
+constexpr float CAM_DIR_X = 0.3f, CAM_DIR_Y = 0.38f, CAM_DIR_Z = 0.8f;  // del objetivo a la cámara (se normaliza)
+constexpr float CAM_FOV = 30.0f;
+constexpr float CAM_FOV_MAX = 44.0f;      // para que quepa todo se abre el ángulo antes de alejarse (más perspectiva)
+constexpr float CAM_LOOK_UP = 1.6f;       // m por encima del objetivo a los que mira (para ver el frontis)
+constexpr float CAM_DIST_NEAR = 7.0f;      // pelota junto al frontis
+constexpr float CAM_DIST_FAR = 12.0f;      // pelota al fondo
+constexpr float CAM_DIST_MAX = 19.0f;      // tope al abrirse para no perder al pelotari
+constexpr float CAM_BALL_WEIGHT = 0.6f;    // el objetivo es la pelota con este peso; el resto, el pelotari que golpea
+constexpr float CAM_RATE = 2.6f;           // suavizado
+constexpr float CAM_MARGIN = 0.85f;        // fracción de la pantalla en la que tiene que caber el pelotari
+constexpr float CAM_HIT_MARGIN = 0.7f;     // y en la que tiene que caber el sitio donde se va a golpear (más margen)
+constexpr float CAM_HIT_WEIGHT = 0.3f;     // cuánto se acerca el objetivo de la cámara a ese sitio
+
 // --- Cuerpo de Mii (Wii Sports Resort, game/mii/body) ---
 // Unidades del modelo de Resort: hombros a 9.25 sobre los pies, cuello a 9.7
 constexpr float MII_BODY_UNIT = 0.0886f;     // m por unidad: hombros a 0.82 m (como el cuerpo anterior)

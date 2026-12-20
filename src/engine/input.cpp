@@ -23,12 +23,30 @@ static void onData(s32 chan, const WPADData* d) {
     if (s_queued[chan] < QUEUE) s_queue[chan][s_queued[chan]++] = Vec3(d->gforce.x, d->gforce.y, d->gforce.z);
 }
 
+static int s_vresW = 640, s_vresH = 480;
+
 void init() {
     WPAD_Init();
+    // Sin IR al principio: si se enciende la cámara IR nada más conectar, el Nunchuk no llega a detectarse (visto en
+    // Dolphin). El IR se activa en cada mando un segundo después de conectarse (update)
     WPAD_SetDataFormat(WPAD_CHAN_ALL, WPAD_FMT_BTNS_ACC);
+    WPAD_SetVRes(WPAD_CHAN_ALL, s_vresW, s_vresH);
     WPAD_SetIdleTimeout(300);
     s_t0 = gettime();
 }
+
+void setPointerArea(int w, int h) {
+    s_vresW = w;
+    s_vresH = h;
+    WPAD_SetVRes(WPAD_CHAN_ALL, w, h);
+}
+
+int batteryBars(int chan) {
+    if (chan < 0 || chan >= MAX_PADS || !s_pads[chan].connected) return -1;
+    return clampv(((int)s_pads[chan].battery + 12) / 25, 0, 4);
+}
+
+bool batteryLow(int chan) { return chan >= 0 && chan < MAX_PADS && s_pads[chan].connected && s_pads[chan].battery < 20; }
 
 void setTiltInverted(bool inv) { s_tiltSign = inv ? -1.0f : 1.0f; }
 void setSensitivity(int level) { s_chopMinG = tuning::CHOP_MIN_G[clampv(level, 0, 2)]; }
@@ -55,11 +73,44 @@ static float rollOf(const Vec3& g) {
     return clampv(g.x / tuning::TILT_FULL_G, -1.0f, 1.0f) * tuning::TILT_SIGN * s_tiltSign;
 }
 
+// Latigazo (palas): |a| supera WHIP_START_G → se espera al pico → golpe si el pico llega a WHIP_MIN_G
+static void stepWhip(Pad& p, float m, float dt) {
+    using namespace tuning;
+    switch (p.whipSt) {
+        case 0:
+            if (m > WHIP_START_G) {
+                p.whipSt = 1;
+                p.whipT = 0;
+                p.whipPeak = m;
+                p.whipStart = true;
+            }
+            break;
+        case 1:
+            p.whipT += dt;
+            p.whipPeak = fmaxf(p.whipPeak, m);
+            if ((p.whipPeak >= WHIP_MIN_G && m < PEAK_DROP * p.whipPeak) || m < SWING_END_G || p.whipT > SWING_MAX_TIME) {
+                if (p.whipPeak >= WHIP_MIN_G) {
+                    p.whip.happened = true;
+                    p.whip.peakG = p.whipPeak;
+                    p.whip.strength = clampv((p.whipPeak - WHIP_MIN_G) / (WHIP_FULL_G - WHIP_MIN_G), 0.0f, 1.0f);
+                }
+                p.whipSt = 2;
+                p.whipT = WHIP_COOLDOWN;
+            }
+            break;
+        default:
+            p.whipT -= dt;
+            if (p.whipT <= 0 && m < SWING_END_G) p.whipSt = 0;
+            break;
+    }
+}
+
 // Procesa una lectura del acelerómetro
 static void step(Pad& p, const Vec3& a, float dt) {
     using namespace tuning;
     p.accel = a;
     float m = length(a);
+    stepWhip(p, m, dt);
     // La gravedad solo se actualiza cuando el mando va despacio (si no, mide el movimiento)
     if (fabsf(m - 1.0f) < 0.3f) p.grav = approachv(p.grav, a, 10.0f, dt);
     float gl = fmaxf(length(p.grav), 0.5f);
@@ -168,16 +219,58 @@ void update(float dt) {
     for (int i = 0; i < MAX_PADS; i++) {
         Pad& p = s_pads[i];
         p.chop = Chop();
-        p.swingStart = p.swingAbort = false;
+        p.whip = Whip();
+        p.swingStart = p.swingAbort = p.whipStart = false;
         u32 type;
+        bool wasConnected = p.connected;
         p.connected = WPAD_Probe(i, &type) == WPAD_ERR_NONE;
         if (!p.connected) {
             p.held = p.down = 0;
             p.state = SW_IDLE;
+            p.irValid = false;
+            p.irOn = false;
+            p.nunchuk = false;
+            p.stickX = p.stickY = 0;
             continue;
         }
         p.held = WPAD_ButtonsHeld(i);
         p.down = WPAD_ButtonsDown(i);
+        WPADData* wd = WPAD_Data(i);
+        if (!wasConnected) p.connT = 0;
+        p.connT += dt;
+        if (p.connT >= 1.0f && !p.irOn) {
+            WPAD_SetDataFormat(i, WPAD_FMT_BTNS_ACC_IR);
+            WPAD_SetVRes(i, s_vresW, s_vresH);
+            p.irOn = true;
+        }
+        p.irValid = wd && wd->ir.valid;
+        if (p.irValid) {
+            p.irX = wd->ir.x;
+            p.irY = wd->ir.y;
+        }
+#ifdef DEMO_POINTER
+        // Prueba / vídeos (scripts/build.ps1 -Test -Extra "-DDEMO_POINTER"): el puntero del mando 1 pasea solo por la mitad
+        // izquierda de la pantalla, donde están los menús (en Dolphin el ratón no siempre llega)
+        if (i == 0 && p.connT > 1.5f) {  // siempre: Dolphin da IR "válido" fuera de la pantalla si el ratón no está encima
+            float tt = p.connT;
+            p.irValid = true;
+            p.irX = s_vresW * (0.3f + 0.16f * sinf(tt * 0.55f));
+            p.irY = s_vresH * (0.5f + 0.3f * sinf(tt * 0.83f + 0.6f));
+        }
+#endif
+        p.battery = wd ? wd->battery_level : 0;
+        p.nunchuk = wd && wd->exp.type == WPAD_EXP_NUNCHUK;
+        p.stickX = p.stickY = 0;
+        if (p.nunchuk) {
+            // ang: grados desde arriba en el sentido del reloj; mag: 0..1
+            float mag = wd->exp.nunchuk.js.mag;
+            if (mag > tuning::STICK_DEADZONE) {
+                float k = clampv((mag - tuning::STICK_DEADZONE) / (1.0f - tuning::STICK_DEADZONE), 0.0f, 1.0f);
+                float ang = wd->exp.nunchuk.js.ang * DEG;
+                p.stickX = sinf(ang) * k;
+                p.stickY = cosf(ang) * k;
+            }
+        }
         int n = s_queued[i];
         if (n == 0) {
             WPADData* d = WPAD_Data(i);
@@ -203,6 +296,11 @@ void update(float dt) {
             p.chop.strength = 0.9f;
             p.chop.tilt = (p.down & WPAD_BUTTON_1) ? -1.0f : (p.down & WPAD_BUTTON_2) ? 1.0f : 0.0f;
         }
+        // Latigazos simulados (palas): 1 = suave, 2 = fuerte
+        if (p.down & (WPAD_BUTTON_1 | WPAD_BUTTON_2)) {
+            p.whip.happened = p.whipStart = true;
+            p.whip.strength = (p.down & WPAD_BUTTON_2) ? 0.85f : 0.2f;
+        }
 #endif
         if (p.rumbleT > 0) {
             p.rumbleT -= dt;
@@ -225,7 +323,14 @@ u32 allDown() {
     return r;
 }
 
+static bool s_rumbleOn = true;
+void setRumbleEnabled(bool on) {
+    s_rumbleOn = on;
+    if (!on) stopRumble();
+}
+
 void rumble(int chan, float seconds) {
+    if (!s_rumbleOn) return;
     if (chan < 0 || chan >= MAX_PADS || !s_pads[chan].connected) return;
     s_pads[chan].rumbleT = seconds;
     WPAD_Rumble(chan, 1);
@@ -236,6 +341,13 @@ void stopRumble() {
         s_pads[i].rumbleT = 0;
         WPAD_Rumble(i, 0);
     }
+}
+
+void refreshExpansion(int chan) {
+    if (chan < 0 || chan >= MAX_PADS || !s_pads[chan].connected) return;
+    WPAD_SetDataFormat(chan, WPAD_FMT_BTNS_ACC);
+    s_pads[chan].irOn = false;
+    s_pads[chan].connT = 0;
 }
 
 int connectedCount() {

@@ -277,7 +277,7 @@ public:
             if (g_recording) toggleRecording();
             save::write();
             audio::play(SFX_BACK, 0.7f);
-            scenes::go(makeSetupScene());
+            scenes::go(makeSettingsScene());  // se abre desde Aukerak
         }
     }
 

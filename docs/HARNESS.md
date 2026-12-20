@@ -14,25 +14,42 @@ editar código ─► compilar ─► probar en Dolphin (capturas + teclas) ─�
 |---|---|
 | `scripts/build.ps1` | `build/boot.dol`: versión para jugar (arranca en el título) |
 | `scripts/build.ps1 -Test -Scene N` | `build-test/boot.dol`: arranca en la escena N y activa `DEBUG_INPUT` (1/2/− = golpes simulados) |
-| make directo (bash de devkitPro) | `make OUTDIR=build-rec DEFS='-DSTART_SCENE=8'`: escena N **sin** DEBUG_INPUT (para mandar a la Wii) |
+| `scripts/build.ps1 -Test -Scene N -Extra "-DDEMO_POINTER"` | además, defines extra; `DEMO_POINTER`: el puntero del mando 1 se pasea solo por la pantalla (para probar menús y grabar vídeos: en Dolphin el ratón no siempre llega) |
+| `scripts/build.ps1 -Test -Scene 12 -Extra "-DDEMO_DPAD"` | pala: el mando 1 mueve la mira solo con la cruceta (toques, mantenida a la pared y vuelta), para probarla sin teclas (Dolphin sin el foco) |
+| `scripts/build.ps1 -Scene 8 -OutDir build-rec` | `build-rec/boot.dol`: escena N **sin** `DEBUG_INPUT` (para mandar a la Wii; también vale `make OUTDIR=build-rec DEFS='-DSTART_SCENE=8'` en MSYS2) |
 
 `START_SCENE` (en `main.cpp`): 0 título · 1 menú · 2 preparar partida · 3 jugadores · 4 récords · 5 entrenamiento ·
 6 lehiaketa 4 CPU a la vez · 7 entrenamiento con la CPU · 8 Kolpe proba · 9 galería de Miis (de cerca; el zoom cambia
-solo cada 4 s). **Al crear algo nuevo, añadir su número.**
+solo cada 4 s) · **pala**: 10 entrenamiento · 11 CPU contra CPU · 12 jugador contra la CPU · 13 entrenamiento de la CPU ·
+14 kolpe proba de la pala (latigazo, grabación guiada S/F/B) · 15 CPU Zaila contra CPU Zaila a 2 tantos (para ver
+el final, los resultados y las biparetas) · 16 animaciones del pelotari de cerca · 17 Aukerak (ajustes) · 18 la CPU hace de jugador 1 contra la CPU, con
+su guía del suelo a la vista y la cámara encuadrándolo (para grabar cómo se juega) · **pala binaka**: 19 cuatro CPU a 2 tantos (final y
+resultados binaka) · 20 jugador 1 con una CPU contra dos CPU · 21 Posizioak (`-Extra "-DPOS_PLAYERS=N"`, 1-4 jugadores). La escena 10 empieza con el tutorial
+animado (sin tocar nada avanza solo).
+Sin teclas (Dolphin sin el foco): `-Scene 2 -Extra "-DSETUP_PREVIEW=PJ"` abre "preparar partida" de la pala directamente en
+el paso P (`enum Step` de `setup.cpp`: 0 kirola, 1 modua, 2 jokalariak, 3 tantoak, 4 maila, 5 pelotaria, 6 banaka/binaka)
+con J jugadores; p. ej. `21` = cuántos jugadores. Posizioak es otra escena: la 21.
+Con `-Test`, en la pala 1 = latigazo suave y 2 = fuerte; el saque con A (X en Dolphin) y el stick del Nunchuk con WASD. **Al crear algo nuevo, añadir su número.**
 
 ## 2. Probar en Dolphin
-- `scripts/run.ps1 [-Dol ruta]` cierra Dolphin si estaba abierto y arranca el .dol.
-- `scripts/screenshot.ps1 -Name x` → `build/screenshots/x.png` (leerla con la herramienta Read para verla). Usa
+- `scripts/run.ps1 [-Dol ruta] [-Wait]` cierra Dolphin si estaba abierto y arranca el .dol (`-Wait` espera a que aparezca la ventana).
+- `scripts/screenshot.ps1 -Name x` → `build/screenshots/x.png` (abrir la imagen para verla). Usa
   PrintWindow: captura aunque Dolphin esté tapado y **no le quita el foco** al usuario (`-Focus` = método antiguo).
 - `scripts/keys.ps1 X,DOWN,X,"K>",700,"M+250","K<"` pulsa teclas: X=A, Z=B, flechas, 1, 2, Q=−, E=+, ENTER=HOME,
-  I/K/J/L inclinar, M/N/O swing; `"K+800"` mantener; `"K>"`/`"K<"` pulsar/soltar; un número = pausa en ms.
+  I/K/J/L inclinar, M/N/O swing, W/A/S/D stick del Nunchuk, LSHIFT/LCONTROL = Z/C; `"K+800"` mantener; `"K>"`/`"K<"` pulsar/soltar; un número = pausa en ms.
 - Para varias capturas seguidas, unir en una cuadrícula con PIL y mirar una sola imagen.
-- Probar siempre la CPU (escenas 6 y 7) tras tocar animaciones o la escena de partida.
+- Probar siempre la CPU (escenas 6 y 7; en la pala 11 y 13) tras tocar animaciones o la escena de partida.
 - Dolphin no sirve para el tacto del gesto (no gira más de 90°): eso se valida en la Wii con telemetría.
 
 - **Vídeo para el usuario** (cuando no está en casa): `scripts/record.ps1 -Dol build-test/boot.dol -Seconds 75 -Name x`
   vuelca cada fotograma de Dolphin (vale con la pantalla apagada, donde PrintWindow sale en blanco) y deja
-  `build/screenshots/x.gif`; mandarlo con SendUserFile. Restaura la configuración de Dolphin al terminar.
+  `build/screenshots/x.gif`; mostrarlo o enlazarlo al usuario (`SendUserFile` en Claude Code, enlace/artifact en Antigravity). Restaura la configuración de Dolphin al terminar.
+  Para un **MP4** (mejor que el GIF para una partida): el ffmpeg de `imageio_ffmpeg`
+  (`python -c "import imageio_ffmpeg;print(imageio_ffmpeg.get_ffmpeg_exe())"`) con
+  `-framerate 60 -i build/dump-…/Frames/framedump_%d.png -frames:v N -vf scale=1280:-2,format=yuv420p -c:v libx264`;
+  el último fotograma suele quedar cortado (Dolphin se cierra a la fuerza): dejarlo fuera con `-frames:v`.
+- **Puntero en Dolphin** (ratón): solo con la ventana de Dolphin con el foco (p. ej. tras `keys.ps1`) y moviendo el
+  ratón poco a poco (`SetCursorPos` a saltos no llega).
 - En este PC Dolphin tarda **~40 s** en abrir la ventana: esperar con un bucle, no darlo por colgado a los 15 s.
 
 ## 2b. Miis de verdad en Dolphin — `scripts/pull-miis.ps1`
@@ -62,7 +79,7 @@ consola del usuario: **nunca al repositorio**.
 ## 4. Telemetría (datos reales del mando)
 - El juego envía cada lectura del Wii Remote por TCP 4300 (y notas `# …` de depuración, p. ej. del actualizador).
 - Recibir en segundo plano: `python -u tools/telemetry.py <IP> build/telemetria.csv >> build/telemetria.log`
-  (se reconecta solo; `tail build/telemetria.log` da un resumen cada medio segundo).
+  (se reconecta solo; `Get-Content build/telemetria.log -Tail 20` da un resumen cada medio segundo).
 - **Grabación guiada**: en Kolpe proba (o la prueba del gesto del deporte), botón 1. La pantalla pide el gesto
   (ESKUINA / EZKERRA…) y la etiqueta viaja en la telemetría. También: flechas ←/→ o +/− para marcar gestos a mano.
 - Copiar la sesión útil a `tuning-data/AAAA-MM-DD-<qué>.csv` (desde la línea `# conexion` correspondiente).
@@ -82,5 +99,5 @@ validación dejando uno fuera → poner pesos en `tuning.h` → comprobar con `r
 - Sonidos (sintetizados): `python tools/gen_sfx.py data`
 - Cargador de la actualización en caliente: `sh tools/booter/build.sh` (en el bash de devkitPro) → `data/booter.bin`
 
-## Skills de Claude Code (`.claude/skills/`)
+## Skills del proyecto (`.claude/skills/`, cargadas en Antigravity vía `.agents/skills.json`)
 `probar-en-dolphin`, `mandar-a-wii`, `calibrar-gesto`, `nuevo-juego`: procedimientos paso a paso de lo anterior.

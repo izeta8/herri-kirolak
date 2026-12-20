@@ -119,12 +119,34 @@ def blip(f0, f1, d=0.07):
     return norm(sweep(f0, f1, d) * np.sin(np.pi * x / d) ** 0.5, 0.5)
 
 
+def pop(f0, f1, d=0.06, bright=0.25):
+    # "Pop" de burbuja: el tono sube (o baja) deprisa al principio y se apaga solo; un poco de armónico para que brille
+    x = t(d)
+    f = f1 + (f0 - f1) * np.exp(-x / (d * 0.18))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    s = np.sin(ph) + bright * np.sin(2 * ph)
+    e = np.clip(x / 0.002, 0, 1) * np.exp(-x / (d * 0.33))
+    return norm(s * e, 0.5)
+
+
+def chime(notes, step=0.075, d=0.22):
+    # Notas de marimba superpuestas (menús: aceptar / atrás)
+    out = np.zeros(int(SR * (step * (len(notes) - 1) + d)))
+    for i, f in enumerate(notes):
+        x = t(d)
+        s = (np.sin(2 * np.pi * f * x) + 0.35 * np.sin(2 * np.pi * 4 * f * x) * np.exp(-x / 0.02)) * np.exp(-x / 0.07)
+        s *= np.clip(x / 0.002, 0, 1)
+        k = int(SR * step * i)
+        out[k:k + len(s)] += s
+    return norm(out, 0.6)
+
+
 def ok():
-    return np.concatenate([blip(700, 900, 0.06), blip(1050, 1300, 0.09)])
+    return chime([880, 1318.5])
 
 
 def back():
-    return np.concatenate([blip(900, 700, 0.06), blip(600, 450, 0.08)])
+    return chime([987.8, 659.3])
 
 
 def whoosh():
@@ -145,6 +167,34 @@ def bad():
     return norm(thud + clank * 0.25, 0.7)
 
 
+def pala():
+    # Golpe seco de madera contra la pelota
+    d = 0.18
+    tok = (np.sin(2 * np.pi * 950 * t(d)) + 0.5 * np.sin(2 * np.pi * 1900 * t(d))) * env(int(SR * d), 0.0005, 0.022)
+    click = bandpass(noise(d), 1500, 7000) * env(int(SR * d), 0.0003, 0.006)
+    body = np.sin(2 * np.pi * 320 * t(d)) * env(int(SR * d), 0.001, 0.03) * 0.5
+    return norm(tok + click * 1.2 + body, 0.9)
+
+
+def frontis():
+    # La pelota contra la piedra del frontis, con algo de eco del frontón
+    d = 0.6
+    slap = bandpass(noise(d), 300, 3500) * env(int(SR * d), 0.0005, 0.025)
+    thump = np.sin(2 * np.pi * 180 * t(d)) * env(int(SR * d), 0.001, 0.04)
+    echo = np.zeros(int(SR * d))
+    lag = int(SR * 0.09)
+    echo[lag:] = (slap * 0.35 + thump * 0.25)[: len(echo) - lag]
+    tail = bandpass(noise(d), 200, 1500) * env(int(SR * d), 0.01, 0.15) * 0.12
+    return norm(slap * 1.2 + thump + echo + tail, 0.85)
+
+
+def bote():
+    d = 0.12
+    tk = np.sin(2 * np.pi * 420 * t(d)) * env(int(SR * d), 0.0005, 0.015)
+    sn = bandpass(noise(d), 800, 4000) * env(int(SR * d), 0.0003, 0.005)
+    return norm(tk + sn * 0.6, 0.6)
+
+
 def write(path, x):
     pcm = (np.clip(x, -1, 1) * 32767).astype(">i2").tobytes()
     pcm += b"\0" * ((-len(pcm)) % 32)
@@ -161,11 +211,14 @@ SOUNDS = {
     "bell": bell,
     "beep": lambda: beep(880, 0.15),
     "go": lambda: beep(1320, 0.45),
-    "move": lambda: blip(600, 850),
+    "move": lambda: pop(520, 1250, 0.07),
     "ok": ok,
     "back": back,
     "whoosh": whoosh,
     "bad": bad,
+    "pala": pala,
+    "frontis": frontis,
+    "bote": bote,
 }
 
 if __name__ == "__main__":
