@@ -164,7 +164,7 @@ Pendiente:
 - [ ] Posizioak en la Wii: ¿se entiende moverse con la cruceta?, ¿con 2+ mandos cada uno mueve el suyo?
 - [ ] Binaka en la Wii real con 2-4 mandos: ¿la CPU compañera se mete en tu pelota o deja pelotas que eran suyas?
   (`DOUBLES_*` en `tuning.h`); ¿la cámara se aleja demasiado con 4 humanos?; fluidez con 4 pelotaris
-- [ ] Juntar `palas` con `develop` cuando el usuario lo apruebe
+- [x] Juntar `palas` con `develop` (2026-12-20)
 
 ## Experiencia de uso de todo el juego (16/10, repaso pedido por el usuario; no toca el gameplay)
 Hallazgos y mejoras, en orden de impacto:
