@@ -16,6 +16,9 @@ namespace {
 
 enum Step { STEP_SPORT, STEP_MODE, STEP_PLAYERS, STEP_ROUNDS, STEP_LEVEL, STEP_CHARS, STEP_FORMAT };
 
+// Elegir personaje: altura de la fila del nombre (con sus flechas) y, debajo, qué mando es
+const float NAME_Y = 344;
+
 // Lo último que se eligió (mientras el juego esté encendido): "Jokatu" empieza con eso marcado
 MatchConfig s_last;
 
@@ -26,11 +29,12 @@ public:
         cfg_.demo = false;
         enter(STEP_SPORT);
 #ifdef SETUP_PREVIEW
-        // Prueba (capturas sin teclas): la pala, directamente en "Banaka ala binaka?" con SETUP_PREVIEW jugadores
+        // Prueba (capturas sin teclas): la pala en el paso SETUP_PREVIEW / 10 (enum Step) con SETUP_PREVIEW % 10
+        // jugadores; p. ej. 62 = "Banaka ala binaka?" con 2, 10 = modo
         cfg_.sport = 1;
         cfg_.training = false;
-        cfg_.numPlayers = SETUP_PREVIEW;
-        enter(STEP_FORMAT);
+        cfg_.numPlayers = SETUP_PREVIEW % 10 ? SETUP_PREVIEW % 10 : 1;
+        enter((Step)(SETUP_PREVIEW / 10));
 #endif
     }
 
@@ -54,10 +58,6 @@ public:
                 enter(STEP_MODE);
                 break;
             case STEP_MODE:
-                if (r == 2) {
-                    scenes::go(sport(cfg_.sport).makeGestureTest());
-                    break;
-                }
                 cfg_.training = r == 0;
                 if (cfg_.training) {
                     cfg_.numPlayers = 1;
@@ -106,7 +106,7 @@ private:
                 for (int i = 0; i < sportCount(); i++) menu_.enabled[i] = sport(i).makeMatch != nullptr;
                 break;
             case STEP_MODE:
-                menu_.count = sport(cfg_.sport).makeGestureTest ? 3 : 2;
+                menu_.count = 2;  // (Kolpe proba está en Aukerak: no es un modo de juego)
                 menu_.sel = cfg_.training ? 0 : 1;
                 break;
             case STEP_PLAYERS:
@@ -181,7 +181,7 @@ private:
         // Puntero: A sobre una flecha cambia de personaje; A sobre "CPU" lo cambia; A en otro sitio, aceptar
         ui::usePointer();
         if (down & WPAD_BUTTON_A) {
-            const float W = gfx::screenW(), y = 360;
+            const float W = gfx::screenW(), y = NAME_Y;
             if (ui::pointerOver(W / 2 - 225, y, 50, 58)) down = (down & ~WPAD_BUTTON_A) | WPAD_BUTTON_LEFT;
             else if (ui::pointerOver(W / 2 + 175, y, 50, 58)) down = (down & ~WPAD_BUTTON_A) | WPAD_BUTTON_RIGHT;
             else if (!cfg_.training && charIdx_ > 0 && ui::pointerOver(20, 392, 110, 40)) down = (down & ~WPAD_BUTTON_A) | WPAD_BUTTON_MINUS;
@@ -241,10 +241,10 @@ void SetupScene::draw() {
         }
         case STEP_MODE: {
             ui::header(txt::CHOOSE_MODE);
-            ui::menuButton(menu_, 0, W / 2 + slide, 150, 540, 84, txt::TRAINING, txt::TRAINING_DESC);
-            ui::menuButton(menu_, 1, W / 2 + slide, 255, 540, 84, txt::COMPETITION, txt::COMPETITION_DESC);
-            if (menu_.count > 2)
-                ui::menuButton(menu_, 2, W / 2 + slide, 360, 540, 84, txt::SWING_TEST, txt::SWING_TEST_DESC);
+            // Cada deporte explica sus modos (antes la pala decía "Enbor bat…" y "Azkarrena irabazle!")
+            const Sport& sp = sport(cfg_.sport);
+            ui::menuButton(menu_, 0, W / 2 + slide, 175, 540, 90, txt::TRAINING, sp.trainingDesc ? sp.trainingDesc : txt::TRAINING_DESC);
+            ui::menuButton(menu_, 1, W / 2 + slide, 290, 540, 90, txt::COMPETITION, sp.competitionDesc ? sp.competitionDesc : txt::COMPETITION_DESC);
             break;
         }
         case STEP_PLAYERS: {
@@ -303,7 +303,7 @@ void SetupScene::draw() {
                 font::draw(buf, W / 2, cfg_.numPlayers > 1 ? 130 : 92, 26, UI_GOLD, rgba(0x60, 0x30, 0x10), ALIGN_CENTER);
             }
             // Nombre con flechas
-            float y = 360;
+            float y = NAME_Y;
             gfx::roundRect(W / 2 - 170, y, 340, 58, 29, rgba(255, 255, 255, 230));
             ui::colorDot(W / 2 - 130, y + 29, 11, FAV_COLORS[pr.color % NUM_COLORS]);
             font::plain(pr.name, W / 2 + 10, y + 9, 34, UI_TEXT, ALIGN_CENTER);
@@ -322,8 +322,8 @@ void SetupScene::draw() {
                     snprintf(buf, sizeof(buf), "%s", txt::CONNECT_NUNCHUK);
                     c = UI_RED;
                 }
-                gfx::roundRect(W / 2 - 150, y + 66, 300, 30, 15, rgba(255, 255, 255, 200));
-                font::plain(buf, W / 2, y + 70, 20, c, ALIGN_CENTER);
+                gfx::roundRect(W / 2 - 120, y + 64, 240, 28, 14, rgba(255, 255, 255, 200));
+                font::plain(buf, W / 2, y + 67, 20, c, ALIGN_CENTER);
             }
             if (!cfg_.training && charIdx_ > 0) {
                 ui::buttonIcon(40, 410, "-", 14, rgba(0x80, 0x88, 0x94));

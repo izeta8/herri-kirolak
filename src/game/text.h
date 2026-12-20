@@ -18,6 +18,8 @@ constexpr const char* SET_LANDING = "Pala: botearen marka";
 constexpr const char* SET_AIZKO_SENS = "Aizkora: sentikortasuna";
 constexpr const char* SET_AIZKO_LR = "Aizkora: ezker/eskuin alderantziz";
 constexpr const char* SET_AIZKO_UD = "Aizkora: gora/behera alderantziz";
+constexpr const char* SET_TEST = "Kolpe proba";  // + el deporte; A la abre
+constexpr const char* OPEN = "Ireki";
 constexpr const char* SAVE_WHERE = "Gordetzen da: %s";
 
 constexpr const char* SELECT = "Aukeratu";
@@ -42,6 +44,8 @@ constexpr const char* COMPETITION = "Lehiaketa";
 constexpr const char* COMPETITION_DESC = "1-4 jokalari aldi berean. Azkarrena irabazle!";
 constexpr const char* SWING_TEST = "Kolpe proba";
 constexpr const char* SWING_TEST_DESC = "Ikusi nola neurtzen duen Wii Remote-ak zure kolpea.";
+constexpr const char* PALA_TRAINING_DESC = "Zu bakarrik frontisaren kontra, lasai.";
+constexpr const char* PALA_COMPETITION_DESC = "1-4 jokalari, banaka edo binaka.";
 constexpr const char* RAISE_REMOTE = "Altxatu Wii Remote-a";
 constexpr const char* ARMED = "Prest! Jo behera!";
 constexpr const char* HIT = "Kolpea!";

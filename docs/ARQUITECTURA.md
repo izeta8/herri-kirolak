@@ -92,7 +92,7 @@ nueva → `scenes::frame(dt)` (actualiza y dibuja la escena, fundidos y diálogo
 ## Menús (`src/scenes/`)
 `title` (de fondo, por turnos de 22 s: la CPU cortando y un partido de pala CPU contra CPU con `MatchConfig::demo`) → `menu` (Jokatu / Jokalariak / Errekorrak / Irten) → `setup` (deporte → modo →
 jugadores → [banaka/binaka] → rondas → personajes, con − para CPU) → escena del deporte. `profiles` (editor con teclado en pantalla),
-`records` (páginas aizkolaritza / pala), `settings` (Aukerak), `swingtest` (Kolpe proba: gráficas del mando, grabación guiada), `common` (`drawCharacterPreview`).
+`records` (páginas aizkolaritza / pala), `settings` (Aukerak; su última fila abre la prueba del gesto de cada deporte), `swingtest` (Kolpe proba: gráficas del mando, grabación guiada), `common` (`drawCharacterPreview`).
 
 ## Aizkolaritza (`src/games/aizkolaritza/`)
 - `log` — `Log`: tronco tumbado sobre X con dos V (delante +Z, detrás −Z), malla regenerada al cambiar la profundidad,

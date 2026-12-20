@@ -126,7 +126,7 @@ public:
 #endif
         if (input::allDown() & WPAD_BUTTON_B) {
             audio::play(SFX_BACK, 0.7f);
-            scenes::go(makeSetupScene());
+            scenes::go(makeSettingsScene());  // se abre desde Aukerak
         }
     }
 

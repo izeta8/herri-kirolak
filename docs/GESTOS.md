@@ -62,7 +62,7 @@ Mientras se hace el latigazo, el botón pulsado decide el tipo de golpe (B = dej
 | Resolver | en el pico (\|a\| < 0,85 × pico) si el pico ≥ `WHIP_MIN_G` (2,6 g) → evento `whip` | `WHIP_MIN_G`, `PEAK_DROP` |
 | Fuerza | (pico − 2,6) / (7,5 − 2,6) → 0..1 | `WHIP_FULL_G` |
 
-Pantalla de prueba: Jokatu → Pala → Kolpe proba (`games/pala/whiptest.cpp`, escena 14): gráfica de los 3 ejes y de
+Pantalla de prueba: Aukerak → Kolpe proba (Pala) (`games/pala/whiptest.cpp`, escena 14): gráfica de los 3 ejes y de
 \|a\| con las líneas de inicio y de golpe mínimo, fuerza y pico del último latigazo. **Botón 1 = grabación guiada**:
 pide por turnos LEUN eskuinetik / GOGOR eskuinetik / EZKERRETIK (revés) y etiqueta las lecturas con `S` / `F` / `B`.
 

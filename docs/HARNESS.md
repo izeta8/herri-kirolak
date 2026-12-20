@@ -25,8 +25,9 @@ el final, los resultados y las biparetas) · 16 animaciones del pelotari de cerc
 su mira y su candado a la vista (para grabar cómo se juega) · **pala binaka**: 19 cuatro CPU a 2 tantos (final y
 resultados binaka) · 20 jugador 1 con una CPU contra dos CPU. La escena 10 empieza con el tutorial
 animado (sin tocar nada avanza solo).
-Sin teclas (Dolphin sin el foco): `-Scene 2 -Extra "-DSETUP_PREVIEW=N"` abre "preparar partida" de la pala directamente en
-"Banaka ala binaka?" con N jugadores, para capturarlo.
+Sin teclas (Dolphin sin el foco): `-Scene 2 -Extra "-DSETUP_PREVIEW=PJ"` abre "preparar partida" de la pala directamente en
+el paso P (`enum Step` de `setup.cpp`: 0 kirola, 1 modua, 2 jokalariak, 3 tantoak, 4 maila, 5 pelotaria, 6 banaka/binaka)
+con J jugadores; p. ej. `62` = "Banaka ala binaka?" con 2. Así se capturan todos los pasos del menú.
 Con `-Test`, en la pala 1 = latigazo suave y 2 = fuerte; el saque con A (X en Dolphin) y el stick del Nunchuk con WASD. **Al crear algo nuevo, añadir su número.**
 
 ## 2. Probar en Dolphin

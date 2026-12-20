@@ -46,7 +46,7 @@ Tareas medianas, en orden. Marcar `[x]` al terminar (con commit + push).
 - [x] Icono del Homebrew Channel (`hbc/herri-kirolak/icon.png`, 128×48)
 
 ## Mejoras posibles (Aizkolaritza)
-- [x] Pantalla "Kolpe proba" para ver fuerza e inclinación en vivo (Jokatu → Aizkolaritza → Kolpe proba)
+- [x] Pantalla "Kolpe proba" para ver fuerza e inclinación en vivo (desde el 20/12, en Aukerak → Kolpe proba)
 - [x] Varios jugadores a la vez (en fila, cámara compartida)
 - [ ] Troncos de distinto grosor
 - [ ] Rival fantasma (mejor tiempo)
@@ -169,6 +169,10 @@ Hallazgos y mejoras, en orden de impacto:
 - [x] Pausa en la lehiaketa: "Berriz hasi" y "Menura itzuli" piden confirmación (`ui::Confirm`)
 - [x] "Jokatu" recuerda lo último elegido (deporte, modo, jugadores, tantos/troncos, nivel, personajes y CPU)
 - [x] Título sin mandos: "Piztu Wii Remote-a"; ayudas de abajo dentro de la zona segura de la tele
+- [x] Repaso de menús (2026-12-20): al elegir la pala, los modos explicaban la aizkolaritza ("Enbor bat…",
+  "Azkarrena irabazle!"): ahora cada deporte trae los suyos (`Sport::trainingDesc/competitionDesc`); "Kolpe proba" sale de
+  los modos y pasa a **Aukerak** (fila con el deporte, A la abre; al salir vuelve ahí); elegir pelotari sin solapes con la
+  ayuda de abajo. Revisado con capturas en Dolphin
 - [x] **Aukerak** (ajustes) en el menú principal: vibración, marca de bote de la pala, sensibilidad e inversiones del
   hachazo, y dónde se guarda
 

@@ -26,13 +26,15 @@ struct Sport {
     const char* roundsQuestion;  // pregunta de rondas en la lehiaketa ("Zenbat enbor?")
     int maxRounds;               // 1..3
     Scene* (*makeMatch)(const MatchConfig&);  // nullptr = todavía no está ("Laster!")
-    Scene* (*makeGestureTest)();              // pantalla de prueba del gesto (opcional)
+    Scene* (*makeGestureTest)();              // prueba del gesto (opcional): se abre desde Aukerak → Kolpe proba
     int maxPlayers = 4;                       // lehiaketa: jugadores humanos como mucho
     const int* roundValues = nullptr;         // lo que se enseña en cada opción de rondas (nullptr = 1, 2, 3)
     const char* chooseChar = nullptr;         // "Aukeratu aizkolaria" (nullptr = el de aizkolaritza)
     bool botLevels = false;                   // lehiaketa: preguntar el nivel de la CPU
     bool nunchuk = false;                     // se juega con Nunchuk (se avisa al elegir personaje si falta)
     bool teams = false;                       // lehiaketa: se puede jugar binaka (2 contra 2) con CPU en los huecos libres
+    const char* trainingDesc = nullptr;       // subtítulo de "Entrenamendua" en este deporte (nullptr = el de aizkolaritza)
+    const char* competitionDesc = nullptr;    // subtítulo de "Lehiaketa" (nullptr = el de aizkolaritza)
 };
 
 int sportCount();
