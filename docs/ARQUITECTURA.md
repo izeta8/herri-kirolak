@@ -41,9 +41,10 @@ nueva → `scenes::frame(dt)` (actualiza y dibuja la escena, fundidos y diálogo
 ## Común a los deportes (`src/game/`)
 - **`remote3d`** — malla del Wii Remote en 3D para los tutoriales animados (`remote3d::mesh()`).
 - **`sports.h/.cpp`** — registro de deportes y `MatchConfig` (deporte, entrenamiento/lehiaketa, jugadores, rondas,
-  perfiles, CPU, nivel de la CPU, `demo` = de fondo sin HUD, `doubles`/`together` = binaka y cómo van los 2 jugadores;
-  `teamOfPlayer()` dice el equipo de cada humano). Cada `Sport` puede limitar los jugadores (`maxPlayers`), permitir
-  binaka (`teams`: paso "Banaka ala binaka?" con 1-2 jugadores; con 3-4, siempre binaka), enseñar otros valores en las rondas
+  perfiles, CPU, nivel de la CPU, `demo` = de fondo sin HUD, `doubles` = binaka, `slot[k]` = hueco elegido en Posizioak por cada
+  humano; `teamSlots()` dice quién juega en cada hueco, con la CPU en los libres). Cada `Sport` puede limitar los jugadores (`maxPlayers`), con `teams`, la
+  lehiaketa acaba en **Posizioak** (`scenes/positions.cpp`: banaka/binaka, cada humano mueve su Mii de hueco, y los tantos
+  empiezan la partida; B vuelve al último pelotari con `makeSetupScene(&cfg)`), enseñar otros valores en las rondas
   (`roundValues`, p. ej. 10/15/22 tantos) y cambiar el título de elegir personaje (`chooseChar`). El menú "preparar partida" se construye con esta lista. Ver `docs/NUEVO-JUEGO.md`.
 - **`character`** — Mii calcado a los de la Wii: cabeza de huevo con barbilla en punta, cara pintada con trazos sobre la
   superficie (`decalStroke`/`decalEllipse`: ojos, cejas, nariz de gancho, boca de raya), pelo de casco con flequillo en
@@ -91,7 +92,8 @@ nueva → `scenes::frame(dt)` (actualiza y dibuja la escena, fundidos y diálogo
 
 ## Menús (`src/scenes/`)
 `title` (de fondo, por turnos de 22 s: la CPU cortando y un partido de pala CPU contra CPU con `MatchConfig::demo`) → `menu` (Jokatu / Jokalariak / Errekorrak / Irten) → `setup` (deporte → modo →
-jugadores → [banaka/binaka] → rondas → personajes, con − para CPU) → escena del deporte. `profiles` (editor con teclado en pantalla),
+jugadores → rondas → [maila] → personajes, con − para CPU; pala: jugadores → [maila] →
+pelotariak → `positions`) → escena del deporte. `profiles` (editor con teclado en pantalla),
 `records` (páginas aizkolaritza / pala), `settings` (Aukerak; su última fila abre la prueba del gesto de cada deporte), `swingtest` (Kolpe proba: gráficas del mando, grabación guiada), `common` (`drawCharacterPreview`).
 
 ## Aizkolaritza (`src/games/aizkolaritza/`)
@@ -119,8 +121,8 @@ jugadores → [banaka/binaka] → rondas → personajes, con − para CPU) → e
   de Resort (`CharacterPose::legL/legR/kneeL/kneeR`): espera flexionado, carrera, plantado (ya no se usa en la partida), paso al golpear.
   `swing(lado, altura, contactoEn, fuerza)` hace que la pala llegue a la pelota justo en el impacto (se reajusta si ya
   iba). Celebración y lamento (`setMood`). `palaTip()/palaCenter()` para la estela.
-- `pala_scene` — la partida. **Equipos**: banaka huecos 0 contra 1; binaka 0-1 contra 2-3 (`team()`, `member()`); los
-  humanos ocupan los primeros huecos (binaka "aurrez aurre" con 2: huecos 0 y 2) y el resto es CPU. El tanto, el saque y
+- `pala_scene` — la partida. **Equipos**: banaka huecos 0 contra 1; binaka 0-1 contra 2-3 (`team()`, `member()`); cada
+  humano va en el hueco que eligió en Posizioak (`teamSlots`) y el resto es CPU. El tanto, el saque y
   el turno son **del equipo** (`teamScore_`, `mustTeam_`): cualquiera de los dos puede golpear. `pickHitter()` decide tras
   cada golpe quién del equipo va a por la pelota (`teamHitter_`, el más cerca del punto de golpe; los humanos con
   ventaja `DOUBLES_HUMAN_PREF`): la CPU solo va si es ella; si no, espera delante o atrás (`rolePos`, al revés que su

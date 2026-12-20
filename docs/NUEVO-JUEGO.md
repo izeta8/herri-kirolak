@@ -30,8 +30,8 @@ src/games/<nombre>/
    `{txt::NOMBRE, txt::NOMBRE_DESC, txt::NOMBRE_ROUNDS_Q, 3, make<Nombre>Scene, make<Gesto>TestScene}`.
    Opcionales al final: jugadores máximos, valores a enseñar en las rondas y título de "elegir personaje"
    (ejemplo: la pala, `4, PALA_POINTS, txt::CHOOSE_PELOTARI, true, true, true`: nivel de la CPU, Nunchuk y **binaka**).
-   Con `teams` el menú pregunta banaka/binaka (`MatchConfig::doubles`/`together`, equipo de cada humano con
-   `teamOfPlayer()`) y la escena rellena con CPU los huecos que no son de un humano (ver `pala_scene`).
+   Con `teams` la lehiaketa acaba en Posizioak (banaka/binaka, quién contra quién y los tantos: `MatchConfig::doubles`,
+   `slot`) y la escena coloca a cada uno con `teamSlots()`, la CPU en los libres (ver `pala_scene`).
 4. Textos en euskera en `src/game/text.h`.
 5. Constantes ajustables en `src/engine/tuning.h` (sección del deporte).
 6. **Gesto**: si es distinto del hachazo, añadir un detector propio en `src/engine/input.cpp` (otra máquina de estados,

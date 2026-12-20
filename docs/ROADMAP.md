@@ -149,6 +149,11 @@ Pendiente:
   "aurrez aurre", cada uno con una CPU); con 3, 1-2 contra 3 + CPU; con 4, 1-2 contra 3-4. La CPU compañera va a por la
   pelota si es la que está más cerca y si no espera delante o atrás. Marcador y resultados por parejas. Probado en
   Dolphin con 4 CPU (escena 19) y jugador + CPU contra 2 CPU (escena 20); el menú, con `SETUP_PREVIEW`
+- [x] **Posizioak** (2026-12-20, idea del usuario, como elegir posiciones en el tenis de Wii Sports): tras elegir
+  pelotari, cada jugador coloca su Mii en un equipo y (binaka) delante o atrás con su cruceta o apuntando; la CPU en los
+  huecos libres; banaka/binaka arriba (con 3-4, binaka); abajo 10/15/22 tantos, que empiezan la partida. Sustituye a los
+  pasos "Banaka ala binaka?" y "Zenbat tantotara?". Capturado en Dolphin con 1-4 jugadores (escena 21); sin probar con mandos
+- [ ] Posizioak en la Wii: ¿se entiende moverse con la cruceta?, ¿con 2+ mandos cada uno mueve el suyo?
 - [ ] Binaka en la Wii real con 2-4 mandos: ¿la CPU compañera se mete en tu pelota o deja pelotas que eran suyas?
   (`DOUBLES_*` en `tuning.h`); ¿la cámara se aleja demasiado con 4 humanos?; fluidez con 4 pelotaris
 - [ ] Juntar `palas` con `develop` cuando el usuario lo apruebe

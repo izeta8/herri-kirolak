@@ -16,7 +16,9 @@ struct MatchConfig {
     bool bot[MAX_PLAYERS] = {false, false, false, false};
     int level = 1;           // nivel de la CPU: 0 erraza, 1 normala, 2 zaila (deportes con botLevels)
     bool doubles = false;    // binaka (2 contra 2): los huecos que no son de un humano los juega la CPU
-    bool together = true;    // binaka con 2 jugadores: juntos contra 2 CPU (o cada uno con una CPU, uno contra otro)
+    // Posizioak (deportes por equipos): hueco de cada jugador humano. 0 = 1. taldea aurrean, 1 = 1. taldea atzean,
+    // 2 = 2. taldea aurrean, 3 = 2. taldea atzean (banaka solo 0 y 2). −1 = en orden. La CPU va en los huecos libres.
+    int slot[MAX_PLAYERS] = {-1, -1, -1, -1};
     bool demo = false;       // de fondo en el título: sin HUD, sin intro ni final, sin pausa
 };
 
@@ -32,7 +34,7 @@ struct Sport {
     const char* chooseChar = nullptr;         // "Aukeratu aizkolaria" (nullptr = el de aizkolaritza)
     bool botLevels = false;                   // lehiaketa: preguntar el nivel de la CPU
     bool nunchuk = false;                     // se juega con Nunchuk (se avisa al elegir personaje si falta)
-    bool teams = false;                       // lehiaketa: se puede jugar binaka (2 contra 2) con CPU en los huecos libres
+    bool teams = false;                       // lehiaketa: banaka o binaka y quién contra quién en "Posizioak" (los tantos se eligen allí)
     const char* trainingDesc = nullptr;       // subtítulo de "Entrenamendua" en este deporte (nullptr = el de aizkolaritza)
     const char* competitionDesc = nullptr;    // subtítulo de "Lehiaketa" (nullptr = el de aizkolaritza)
 };
@@ -40,5 +42,8 @@ struct Sport {
 int sportCount();
 const Sport& sport(int index);
 int palaPoints(int rounds);
-// Binaka: equipo (0 o 1) del jugador humano k (los huecos libres los rellena la CPU). Banaka: k.
-int teamOfPlayer(const MatchConfig& cfg, int k);  // tantos del partido de pala según MatchConfig::rounds
+// Quién juega en cada hueco de la partida (banaka 2 huecos, uno por equipo; binaka 4, 0-1 contra 2-3): el número de
+// jugador (0..3) de cada hueco. Los humanos van en el hueco que eligieron (MatchConfig::slot) y los demás jugadores
+// (CPU) rellenan los libres en orden. Lo usan Posizioak (para dibujar) y la partida.
+void teamSlots(const MatchConfig& cfg, int order[MAX_PLAYERS]);
+inline bool isHuman(const MatchConfig& cfg, int k) { return k < cfg.numPlayers && !cfg.bot[k]; }  // tantos del partido de pala según MatchConfig::rounds

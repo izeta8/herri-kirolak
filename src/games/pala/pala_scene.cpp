@@ -159,15 +159,15 @@ public:
 #endif
         if (cfg_.demo) target_ = 1000;  // de fondo en el título: no acaba nunca
         level_ = BOT_LEVELS[clampv(cfg_.level, 0, 2)];
-        // Huecos: banaka 0 contra 1; binaka 0-1 contra 2-3. Los jugadores humanos (k < numPlayers) van en orden, y
-        // los huecos que sobran son de la CPU; binaka con 2 "aurrez aurre", cada humano en un equipo
+        // Huecos: banaka 0 contra 1; binaka 0-1 contra 2-3 (el primero de cada equipo, delante). Cada humano en el
+        // que eligió en Posizioak; la CPU en los libres (teamSlots)
         int order[MAXP] = {0, 1, 2, 3};
-        if (doubles_ && cfg_.numPlayers == 2 && !cfg_.together) order[1] = 2, order[2] = 1;
+        if (!cfg_.training) teamSlots(cfg_, order);
         for (int i = 0; i < n_; i++) {
             Player& p = pl_[i];
             int k = order[i];
             p.pad = k;
-            p.bot = cfg_.bot[k] || k >= cfg_.numPlayers;
+            p.bot = !isHuman(cfg_, k);
             p.prof = &save::data().profiles[cfg_.profile[k] % MAX_PROFILES];
             p.showAim = !p.bot;
 #if defined(START_SCENE) && START_SCENE == 18
@@ -269,7 +269,7 @@ private:
 };
 
 int PalaScene::missing() const {
-    // Por mando (binaka "aurrez aurre" el 2.º jugador está en el hueco 2)
+    // Por mando (el jugador k juega con el mando k, esté en el hueco que esté)
     bool human[MAXP] = {false, false, false, false};
     for (int i = 0; i < n_; i++)
         if (!pl_[i].bot) human[pl_[i].pad % MAXP] = true;

@@ -23,11 +23,11 @@ solo cada 4 s) · **pala**: 10 entrenamiento · 11 CPU contra CPU · 12 jugador 
 14 kolpe proba de la pala (latigazo, grabación guiada S/F/B) · 15 CPU Zaila contra CPU Zaila a 2 tantos (para ver
 el final, los resultados y las biparetas) · 16 animaciones del pelotari de cerca · 17 Aukerak (ajustes) · 18 la CPU hace de jugador 1 contra la CPU, con
 su mira y su candado a la vista (para grabar cómo se juega) · **pala binaka**: 19 cuatro CPU a 2 tantos (final y
-resultados binaka) · 20 jugador 1 con una CPU contra dos CPU. La escena 10 empieza con el tutorial
+resultados binaka) · 20 jugador 1 con una CPU contra dos CPU · 21 Posizioak (`-Extra "-DPOS_PLAYERS=N"`, 1-4 jugadores). La escena 10 empieza con el tutorial
 animado (sin tocar nada avanza solo).
 Sin teclas (Dolphin sin el foco): `-Scene 2 -Extra "-DSETUP_PREVIEW=PJ"` abre "preparar partida" de la pala directamente en
 el paso P (`enum Step` de `setup.cpp`: 0 kirola, 1 modua, 2 jokalariak, 3 tantoak, 4 maila, 5 pelotaria, 6 banaka/binaka)
-con J jugadores; p. ej. `62` = "Banaka ala binaka?" con 2. Así se capturan todos los pasos del menú.
+con J jugadores; p. ej. `21` = cuántos jugadores. Posizioak es otra escena: la 21.
 Con `-Test`, en la pala 1 = latigazo suave y 2 = fuerte; el saque con A (X en Dolphin) y el stick del Nunchuk con WASD. **Al crear algo nuevo, añadir su número.**
 
 ## 2. Probar en Dolphin
