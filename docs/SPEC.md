@@ -91,7 +91,7 @@ sobre todo por parejas (delantero y zaguero) y a 35–40 tantos.
 El prototipo era demasiado permisivo (casi cualquier latigazo devolvía la pelota). Objetivo: que ganar dependa de
 **colocarse bien, golpear en el momento justo y elegir cuándo arriesgar**, como de verdad.
 
-**Base que se mantiene**: 1v1 primero (luego 2v2) · moverse con el **Nunchuk (obligatorio)** · golpe = **latigazo**
+**Base que se mantiene**: banaka (1v1) y binaka (2v2, desde el 20/12; 1-4 humanos y la CPU en los huecos) · moverse con el **Nunchuk (obligatorio)** · golpe = **latigazo**
 del Wii Remote · derecha/revés automático según el lado de la pelota · saque con **A (bota) + latigazo** · partidos a
 **10/15/22** · frontón de **Urteta (Zarautz)** (14/12, de las fotos del usuario).
 

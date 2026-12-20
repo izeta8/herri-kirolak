@@ -70,6 +70,16 @@ static Scene* firstScene() {
             cfg.bot[1] = START_SCENE == 11 || START_SCENE == 15;
             if (START_SCENE == 15) cfg.level = 2;  // la difícil: biparetas, dejadas
             return makePalaScene(cfg);
+        case 19:
+        case 20:
+            // Pala binaka: 19 = cuatro CPU; 20 = jugador 1 con una CPU contra dos CPU
+            cfg.sport = 1;
+            cfg.training = false;
+            cfg.doubles = true;
+            cfg.numPlayers = 1;
+            cfg.rounds = 1;
+            cfg.bot[0] = START_SCENE == 19;
+            return makePalaScene(cfg);
         default: return makeTitleScene();
     }
 }

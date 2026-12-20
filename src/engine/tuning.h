@@ -129,6 +129,12 @@ constexpr float RALLY_SPEEDUP_MAX = 0.3f;
 constexpr float PLAYER_SPEED = 6.5f;       // m/s corriendo con el stick
 constexpr float PLAYER_ACCEL = 14.0f;      // suavizado de la carrera
 constexpr float PLAYER_GAP = 0.8f;         // m: los dos pelotaris no se acercan más que esto
+// Binaka (2 contra 2): dónde espera cada uno, y a quién le toca la pelota
+constexpr float DOUBLES_FRONT_Z = 12.5f;   // m: el de delante (aurrelaria) espera aquí
+constexpr float DOUBLES_BACK_Z = 23.0f;    // m: el de atrás (atzelaria)
+constexpr float DOUBLES_MID_Z = 18.5f;     // m: un humano más atrás que esto juega "atrás" (su CPU se pone delante)
+constexpr float DOUBLES_HUMAN_PREF = 1.0f; // m: ventaja del humano al decidir quién va a por la pelota
+constexpr float FINISH_MATE_X = 1.3f;      // m: al ganar, el compañero se pone a este lado del ganador
 constexpr bool SHOW_LANDING = true;        // marca dónde va a botar la pelota (ayuda; se puede quitar en Aukerak)
 // CPU por niveles (0 erraza, 1 normala, 2 zaila)
 struct BotLevel {

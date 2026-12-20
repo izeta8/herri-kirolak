@@ -15,6 +15,8 @@ struct MatchConfig {
     int profile[MAX_PLAYERS] = {0, 1, 2, 3};
     bool bot[MAX_PLAYERS] = {false, false, false, false};
     int level = 1;           // nivel de la CPU: 0 erraza, 1 normala, 2 zaila (deportes con botLevels)
+    bool doubles = false;    // binaka (2 contra 2): los huecos que no son de un humano los juega la CPU
+    bool together = true;    // binaka con 2 jugadores: juntos contra 2 CPU (o cada uno con una CPU, uno contra otro)
     bool demo = false;       // de fondo en el título: sin HUD, sin intro ni final, sin pausa
 };
 
@@ -30,8 +32,11 @@ struct Sport {
     const char* chooseChar = nullptr;         // "Aukeratu aizkolaria" (nullptr = el de aizkolaritza)
     bool botLevels = false;                   // lehiaketa: preguntar el nivel de la CPU
     bool nunchuk = false;                     // se juega con Nunchuk (se avisa al elegir personaje si falta)
+    bool teams = false;                       // lehiaketa: se puede jugar binaka (2 contra 2) con CPU en los huecos libres
 };
 
 int sportCount();
 const Sport& sport(int index);
-int palaPoints(int rounds);  // tantos del partido de pala según MatchConfig::rounds
+int palaPoints(int rounds);
+// Binaka: equipo (0 o 1) del jugador humano k (los huecos libres los rellena la CPU). Banaka: k.
+int teamOfPlayer(const MatchConfig& cfg, int k);  // tantos del partido de pala según MatchConfig::rounds

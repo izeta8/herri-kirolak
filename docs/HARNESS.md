@@ -22,8 +22,11 @@ editar código ─► compilar ─► probar en Dolphin (capturas + teclas) ─�
 solo cada 4 s) · **pala**: 10 entrenamiento · 11 CPU contra CPU · 12 jugador contra la CPU · 13 entrenamiento de la CPU ·
 14 kolpe proba de la pala (latigazo, grabación guiada S/F/B) · 15 CPU Zaila contra CPU Zaila a 2 tantos (para ver
 el final, los resultados y las biparetas) · 16 animaciones del pelotari de cerca · 17 Aukerak (ajustes) · 18 la CPU hace de jugador 1 contra la CPU, con
-su mira y su candado a la vista (para grabar cómo se juega). La escena 10 empieza con el tutorial
+su mira y su candado a la vista (para grabar cómo se juega) · **pala binaka**: 19 cuatro CPU a 2 tantos (final y
+resultados binaka) · 20 jugador 1 con una CPU contra dos CPU. La escena 10 empieza con el tutorial
 animado (sin tocar nada avanza solo).
+Sin teclas (Dolphin sin el foco): `-Scene 2 -Extra "-DSETUP_PREVIEW=N"` abre "preparar partida" de la pala directamente en
+"Banaka ala binaka?" con N jugadores, para capturarlo.
 Con `-Test`, en la pala 1 = latigazo suave y 2 = fuerte; el saque con A (X en Dolphin) y el stick del Nunchuk con WASD. **Al crear algo nuevo, añadir su número.**
 
 ## 2. Probar en Dolphin

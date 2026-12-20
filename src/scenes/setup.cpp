@@ -14,7 +14,7 @@
 
 namespace {
 
-enum Step { STEP_SPORT, STEP_MODE, STEP_PLAYERS, STEP_ROUNDS, STEP_LEVEL, STEP_CHARS };
+enum Step { STEP_SPORT, STEP_MODE, STEP_PLAYERS, STEP_ROUNDS, STEP_LEVEL, STEP_CHARS, STEP_FORMAT };
 
 // Lo último que se eligió (mientras el juego esté encendido): "Jokatu" empieza con eso marcado
 MatchConfig s_last;
@@ -25,6 +25,13 @@ public:
         cfg_ = s_last;
         cfg_.demo = false;
         enter(STEP_SPORT);
+#ifdef SETUP_PREVIEW
+        // Prueba (capturas sin teclas): la pala, directamente en "Banaka ala binaka?" con SETUP_PREVIEW jugadores
+        cfg_.sport = 1;
+        cfg_.training = false;
+        cfg_.numPlayers = SETUP_PREVIEW;
+        enter(STEP_FORMAT);
+#endif
     }
 
     void update(float dt) override {
@@ -62,6 +69,13 @@ public:
                 break;
             case STEP_PLAYERS:
                 cfg_.numPlayers = r + 1;
+                // 3-4 jugadores: siempre binaka; 1-2: se pregunta (en los deportes por equipos)
+                cfg_.doubles = sport(cfg_.sport).teams && cfg_.numPlayers >= 3;
+                enter(hasFormat() ? STEP_FORMAT : STEP_ROUNDS);
+                break;
+            case STEP_FORMAT:
+                cfg_.doubles = r > 0;
+                cfg_.together = r != 2;
                 enter(STEP_ROUNDS);
                 break;
             case STEP_ROUNDS:
@@ -105,6 +119,10 @@ private:
                 menu_.horizontal = true;
                 menu_.sel = clampv(cfg_.rounds - 1, 0, menu_.count - 1);
                 break;
+            case STEP_FORMAT:
+                menu_.count = cfg_.numPlayers == 2 ? 3 : 2;
+                menu_.sel = !cfg_.doubles ? 0 : cfg_.numPlayers == 2 && !cfg_.together ? 2 : 1;
+                break;
             case STEP_LEVEL:
                 menu_.count = 3;
                 menu_.horizontal = true;
@@ -128,7 +146,8 @@ private:
             case STEP_SPORT: scenes::go(makeMainMenu(0)); break;
             case STEP_MODE: enter(STEP_SPORT); break;
             case STEP_PLAYERS: enter(STEP_MODE); break;
-            case STEP_ROUNDS: enter(STEP_PLAYERS); break;
+            case STEP_FORMAT: enter(STEP_PLAYERS); break;
+            case STEP_ROUNDS: enter(hasFormat() ? STEP_FORMAT : STEP_PLAYERS); break;
             case STEP_LEVEL: enter(STEP_ROUNDS); break;
             case STEP_CHARS:
                 if (charIdx_ > 0) charIdx_--;
@@ -136,6 +155,9 @@ private:
                 break;
         }
     }
+
+    // Paso "Banaka ala binaka?": deportes por equipos con 1 o 2 jugadores (con 3-4 es siempre binaka)
+    bool hasFormat() const { return sport(cfg_.sport).teams && cfg_.numPlayers <= 2; }
 
     bool takenByOther(int profile, int player) const {
         for (int i = 0; i < player; i++)
@@ -246,6 +268,18 @@ void SetupScene::draw() {
             }
             break;
         }
+        case STEP_FORMAT: {
+            ui::header(txt::COMPETITION);
+            font::plain(txt::FORMAT_Q, W / 2, 96, 30, UI_TEXT, ALIGN_CENTER);
+            ui::menuButton(menu_, 0, W / 2 + slide, 186, 540, 72, txt::SINGLES, txt::SINGLES_DESC);
+            if (cfg_.numPlayers == 2) {
+                ui::menuButton(menu_, 1, W / 2 + slide, 270, 540, 72, txt::DOUBLES_TOGETHER, txt::DOUBLES_TOGETHER_DESC);
+                ui::menuButton(menu_, 2, W / 2 + slide, 354, 540, 72, txt::DOUBLES_VS, txt::DOUBLES_VS_DESC);
+            } else {
+                ui::menuButton(menu_, 1, W / 2 + slide, 270, 540, 72, txt::DOUBLES, txt::DOUBLES_DESC_1);
+            }
+            break;
+        }
         case STEP_LEVEL: {
             ui::header(txt::COMPETITION);
             font::plain(txt::CPU_LEVEL, W / 2, 130, 36, UI_TEXT, ALIGN_CENTER);
@@ -262,6 +296,11 @@ void SetupScene::draw() {
             if (cfg_.numPlayers > 1) {
                 snprintf(buf, sizeof(buf), txt::PLAYER_N, charIdx_ + 1);
                 font::draw(buf, W / 2, 92, 32, UI_WHITE, UI_BLUE_DARK, ALIGN_CENTER);
+            }
+            if (!cfg_.training && cfg_.doubles) {
+                // Binaka: de qué equipo es
+                snprintf(buf, sizeof(buf), txt::TEAM_N, teamOfPlayer(cfg_, charIdx_) + 1);
+                font::draw(buf, W / 2, cfg_.numPlayers > 1 ? 130 : 92, 26, UI_GOLD, rgba(0x60, 0x30, 0x10), ALIGN_CENTER);
             }
             // Nombre con flechas
             float y = 360;
@@ -301,12 +340,13 @@ void SetupScene::draw() {
 
 // Indicador de pasos arriba a la derecha: un punto por paso de este recorrido y el nombre del actual
 void SetupScene::drawSteps() {
-    Step steps[6];
+    Step steps[7];
     int n = 0;
     steps[n++] = STEP_SPORT;
     steps[n++] = STEP_MODE;
-    if (!cfg_.training || step_ == STEP_PLAYERS || step_ == STEP_ROUNDS || step_ == STEP_LEVEL) {
+    if (!cfg_.training || step_ == STEP_PLAYERS || step_ == STEP_FORMAT || step_ == STEP_ROUNDS || step_ == STEP_LEVEL) {
         steps[n++] = STEP_PLAYERS;
+        if (hasFormat()) steps[n++] = STEP_FORMAT;
         steps[n++] = STEP_ROUNDS;
         if (sport(cfg_.sport).botLevels) steps[n++] = STEP_LEVEL;
     }

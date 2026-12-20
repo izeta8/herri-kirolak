@@ -145,7 +145,12 @@ Pendiente:
   pilastra URTETA/escudo/1997, pared con postes numerados, cubierta de madera con vigas curvas y columnas blancas,
   farolas, gradas con bancos de madera y barandilla, escalinata al fondo, árboles; intro desde las gradas (14/12)
 - [ ] Revisar el frontón con el usuario (¿colores, escudo, algo que falte de las fotos?) y la fluidez en la Wii
-- [ ] 2v2 (delantero y zaguero)
+- [x] **Banaka y binaka** (2026-12-20): 1-4 jugadores; con 1-2 se elige banaka o binaka (2: "elkarrekin" contra 2 CPU o
+  "aurrez aurre", cada uno con una CPU); con 3, 1-2 contra 3 + CPU; con 4, 1-2 contra 3-4. La CPU compañera va a por la
+  pelota si es la que está más cerca y si no espera delante o atrás. Marcador y resultados por parejas. Probado en
+  Dolphin con 4 CPU (escena 19) y jugador + CPU contra 2 CPU (escena 20); el menú, con `SETUP_PREVIEW`
+- [ ] Binaka en la Wii real con 2-4 mandos: ¿la CPU compañera se mete en tu pelota o deja pelotas que eran suyas?
+  (`DOUBLES_*` en `tuning.h`); ¿la cámara se aleja demasiado con 4 humanos?; fluidez con 4 pelotaris
 - [ ] Juntar `palas` con `develop` cuando el usuario lo apruebe
 
 ## Experiencia de uso de todo el juego (16/10, repaso pedido por el usuario; no toca el gameplay)
