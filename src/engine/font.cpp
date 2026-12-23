@@ -75,6 +75,11 @@ float width(const char* text, float size) {
     return w;
 }
 
+float fit(const char* text, float size, float maxW) {
+    float w = width(text, size);
+    return w > maxW && w > 0 ? size * maxW / w : size;
+}
+
 float lineHeight(float size) { return s_lineH * size / s_size; }
 
 static void drawImpl(const char* text, float x, float y, float size, Color fill, Color outline, Align align,

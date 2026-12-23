@@ -4,7 +4,7 @@
 # Busca la Wii por su MAC si la IP guardada no responde (el router a veces le cambia la IP).
 param([string]$Dol = "", [string]$Ip = "")
 $root = Split-Path $PSScriptRoot -Parent
-if (-not $Dol) { $Dol = Join-Path $root "build\boot.dol" }
+if (-not $Dol) { $Dol = Join-Path $root "build-wii\boot.dol" }  # scripts/build.ps1 -Wii: con los Miis dentro
 $mac = "78-A2-A0-91-11-36"
 $cache = Join-Path $root "build\wii-ip.txt"
 
@@ -20,8 +20,10 @@ if (-not (Reachable $Ip)) {
     $Ip = $null
     $subnet = ((Get-NetIPAddress -AddressFamily IPv4 | Where-Object { $_.IPAddress -like '192.168.*' } | Select-Object -First 1).IPAddress -replace '\.\d+$', '')
     foreach ($round in 1..3) {
-        $jobs = 1..254 | ForEach-Object { (New-Object System.Net.NetworkInformation.Ping).SendPingAsync("$subnet.$_", 800) }
-        [System.Threading.Tasks.Task]::WaitAll($jobs) | Out-Null
+        # Un intento de conexión a cada dirección (la Wii no siempre contesta al ping): basta para que salga su MAC
+        $all = 1..254 | ForEach-Object { $c = New-Object Net.Sockets.TcpClient; $null = $c.ConnectAsync("$subnet.$_", 4299); $c }
+        Start-Sleep 4
+        $all | ForEach-Object { $_.Close() }
         foreach ($n in (Get-NetNeighbor -AddressFamily IPv4 | Where-Object { $_.LinkLayerAddress -eq $mac })) {
             if (Reachable $n.IPAddress) { $Ip = $n.IPAddress; break }
         }

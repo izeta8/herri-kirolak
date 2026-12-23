@@ -2,6 +2,7 @@
 // Capa gráfica sobre GX: vídeo, cámara 3D con luces, y primitivas 2D para la UI.
 #include <gccore.h>
 #include "engine/math.h"
+#include "engine/texture.h"
 
 class Mesh;
 
@@ -45,6 +46,18 @@ bool isPAL50();
 void beginFrame();
 void endFrame();
 
+// Rendimiento del último fotograma. Presupuesto: cpuMs + gpuMs < 16,7 ms (60 Hz). Solo vale lo medido en la Wii real.
+struct Stats {
+    float cpuMs = 0;    // desde el vsync hasta tener todo enviado a GX (media suave)
+    float gpuMs = 0;    // lo que aún tarda GX después de eso (media suave)
+    float worstMs = 0;  // el peor fotograma desde resetWorst()
+    int dropped = 0;    // fotogramas perdidos desde el arranque
+    int vertices = 0;   // vértices de drawMesh en el último fotograma (sin contar las piezas de los Miis)
+};
+const Stats& stats();
+void resetWorst();
+void countVertices(int n);
+
 // ---------- 3D ----------
 void begin3D(const Camera& cam);
 void setLighting(bool lit);
@@ -78,18 +91,29 @@ void begin2D();
 void clearDepth();
 void rect(float x, float y, float w, float h, Color c);
 void rectGrad(float x, float y, float w, float h, Color top, Color bottom);
+void rectGradH(float x, float y, float w, float h, Color left, Color right);
 void roundRect(float x, float y, float w, float h, float r, Color c);
 void roundRectGrad(float x, float y, float w, float h, float r, Color top, Color bottom);
+void roundRectGradH(float x, float y, float w, float h, float r, Color left, Color right);
 void circle(float cx, float cy, float r, Color c, int segs = 32);
 void ring(float cx, float cy, float r0, float r1, Color c, int segs = 32);
 // Arco de anillo entre los ángulos a0 y a1 (radianes, 0 = derecha, sentido horario en pantalla)
 void arc(float cx, float cy, float r0, float r1, float a0, float a1, Color c, int segs = 16);
 void triangle(float x0, float y0, float x1, float y1, float x2, float y2, Color c);
+void line(float x0, float y0, float x1, float y1, float thick, Color c);
 
 // Quads texturizados para el texto (uso interno de Font)
 // outlined=false: la letra sin contorno (alfa = relleno)
+// Textura de la malla que se va a dibujar (Mesh::call lo hace solo): color = textura × color de vértice con luz
+void useMaterial(Tex t);
+// Resplandor redondo: `c` en el centro y transparente en el borde
+void glow(float cx, float cy, float r, Color c, int segs = 32);
 void beginTextured(GXTexObj* tex, Color outline, bool outlined = true);
 void texQuad(float x, float y, float w, float h, float u0, float v0, float u1, float v1, Color c);
+// Quad texturizado rotado `rad` radianes alrededor del pivote (pivU, pivV) en coordenadas del quad, colocado en (px, py)
+void texQuadRot(float px, float py, float w, float h, float pivU, float pivV, float rad, float u0, float v0, float u1, float v1, Color c);
+// Imagen a todo color (texQuad / texQuadRot; el color del vértice la multiplica). Acabar con endTextured()
+void beginImage(GXTexObj* tex);
 void endTextured();
 
 }  // namespace gfx

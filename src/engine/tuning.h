@@ -57,11 +57,24 @@ constexpr float TURN_ALLOWED = 0.6f;         // profundidad (× radio) para pode
 constexpr float TURN_PROMPT = 0.9f;          // profundidad para mostrar "Buelta eman!"
 constexpr float SIDE_MAX = 1.3f;             // profundidad máxima por lado (× radio)
 
-// --- Palas: latigazo y nunchuk (sin datos reales todavía: calibrar con telemetría) ---
+// --- Palas: latigazo y nunchuk (sin latigazos reales todavía: ajustado con los hachazos de tuning-data y
+// tools/replay_whip.py; calibrar con telemetría) ---
 constexpr float WHIP_START_G = 2.2f;    // |a| que inicia el latigazo
 constexpr float WHIP_MIN_G = 2.6f;      // pico mínimo para que sea golpe
 constexpr float WHIP_FULL_G = 7.5f;     // pico que da fuerza máxima
-constexpr float WHIP_COOLDOWN = 0.25f;  // s entre latigazos
+constexpr float WHIP_COOLDOWN = 0.12f;  // s entre latigazos: corto, para que echar la mano atrás no se coma el golpe
+constexpr float WHIP_REARM_G = 2.2f;    // |a| por debajo del cual puede empezar otro
+constexpr float WHIP_PLATEAU = 0.05f;   // s sin subir más: ya es el pico (dando fuerte el mando satura en 7-8 g y se queda ahí)
+constexpr float WHIP_RISE_G = 0.3f;     // g que tiene que subir para contar como "sigue subiendo"
+// De qué lado viene el golpe: media de la aceleración X (sin gravedad) en las primeras WHIP_SIDE_N lecturas. De derecha X
+// sube primero (+) y luego cae; de revés cae desde el principio (−). Si empieza cayendo pero luego sube de WHIP_SIDE_BACK_G,
+// era la mano echándose atrás: no está claro. Medido el 23/12/2026 (ver docs/GESTOS.md)
+constexpr bool WHIP_SIDE_COUNTS = true;  // por el lado contrario claro no le da; dudoso, en rojo (en el saque no se mira)
+constexpr int WHIP_SIDE_N = 4;
+constexpr float WHIP_SIDE_BACK_G = 1.0f;
+constexpr float WHIP_SIDE_AGAIN = 0.35f;  // s: otro pico tan seguido es el final del mismo gesto; si contradice al primero, no está claro
+constexpr float WHIP_SIDE_CLEAR_G = 4.5f;  // pico mínimo para decir "claramente por el otro lado"; más flojo es dudoso (rojo)
+constexpr float WHIP_SIDE_G = 0.5f;     // g: por debajo de esta media no está claro
 constexpr float STICK_DEADZONE = 0.15f;
 
 // --- Palas: frontón (m). El frontis está en z = 0 y la cancha va hacia +z; pared izquierda en x = -COURT_W/2 ---
@@ -73,7 +86,12 @@ constexpr float CHAPA_H = 0.9f;         // chapa: la pelota tiene que dar por en
 constexpr float TOP_LINE = 9.5f;        // línea de arriba del frontis
 constexpr float FALTA_Z = 14.0f;        // saque: tiene que botar entre falta (cuadro 4)…
 constexpr float PASA_Z = 24.5f;         // …y pasa (cuadro 7)
-constexpr float SERVE_Z = 17.5f;        // desde donde se saca (cuadro 5)
+constexpr float SERVE_Z = 29.0f;        // desde donde arranca la carrerilla: la pelota tiene que botar DETRÁS del 7 sin pisarlo (z ≈ 25,2)
+constexpr float SERVE_RUN_T = 1.1f;     // s de carrerilla desde que se pulsa A hasta que bota la pelota
+constexpr float SERVE_RUN_V = 3.4f;     // m/s
+constexpr float SERVE_HIT_T = 0.64f;    // s desde que la suelta hasta lo más alto del bote: ahí se le da
+constexpr float SERVE_RUN_D = SERVE_RUN_V * (SERVE_RUN_T - 0.125f + SERVE_HIT_T / 2);  // m que avanza en total (~4,4)
+constexpr float SERVE_BALL_VZ = SERVE_RUN_V * SERVE_HIT_T / 2 / 0.569f;  // para que la pelota avance lo mismo que él
 constexpr float RECEIVE_Z = 23.0f;      // donde espera el que resta
 constexpr float PALA_INTRO_T = 4.0f;    // s de presentación del frontón al empezar la partida
 
@@ -86,7 +104,7 @@ constexpr float FLOOR_F = 0.86f;        // y lo que conserva en horizontal
 constexpr float FRONTIS_E = 0.62f;      // rebote en el frontis (velocidad normal)
 constexpr float FRONTIS_F = 0.9f;       // y lo que conserva en tangencial
 constexpr float WALL_E = 0.7f;          // pared izquierda
-constexpr float DROP_VY = -4.0f;        // saque: velocidad con la que el pelotari bota la pelota (m/s)
+constexpr float DROP_VY = -6.8f;        // saque: velocidad con la que el pelotari bota la pelota (m/s)
 constexpr float DROP_Y = 1.0f;          // altura desde la que la suelta
 
 // --- Palas: golpe (diseño v2 de habilidad, SPEC §6) ---
@@ -94,27 +112,37 @@ constexpr float DROP_Y = 1.0f;          // altura desde la que la suelta
 // Velocidad horizontal hacia la mira (m/s) con la fuerza mínima y máxima, y dónde bota al volver (z)
 constexpr float SHOT_SPEED[3][2] = {{8.5f, 12.0f}, {13.0f, 19.0f}, {15.0f, 23.0f}};
 constexpr float SHOT_DEPTH[3][2] = {{4.5f, 7.0f}, {13.0f, 17.5f}, {24.0f, 28.5f}};
-constexpr float SERVE_DEPTH[3] = {15.5f, 19.0f, 23.0f};  // saque: siempre entre falta y pasa (más o menos al límite)
+constexpr float SERVE_DEPTH[3] = {16.0f, 19.0f, 22.3f};  // saque: siempre entre falta y pasa (más o menos al límite)…
+constexpr float SERVE_BAD_DEPTH = 10.5f;   // …menos si se le da en rojo: no llega al 4 y es falta (solo hay un saque)
+constexpr float SERVE_BAD_SPEED = 20.0f;
+// Del saque depende de lo lejos que tiene que botar: más despacio no llegaría desde detrás del 7
+constexpr float SERVE_SPEED[3][2] = {{21.5f, 24.0f}, {24.5f, 27.0f}, {27.0f, 30.0f}};
+constexpr float SERVE_HEIGHT_ERR = 0.3f;   // × el error vertical en el saque: casi nunca falla por un mal gesto
+// Riesgo: el golpe largo (flecha arriba) dado así de fuerte y en rojo se va fuera por el fondo con esta probabilidad
+constexpr float RISK_STRENGTH = 0.75f, RISK_OUT = 0.33f;
+constexpr float RISK_LONG = 1.8f;          // m que se pasa de la raya del fondo
 constexpr float SHOT_MIN_SPEED_Q = 0.72f;  // con calidad 0 la pelota sale a este × la velocidad
 // Mira (flechas izquierda/derecha del Wii Remote; se queda donde se deja): recorrido continuo. u en [-1, 1] = frontis (de la esquina con la pared al lado abierto);
 // u en [-2, -1) = pared izquierda, hasta AIM_WALL_LEN m desde el frontis (biparetas)
 constexpr float AIM_WALL_LEN = 7.0f;
-constexpr float AIM_RATE = 14.0f;          // suavizado de la mira
+constexpr float AIM_RATE = 24.0f;          // suavizado de la mira
+constexpr float AIM_H_EVERY = 0.15f;       // s entre cálculos de la altura de la mira
+constexpr float AIM_H_STRENGTH = 0.6f;     // fuerza con la que se calcula (un golpe normal)
 constexpr float AIM_ERR = 0.9f;            // error de la mira (en u) con calidad 0
 constexpr float AIM_ERR_TIMING = 0.5f;     // y cuánto lo desvía pegar pronto (hacia el ancho) o tarde (hacia la pared)
 constexpr float HEIGHT_ERR = 3.5f;         // error vertical (m/s) con calidad 0: puede acabar en la chapa o alta
 constexpr float AIM_MIN = -2.0f, AIM_MAX = 1.0f;  // fondo de la pared izquierda … lado abierto del frontis
-constexpr float AIM_DPAD_STEP = 0.08f;     // u que avanza un toque de flecha
-constexpr float AIM_DPAD_DELAY = 0.2f;     // s con la flecha pulsada antes de moverse seguido
-constexpr float AIM_DPAD_SPEED0 = 0.9f;    // u/s al empezar a moverse seguido…
-constexpr float AIM_DPAD_SPEED1 = 2.2f;    // …y al rato (todo el recorrido en ~1,5 s)
-constexpr float AIM_DPAD_RAMP = 0.5f;      // s en pasar de SPEED0 a SPEED1
+constexpr float AIM_STEP = 0.5f;          // u por toque de flecha: 7 posiciones, 5 en el frontis y 2 en la pared (mantener no mueve)
+constexpr float AIM_BOT_SPEED = 2.2f;     // u/s con la que mueve su mira la CPU
 // Guía en el suelo (humanos): un anillo donde ponerse para que la pelota pase a la distancia de la pala, y otro que
 // se va cerrando sobre él y se cierra en el momento de golpear
-constexpr float GUIDE_R = 0.34f;           // m: radio del anillo del sitio
-constexpr float GUIDE_CLOSE_T = 0.65f;     // s: el anillo del momento aparece esto antes y se va cerrando
-constexpr float GUIDE_CLOSE_R = 3.2f;      // × GUIDE_R: tamaño del anillo del momento al aparecer
-constexpr float GUIDE_LEAD = 0.03f;        // s: se cierra esto antes del contacto (el latigazo se resuelve ~30 ms tras
+constexpr float GUIDE_R = 1.5f;            // m: radio de la diana (borde del rojo)
+constexpr float GUIDE_CLOSE_T = 1.2f;      // s: el anillo del momento aparece esto antes y se va cerrando
+constexpr float GUIDE_CLOSE_R = 2.0f;      // × GUIDE_R: tamaño del anillo del momento al aparecer
+constexpr float GUIDE_AGAIN_T = 0.3f;      // s que tiene que faltar para la siguiente ocasión legal: si se pasó la primera, sale otra diana
+constexpr float GUIDE_LOCK_T = 0.4f;       // s: desde aquí el sitio y el momento ya no cambian de plan
+constexpr float GUIDE_NEAR = 1.5f;         // m: así de cerca del sitio, el momento se calcula para donde está el jugador
+constexpr float GUIDE_LEAD = 0.045f;       // s: se cierra esto antes del contacto (el latigazo se resuelve ~45 ms tras
                                            // el pico; A CALIBRAR con telemetría en la Wii)
 constexpr float GUIDE_SWITCH = 0.6f;       // m: cambia de lado (derecha/revés) si el otro está esto más cerca
 // Punto dulce: tiempo (pico del latigazo frente al momento en que la pelota pasa a su lado) y sitio (distancia)
@@ -133,6 +161,34 @@ constexpr float WINDOW_VOLLEY = 0.75f;     // volea y bote pronto: ventana más 
 constexpr float SPEED_VOLLEY = 1.12f;      // …pero la pelota sale más rápida
 constexpr float BOTE_PRONTO_T = 0.09f;     // s tras el bote que cuentan como bote pronto
 constexpr float Q_GREAT = 0.85f, Q_GOOD = 0.5f;  // Bikain! / Ondo / Txarto
+// Ayuda: cuánto perdona el golpe. La CPU juega con las constantes de arriba (sus niveles están ajustados con ellas); a
+// las personas se les perdona más: el gesto real no es tan exacto, y la tele y el mando meten retraso
+struct HitAssist {
+    float early, late;       // s antes / después del momento ideal en que el golpe aún le da
+    float sweetT;            // s: tiempo perfecto
+    float soft, strong;      // × las ventanas con fuerza mínima / máxima
+    float volley;            // × las ventanas en volea y bote pronto
+    float reach;             // m: alcance (si llega pronto, el pelotari da el paso que falta)
+    float distTol;           // m: sitio perfecto
+    bool zones;              // la calidad del momento va por zonas de color (ZONE_T)
+    float aimErr, aimTiming; // desvío respecto a la mira con calidad 0: al azar, y por pronto / tarde
+    float heightErr;         // m/s: error vertical con calidad 0
+};
+constexpr HitAssist ASSIST_CPU = {HIT_WINDOW, HIT_WINDOW, SWEET_TIME, WINDOW_SOFT, WINDOW_STRONG, WINDOW_VOLLEY, REACH,
+                                  SWEET_DIST_TOL, false, AIM_ERR, AIM_ERR_TIMING, HEIGHT_ERR};
+// Las personas solo le dan estando dentro de la diana (GUIDE_R, tryHit); el alcance cubre la diana entera
+// (a las personas no se les estrecha la ventana ni por fuerza ni por volea: la diana del suelo diría mentira)
+constexpr HitAssist ASSIST_HUMAN = {0.30f, 0.25f, 0.06f, 1.0f, 1.0f, 1.0f, 2.6f, 0.45f, true, 0.15f, 0.15f, 1.2f};
+// Zonas de la diana, de dentro afuera: morado, verde, amarillo, rojo. Hasta qué parte de la ventana llega cada una (dar
+// antes: 0,06 / 0,12 / 0,20 / 0,30 s; tarde, algo menos) y la calidad en su borde
+constexpr int ZONES = 4;
+constexpr float ZONE_T[ZONES] = {0.2f, 0.4f, 0.667f, 1.0f};
+constexpr float ZONE_Q[ZONES + 1] = {1.0f, 0.85f, 0.65f, 0.45f, 0.3f};
+constexpr float BAD_PLACE_Q = 0.7f;        // peor sitio que esto: baja una zona
+constexpr float WRONG_SIDE_Q = 0.4f;       // × la calidad si el gesto viene claramente del lado contrario a la pelota
+constexpr float SIDE_NEUTRAL = 0.25f;      // m: con la pelota así de centrada vale cualquier lado
+constexpr float STEP_IN_SPEED = 5.0f;      // m/s: el paso hacia la pelota mientras espera a que llegue
+constexpr float WHIP_TO_HIT = 0.17f;       // s que tarda un golpe de verdad desde que arranca hasta el pico (animación)
 // Peloteo que se acelera
 constexpr float RALLY_SPEEDUP = 0.03f;     // por golpe bueno
 constexpr float RALLY_SPEEDUP_MAX = 0.3f;
@@ -145,6 +201,15 @@ constexpr float DOUBLES_BACK_Z = 23.0f;    // m: el de atrás (atzelaria)
 constexpr float DOUBLES_MID_Z = 18.5f;     // m: un humano más atrás que esto juega "atrás" (su CPU se pone delante)
 constexpr float DOUBLES_HUMAN_PREF = 1.0f; // m: ventaja del humano al decidir quién va a por la pelota
 constexpr float FINISH_MATE_X = 1.3f;      // m: al ganar, el compañero se pone a este lado del ganador
+// Que la pelota y su caída se vean desde el sofá: tamaños mínimos en píxeles (pantalla de 480 líneas)
+constexpr float BALL_MIN_PX = 6.5f;        // radio de la pelota
+constexpr float LAND_R = 0.25f;            // m: radio de la marca de bote…
+constexpr float LAND_MIN_PX = 10.5f;       // …y su mínimo en pantalla
+constexpr float LAND_FILL_T = 1.0f;        // s: la sombra de dentro empieza a crecer esto antes del bote y lo llena justo al botar
+constexpr int ARC_STEP = 7;                // × BallPath::DT: separación de los puntos del camino hasta el bote
+constexpr int ARC_DOTS = 14;               // puntos como mucho
+constexpr float ARC_R = 0.06f;            // m: radio de cada punto…
+constexpr float ARC_MIN_PX = 3.4f;         // …y su mínimo en pantalla
 constexpr bool SHOW_LANDING = true;        // marca dónde va a botar la pelota (ayuda; se puede quitar en Aukerak)
 // CPU por niveles (0 erraza, 1 normala, 2 zaila)
 struct BotLevel {
@@ -172,7 +237,10 @@ constexpr float CAM_BALL_WEIGHT = 0.6f;    // el objetivo es la pelota con este 
 constexpr float CAM_RATE = 2.6f;           // suavizado
 constexpr float CAM_MARGIN = 0.85f;        // fracción de la pantalla en la que tiene que caber el pelotari
 constexpr float CAM_HIT_MARGIN = 0.7f;     // y en la que tiene que caber el sitio donde se va a golpear (más margen)
+constexpr float CAM_OUT_X = 0.8f;           // m: la cámara no sigue la pelota más allá de esto a la derecha de la raya
 constexpr float CAM_HIT_WEIGHT = 0.3f;     // cuánto se acerca el objetivo de la cámara a ese sitio
+// Columnas del frontón entre la cámara y la cancha: con la cámara fuera de la fila, invisibles hasta HIDE m y enteras a HIDE + FADE
+constexpr float COLUMN_FADE_IN = 1.2f, COLUMN_HIDE_DIST = 13.0f, COLUMN_FADE_DIST = 6.0f;
 
 // --- Cuerpo de Mii (Wii Sports Resort, game/mii/body) ---
 // Unidades del modelo de Resort: hombros a 9.25 sobre los pies, cuello a 9.7
@@ -195,12 +263,11 @@ constexpr float MII_SHIRT_LIGHT_LUMA = 0.7f;
 // negra (medida en una captura: 0..20 con la luz)
 constexpr int MII_CROWD_BASE_R = 16, MII_CROWD_BASE_G = 16, MII_CROWD_BASE_B = 16;
 
-// --- Luz de los Miis como en Wii Sports Resort (game/mii/light) ---
-// La de la bolera: Common/BwlScene (WS2_bwl_Light.plight, WS2_bwl_Lmap.plmap) y el lightset "Abatar_Lighset" de
-// Stage/BwlScene/Normal (bwg_field_rsca.brres). Dos lightmaps indexadas por la normal en cámara, que EGG pinta cada
-// fotograma: lm0 (difusa) y lm1 (brillos y borde). Color = albedo × (lm0·oclusión + ambiente) + lm1·oclusión
+// --- Luz de los Miis estilo Wii Sports Resort / Wii Party al aire libre (game/mii/light) ---
+// Dos lightmaps de EGG (lm0 difusa, lm1 brillos y contraluz). Ambiente y relleno frontal cálido para evitar sombras
+// grises en las caras y lograr el aspecto luminoso y soleado de Wii Sports / Wii Party.
 constexpr int MII_LM_SIZE = 32;              // lado de las lightmaps (EGG::LightTexture, 32 por defecto)
-constexpr int MII_AMBIENT = 100;             // ambiente del lightset de los Miis (0..255)
+constexpr int MII_AMBIENT = 100;             // ambiente (0..255). Con 134 la piel clara y la ropa blanca salían quemadas
 struct MiiLight {
     int map;           // 0 = lm0, 1 = lm1
     int type;          // 0 dirección de mundo, 1 brillo (medio ángulo con la cámara), 2 fija en la cámara, 4 contraluz
@@ -210,11 +277,12 @@ struct MiiLight {
     int r, g, b;
 };
 constexpr MiiLight MII_LIGHTS[] = {
-    {0, 0, 0, 100000, 0, 1, 1.0f, 255, 255, 255},            // cenital, en media lambert (de arriba blanco a abajo negro)
-    {1, 4, 0, 0, 0, 7, 0.4f, 255, 255, 200},                 // contraluz cálido: el borde de la silueta
-    {1, 2, 0, 5000, 8000, 4, 0.05f, 255, 255, 255},          // desde la cámara, algo por arriba
-    {1, 1, -50000, 100000, -30000, 6, 0.3f, 255, 255, 255},  // brillo de arriba
-    {1, 1, 15000, -15000, 20000, 5, 0.1f, 255, 255, 255},    // brillo de abajo
+    {0, 0, 15000, 100000, 25000, 1, 0.88f, 255, 252, 244},   // sol principal cálido en media lambert
+    {0, 2, 0, 2500, 10000, 1, 0.12f, 245, 250, 255},         // relleno frontal suave de cielo (caras siempre claras)
+    {1, 4, 0, 0, 0, 7, 0.45f, 255, 252, 215},                // contraluz solar cálido en el borde de la silueta
+    {1, 2, 0, 5000, 8000, 4, 0.08f, 255, 255, 255},          // brillo sutil desde la cámara
+    {1, 1, -50000, 100000, -30000, 6, 0.34f, 255, 255, 255}, // reflejo especular superior
+    {1, 1, 15000, -15000, 20000, 5, 0.12f, 240, 248, 255},   // rebote celeste inferior
 };
 
 }  // namespace tuning

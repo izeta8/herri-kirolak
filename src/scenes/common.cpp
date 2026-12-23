@@ -78,16 +78,11 @@ void drawConnectOverlay(const char* title, const char* sub) {
     const float W = gfx::screenW();
     gfx::begin2D();
     ui::fade(0.45f);
-    ui::panel(W / 2 - 280, 160, 560, 150);
-    // Un Wii Remote dibujado, con su luz de jugador parpadeando
+    ui::panel(W / 2 - 290, 154, 580, 162);
     float pulse = 0.5f + 0.5f * sinf(gettime() / (float)TB_TIMER_CLOCK / 1000.0f * 6.0f);
-    gfx::roundRect(W / 2 - 262, 182, 34, 104, 12, rgba(0xF6, 0xF6, 0xF4));
-    gfx::roundRect(W / 2 - 262, 182, 34, 104, 12, rgba(0, 0, 0, 25));
-    gfx::roundRect(W / 2 - 258, 186, 26, 96, 10, rgba(0xF6, 0xF6, 0xF4));
-    gfx::circle(W / 2 - 245, 210, 7, rgba(0xC8, 0xCC, 0xD4), 14);
-    gfx::rect(W / 2 - 252, 270, 14, 4, withAlpha(rgba(0x40, 0x9C, 0xF0), pulse));
-    font::plain(title, W / 2 + 26, 186, 34, UI_TEXT, ALIGN_CENTER);
-    font::plain(sub, W / 2 + 26, 242, 19, UI_TEXT_LIGHT, ALIGN_CENTER);
+    ui::wiimote2D(W / 2 - 262, 176, 1.02f, -1, pulse);
+    font::plain(title, W / 2 + 24, 188, 32, UI_TEXT, ALIGN_CENTER);
+    font::plain(sub, W / 2 + 24, 246, 19, UI_TEXT_LIGHT, ALIGN_CENTER);
 }
 
 void drawMenuBackdrop(float t) {
@@ -112,25 +107,34 @@ void drawCharacterPreview(const Appearance& look, float offsetX, float yaw, floa
     gfx::begin3D(cam);
     CharacterModel* m = characterCache(look);
     CharacterPose p;
-    p.pos = Vec3(0, 0, 0);
+    float hop = wave > 0.01f ? fabsf(sinf(time * 5.0f)) * 0.045f * clampv(wave, 0.0f, 1.0f) : 0.0f;
+    p.pos = Vec3(0, hop, 0);
     p.yaw = yaw;
-    p.lean = sinf(time * 1.6f) * 0.03f;
-    p.blink = fmodf(time, 3.5f) < 0.12f;
-    p.headPitch = -0.05f;
+    p.lean = sinf(time * 1.8f) * 0.035f;
+    p.side = wave > 0.01f ? sinf(time * 5.0f) * 0.05f * clampv(wave, 0.0f, 1.0f) : sinf(time * 1.1f) * 0.02f;
+    p.squash = sinf(time * 2.4f) * 0.016f - hop * 0.4f;
+    p.blink = fmodf(time, 3.4f) < 0.12f;
+    p.headPitch = -0.04f + sinf(time * 1.4f) * 0.03f;
     Xf root = Xf().translate(p.pos).rotateY(yaw);
-    float sway = sinf(time * 1.6f) * 0.02f;
-    p.handL = root.apply(Vec3(-0.21f, 0.47f + sway, 0.05f));
-    if (wave > 0) {
-        float w = sinf(time * 10) * 0.08f;
-        p.handR = root.apply(Vec3(0.3f + w, 1.15f, 0.1f));
+    float sway = sinf(time * 1.8f) * 0.024f;
+    p.handL = root.apply(Vec3(-0.22f, 0.47f + sway, 0.06f));
+    if (wave > 0.01f) {
+        float w = sinf(time * 11.0f) * 0.10f;
+        float k = clampv(wave, 0.0f, 1.0f);
+        Vec3 restR = Vec3(0.22f, 0.47f - sway, 0.06f);
+        Vec3 waveR = Vec3(0.32f + w, 1.06f + 0.05f * cosf(time * 11.0f), 0.14f);
+        p.handR = root.apply(restR * (1 - k) + waveR * k);
     } else {
-        p.handR = root.apply(Vec3(0.21f, 0.47f - sway, 0.05f));
+        p.handR = root.apply(Vec3(0.22f, 0.47f - sway, 0.06f));
     }
-    // Pequeña peana circular
+    // Peana luminosa estilo Canal Mii / Wii Party (borde celeste brillante, cubierta perla blanca y sombra suave)
     static Mesh base;
     if (!base.valid()) {
         MeshBuilder b;
-        b.cylinder(Vec3(0, -0.06f, 0), 0.5f, 0.5f, 0.06f, rgba(0xFF, 0xFF, 0xFF), rgba(0xE8, 0xF0, 0xF8), 32, true);
+        b.cylinder(Vec3(0, -0.075f, 0), 0.56f, 0.58f, 0.035f, rgba(0x28, 0xB8, 0xF8), rgba(0x64, 0xDC, 0xFF), 36, true);
+        b.cylinder(Vec3(0, -0.045f, 0), 0.52f, 0.52f, 0.045f, rgba(0xEC, 0xF6, 0xFF), rgba(0xFF, 0xFF, 0xFF), 36, true);
+        b.disc(Vec3(0, 0.002f, 0), 0.43f, rgba(0xD8, 0xEE, 0xFC), 32);
+        b.disc(Vec3(0, 0.004f, 0), 0.24f, rgba(0xB8, 0xD2, 0xE6), 24);
         b.build(base);
     }
     gfx::drawMesh(base, Xf());

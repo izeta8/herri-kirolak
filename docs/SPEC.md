@@ -41,9 +41,9 @@ Juego homebrew para **Nintendo Wii real** (vía Homebrew Channel), estilo **Wii 
 Pantalla título (Herri Kirolak) → "Sakatu A" 
   └ Menú principal
       ├ Jokatu (jugar) → elegir juego (MVP: solo Aizkolaritza)
-      │    └ Jokalari kopurua (1–4) → elegir personajes → partida → resultados
-      ├ Jokalariak (crear/editar personajes)
+      │    └ Jokalari kopurua (1–4) → cada jugador elige su Mii, uno por uno → partida → resultados
       ├ Errekorrak (récords guardados en SD)
+      ├ Aukerak (ajustes)
       └ Irten (volver al Homebrew Channel)
 ```
 
@@ -92,7 +92,7 @@ El prototipo era demasiado permisivo (casi cualquier latigazo devolvía la pelot
 **colocarse bien, golpear en el momento justo y elegir cuándo arriesgar**, como de verdad.
 
 **Base que se mantiene**: banaka (1v1) y binaka (2v2, desde el 20/12; 1-4 humanos y la CPU en los huecos) · moverse con el **Nunchuk (obligatorio)** · golpe = **latigazo**
-del Wii Remote · derecha/revés automático según el lado de la pelota · saque con **A (bota) + latigazo** · partidos a
+del Wii Remote · derecha/revés automático según el lado de la pelota · saque **botando detrás del 7** con **A (carrerilla y bote) + latigazo**; tiene que botar entre el 4 y el 7, y en rojo no llega (`SERVE_*`) · partidos a
 **10/15/22** · frontón de **Urteta (Zarautz)** (14/12, de las fotos del usuario).
 
 **1. Punto dulce (tiempo + sitio).** Cada golpe tiene una *calidad* 0..1 = tiempo × sitio:
@@ -101,33 +101,38 @@ del Wii Remote · derecha/revés automático según el lado de la pelota · saqu
 - *Sitio*: distancia horizontal pelota–pala respecto a la ideal (`SWEET_DIST`, el largo del brazo + pala). Muy cerca
   (encima) o muy lejos (estirándose) = peor.
 - Calidad alta → la pelota va a donde se apunta, rápida y baja. Calidad baja → sale floja, alta y desviada; muy baja →
-  chapa o fuera. Se ve en pantalla: *Bikain! / Ondo / Txarto* + un destello en la pala.
+  chapa o fuera. Se ve con el color de la zona (chispa y anillo) y, si es excelente, *Bikain!*
 
 **2. Apuntar con las flechas izquierda/derecha (20/12, del usuario; antes puntero + Z, y antes Z + stick).** El
 Nunchuk **solo mueve** al pelotari por la cancha (tiene que estar físicamente bien colocado para llegar a la pelota).
 Las **flechas izquierda/derecha** de la cruceta mueven una **mira sobre las paredes**, por un recorrido continuo que va
 por la **pared izquierda** (desde el cuadro 4 hasta el txoko) y sigue por el **frontis** hasta la raya del lado
-abierto. Un toque = un paso pequeño (`AIM_DPAD_STEP`); mantenida, se mueve seguido y cada vez más deprisa
-(`AIM_DPAD_*`). **La mira se queda donde se deja** (también tras golpear). Arriba/abajo no hacen nada (de momento).
-Mientras se mueve se ve el carril de puntos por la pared. Moverse y apuntar se pueden hacer a la vez.
-- Se ven **las miras de todos**, cada una con el color de su jugador y, con varias, su número o "CPU" encima (la CPU
-  mueve la suya como si tuviera flechas, a la misma velocidad).
+abierto. **Un toque = una posición** (`AIM_STEP`, 7 en total: 5 en el frontis y 2 en la pared) y mantener no hace nada: se
+elige a toques rápidos. **La mira se queda donde se deja** (también tras golpear). Al moverla se ven las posiciones.
+- Se ven **solo las miras del equipo que tiene que dar**, con el color de cada jugador (`WII_P_COLORS`), sin textos.
 - Si la mira está en la pared, la pelota da primero en ella y luego en el frontis: **bipareta**, sale muy desviada
   hacia el ancho. Cuanto más cerca del txoko, más desvío.
 - La mira solo marca **adónde** (en horizontal); la altura en la pared sale del tipo de golpe y de la fuerza.
 
-**2b. Guía en el suelo: dónde ponerse y cuándo golpear (20/12, del usuario: "algo más sutil que llamativo").** Al que le
-toca (humano), un **anillo fino del color del jugador** en el suelo donde tiene que estar para que la pelota pase a la
-distancia de la pala tras el bote, a media altura (lo mismo que elige la CPU), del lado más cercano (de revés si está
-pegado a la pared). Cuando está dentro (`SWEET_DIST_TOL`) se rellena y se aclara. `GUIDE_CLOSE_T` antes de golpear
-aparece un **anillo blanco que se va cerrando** sobre él: el momento de golpear es cuando se cierra (destello dorado si
-estaba en su sitio). Se va en cuanto golpea. Volea y bote pronto siguen siendo posibles, pero la guía no los marca.
+**2b. Diana en el suelo: dónde ponerse y cuándo golpear (23/12, del usuario: "más grande y llamativo").** Al que le toca
+(humano), una diana donde tiene que estar para que la pelota pase a la distancia de la pala tras el bote, con zonas de fuera
+adentro **rojo, amarillo, verde y morado (excelente)**. Un **anillo blanco se va cerrando** (`GUIDE_CLOSE_T`): la zona por la que
+pasa es cómo saldría el golpe; tras el morado vuelve a abrirse (tarde). Una flecha dice de qué lado viene la pelota: el gesto
+tiene que venir de ese lado (derecha o revés); claramente del contrario, no le da; si es dudoso, en rojo (en el saque no se mira).
 
-**3. Tipo de golpe con los botones del Wii Remote (16/10, del usuario)**, mantenidos al hacer el latigazo:
-- **B: dejada** (bota cerca del frontis) · **sin botón: a media cancha** · **A: tiro largo** (al fondo del frontón).
-- En el saque: B = justo pasada la falta, sin botón = al medio, A = cerca de la pasa (arriesgado).
+Solo se le puede dar **desde dentro de la diana**. En juego todos los colores son golpe válido (`safeShot`: ni a la chapa ni largo), con dos excepciones: si la mira la saca por la derecha, es fuera; y el largo fuerte en rojo se pasa ~1 de cada 3: del morado al rojo
+la pelota sale más lenta y se desvía más de la mira. En el saque, el rojo es falta.
+
+**2c. Dónde cae la pelota (23/12, del usuario: sutil, pero que se vea desde el sofá).** Marca blanca con borde oscuro en el
+sitio del bote; su sombra crece y la llena justo al botar. Si la pelota viene para una persona, puntos desde el frontis hasta la
+marca. Se quita en Aukerak ("Pala: botearen marka"). `LAND_*`, `ARC_*`, `BALL_MIN_PX`; `drawLanding`.
+
+**3. Tipo de golpe con las flechas del Wii Remote (23/12, del usuario)**, se queda puesto hasta cambiarlo:
+- **Abajo: dejada** (bota cerca del frontis) · **normal: a media cancha** · **arriba: tiro largo** (al fondo). La misma flecha
+  otra vez vuelve al normal. A solo para sacar; B no se usa.
+- En el saque: dejada = justo pasada la falta, normal = al medio, largo = cerca de la pasa (arriesgado).
 - La **fuerza** (pico de aceleración del latigazo) da la **velocidad**. Una dejada fuerte va baja y rápida: riesgo de
-  chapa. Un tiro largo flojo se queda corto. **Riesgo con la fuerza**: cuanto más fuerte, más pequeño el punto dulce.
+  chapa. Un tiro largo flojo se queda corto. (En la CPU, cuanto más fuerte, más pequeño el punto dulce; en las personas no.)
 
 **4. Volea y bote pronto.** Darle **antes del bote** (volea) o **justo al botar** (bote pronto, <~80 ms tras el bote)
 tiene una ventana más corta, pero la pelota sale más rápida y el rival tiene menos tiempo. Se anuncia (*Bolea!*,

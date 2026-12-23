@@ -1,4 +1,6 @@
-// Pantalla de título: de fondo, por turnos, un aizkolari de la CPU cortando troncos y un partido de pala entre dos CPUs.
+// Portada: el logo en el cielo y, debajo, los protagonistas mirando a cámara: un aizkolari cortando y un pelotari a cada
+// lado. La cámara baja del cielo, las letras caen una a una y la txapela se pone la última. Cuando el tronco se parte,
+// los tres lo celebran con confeti y empieza otro.
 #include "engine/audio.h"
 #include "engine/font.h"
 #include "engine/gfx.h"
@@ -11,32 +13,41 @@
 #include "game/world.h"
 #include "games/aizkolaritza/aizkolari.h"
 #include "games/aizkolaritza/log.h"
+#include "games/pala/pelotari.h"
 #include "scenes/scenes.h"
+#include "scenes/title_logo.h"
 
 namespace {
 
-const float DEMO_TIME = 22.0f;  // s de cada demo de fondo
+const float LETTER_T0 = 0.55f, LETTER_GAP = 0.06f, LETTER_DROP = 0.42f;  // s: primera letra, entre letras y lo que cae cada una
+const float BERET_T = LETTER_T0 + (LOGO_N - 1) * LETTER_GAP + 0.25f;     // la txapela, la última
+const float PRESS_T = BERET_T + 0.5f;
+const float CAM_DOWN_T = 1.5f;  // s que tarda la cámara en bajar del cielo
+const float LOGO_Y = 24;
+const int CONFETTI = 56;
+
+struct Paper {
+    float x, y, vx, vy, spin, phase;
+    Color c;
+};
 
 class TitleScene : public Scene {
 public:
-    ~TitleScene() override { delete pala_; }
     TitleScene() {
-        MatchConfig cfg;
-        cfg.sport = 1;
-        cfg.training = false;
-        cfg.numPlayers = 2;
-        cfg.bot[0] = cfg.bot[1] = true;
-        cfg.profile[0] = 0;
-        cfg.profile[1] = 1;
-        cfg.demo = true;
-        pala_ = makePalaScene(cfg);
         chips_.init();
         log_.reset();
-        aizk_.setup(Appearance::from(save::data().profiles[0]), &log_);
+        const Profile* pr = save::data().profiles;
+        aizk_.setup(Appearance::from(pr[0]), &log_);
         aizk_.setReady();
+        for (int i = 0; i < 2; i++) {
+            Appearance look = Appearance::from(pr[1 + i]);
+            look.txapela = 1;
+            pel_[i].setup(look);
+            pel_[i].pos = Vec3(i ? 1.7f : -1.7f, 0, 1.15f);
+            pel_[i].face(i ? -0.22f : 0.22f);
+            swingT_[i] = 2.2f + i * 1.3f;
+        }
     }
-
-    bool palaTurn() const { return ((int)(t_ / DEMO_TIME) & 1) == 1; }
 
     void update(float dt) override {
         t_ += dt;
@@ -44,162 +55,186 @@ public:
             audio::play(SFX_OK);
             scenes::go(makeMainMenu());
         }
-        if (palaTurn()) {
-            pala_->update(dt);
-            return;
+        if (t_ >= BERET_T + LETTER_DROP * 0.6f && !beretDown_) {
+            beretDown_ = true;
+            audio::play(SFX_BOTE, 0.5f, 0.9f);
         }
         sharedWorld().update(dt);
-        // Demo: la CPU corta en V alternando lados
+        updateAizkolari(dt);
+        for (int i = 0; i < 2; i++) {
+            // Los pelotaris esperan botando un poco y, de vez en cuando, ensayan un golpe: derecha, derecha, revés
+            Pelotari& p = pel_[i];
+            const bool party = log_.splitting();
+            if (party != party_[i]) p.setMood(party ? Pelotari::MOOD_HAPPY : Pelotari::MOOD_NONE);
+            party_[i] = party;
+            swingT_[i] -= dt;
+            if (!party) {
+                const int side = swings_[i] % 3 == 2 ? -1 : 1;
+                p.prepare(side, 1.0f, swingT_[i] < 0.45f ? 1.0f : 0.0f);
+                if (swingT_[i] <= 0) {
+                    p.swing(side, 1.0f, 0.12f, 0.8f);
+                    audio::play(SFX_WHOOSH, 0.16f, frand(1.0f, 1.15f), i ? 0.5f : -0.5f);
+                    swings_[i]++;
+                    swingT_[i] = frand(2.2f, 3.6f);
+                }
+            } else {
+                swingT_[i] = fmaxf(swingT_[i], 1.2f);
+            }
+            p.update(dt);
+        }
+        log_.update(dt);
+        chips_.update(dt);
+        for (int i = 0; i < numPaper_; i++) {
+            Paper& q = paper_[i];
+            q.vy = fminf(q.vy + 420 * dt, 95);
+            q.vx *= 1 - 1.4f * dt;
+            q.x += (q.vx + sinf(t_ * 3 + q.phase) * 26) * dt;
+            q.y += q.vy * dt;
+        }
+    }
+
+    void draw() override {
+        World& world = sharedWorld();
+        gfx::begin2D();
+        world.drawSky();
+        // Cámara baja y de frente: los protagonistas abajo y el cielo detrás del logo
+        const float down = easeOutCubic(clampv(t_ / CAM_DOWN_T, 0.0f, 1.0f));
+        Camera cam;
+        cam.fov = 42;
+        cam.eye = Vec3(sinf(t_ * 0.22f) * 0.9f, 0.9f, 6.3f);
+        cam.target = Vec3(sinf(t_ * 0.22f) * 0.25f, lerpf(5.5f, 1.9f, down), 0);
+        gfx::begin3D(cam);
+        world.setCameraHide(cam.eye, false);
+        world.draw();
+        // Resplandor detrás del logo, para que destaque; antes de los protagonistas, para no dejarlos pálidos
+        const float glow = smooth01((t_ - 0.4f) / 0.8f);
+        gfx::begin2D();
+        gfx::glow(gfx::screenW() / 2, LOGO_Y + 95, 390, rgba(0xFF, 0xFF, 0xFF, (u8)(130 * glow)), 40);
+        gfx::begin3D(cam);
+        world.drawShadow(log_.pos, tuning::LOG_LENGTH * 0.55f, tuning::LOG_RADIUS * 1.6f);
+        for (Pelotari& p : pel_) world.drawShadow(p.pos, 0.38f, 0.38f);
+        log_.draw();
+        aizk_.draw();
+        for (Pelotari& p : pel_) p.draw();
+        chips_.draw();
+
+        gfx::begin2D();
+        drawConfetti();
+        drawLogo();
+        drawPress();
+        if (t_ < 0.35f) ui::fade(1 - t_ / 0.35f, UI_WHITE);
+    }
+
+private:
+    void updateAizkolari(float dt) {
         if (log_.splitting()) {
-            if (log_.splitTime() > 2.5f) {
+            if (log_.splitTime() > 3.0f) {
                 log_.reset();
                 chips_.clear();
                 aizk_.reset();
                 aizk_.setReady();
                 last_ = 0;
+                botT_ = 0.8f;
             }
-        } else if (aizk_.phase() == Aizkolari::READY) {
+        } else if (aizk_.phase() == Aizkolari::READY && t_ > CAM_DOWN_T) {
             botT_ -= dt;
             if (botT_ <= 0) {
-                if (aizk_.side() == 0 && log_.depth[0] >= tuning::LOG_RADIUS * 0.95f) {
-                    aizk_.turnAround();
-                } else {
-                    last_ = last_ <= 0 ? 1 : -1;
-                    aizk_.chop(0.9f, (float)last_);
-                }
+                last_ = last_ <= 0 ? 1 : -1;
+                aizk_.chop(0.9f, (float)last_);
                 botT_ = frand(0.35f, 0.6f);
             }
         }
         aizk_.update(dt);
-        if (aizk_.impact()) {
-            int side = aizk_.side();
-            float gain = tuning::LOG_RADIUS * 0.11f;
-            if (side == 0) gain = fminf(gain, tuning::LOG_RADIUS * 1.0f - log_.depth[0]);
-            else gain = fminf(gain, 2 * tuning::LOG_RADIUS - log_.total());
-            log_.addDepth(side, fmaxf(gain, 0.0f));
-            chips_.spawn(log_.impactPoint(side, 0), Vec3(0, 0, side == 0 ? 1.0f : -1.0f), 6, 0.9f);
-            audio::play(SFX_CHOP, 0.35f, frand(0.92f, 1.08f));
-            if (log_.cut()) {
-                log_.startSplit();
-                aizk_.celebrate();
-                audio::play(SFX_SPLIT, 0.5f);
-                sharedWorld().cheer(1.5f);
-            }
+        if (!aizk_.impact()) return;
+        // Solo corta por delante, para no dar nunca la espalda: con el último golpe el tronco se parte del todo
+        log_.addDepth(0, fmaxf(fminf(tuning::LOG_RADIUS * 0.11f, tuning::LOG_RADIUS - log_.depth[0]), 0.0f));
+        chips_.spawn(log_.impactPoint(0, 0), Vec3(0, 0, 1), 6, 0.9f);
+        audio::play(SFX_CHOP, 0.3f, frand(0.92f, 1.08f));
+        if (log_.depth[0] >= tuning::LOG_RADIUS * 0.98f) {
+            log_.addDepth(1, 2 * tuning::LOG_RADIUS - log_.total());
+            log_.startSplit();
+            aizk_.celebrate();
+            audio::play(SFX_SPLIT, 0.45f);
+            sharedWorld().cheer(2.5f);
+            throwConfetti();
         }
-        log_.update(dt);
-        chips_.update(dt);
     }
 
-    void draw() override {
-        if (palaTurn()) pala_->draw();
-        else drawAizko();
-        drawTitle();
-    }
-
-    void drawAizko() {
-        World& world = sharedWorld();
-        gfx::begin2D();
-        world.drawSky();
-        Camera cam;
-        float a = t_ * 0.12f + 0.4f;
-        cam.target = log_.center() + Vec3(0, 1.3f, 0);
-        // Casi horizontal y algo lejos para que se vean las casas, las gradas y la iglesia alrededor
-        cam.eye = cam.target + Vec3(sinf(a) * 6.0f, 0.9f + sinf(t_ * 0.3f) * 0.2f, cosf(a) * 6.0f);
-        gfx::begin3D(cam);
-        world.setCameraHide(cam.eye, false);
-        world.draw();
-        world.drawShadow(log_.center(), tuning::LOG_LENGTH * 0.55f, tuning::LOG_RADIUS * 1.6f);
-        log_.draw();
-        aizk_.draw();
-        chips_.draw();
-    }
-
-    void drawTitle() {
-        gfx::begin2D();
-        // Fundido en blanco al cambiar de demo
-        float ph = fmodf(t_, DEMO_TIME);
-        float flash = t_ > DEMO_TIME * 0.5f ? fmaxf(1.0f - ph / 0.5f, 1.0f - (DEMO_TIME - ph) / 0.5f) : 0;
-        if (flash > 0) ui::fade(clampv(flash, 0.0f, 1.0f), UI_WHITE);
+    void throwConfetti() {
+        const Color cols[5] = {rgba(0xE8, 0x2C, 0x2C), rgba(0x18, 0xA8, 0x50), UI_WHITE, UI_GOLD, UI_CYAN};
         const float W = gfx::screenW();
-        float y = 74;
-        drawLogo(W / 2, y);
-        float blink = 0.55f + 0.45f * sinf(t_ * 4);
-        if (t_ > 0.8f && input::connectedCount() == 0) {
-            font::draw(txt::TURN_ON_REMOTE, W / 2, 384, 30, UI_WHITE, rgba(0x20, 0x30, 0x40), ALIGN_CENTER, blink);
-        } else if (t_ > 0.8f) {
-            float tw = font::width(txt::PRESS, 30) + font::width(txt::PRESS_A_TAIL, 30) + 48;
-            float x = W / 2 - tw / 2;
-            font::draw(txt::PRESS, x, 384, 30, UI_WHITE, rgba(0x20, 0x30, 0x40), ALIGN_LEFT, blink);
-            x += font::width(txt::PRESS, 30) + 24;
-            ui::buttonIcon(x, 404, "A", 17);
-            font::draw(txt::PRESS_A_TAIL, x + 24, 384, 30, UI_WHITE, rgba(0x20, 0x30, 0x40), ALIGN_LEFT, blink);
+        numPaper_ = CONFETTI;
+        for (int i = 0; i < CONFETTI; i++) {
+            const bool right = i & 1;  // dos cañones, uno a cada lado
+            paper_[i] = {right ? W + 6 : -6, frand(300, 380), (right ? -1 : 1) * frand(120, 620), frand(-520, -260),
+                         frand(4, 9), frand(0, 6.28f), cols[i % 5]};
         }
     }
 
-    // Logo propio: letras gruesas que caen una a una con rebote y luego ondean; HERRI en rojo y KIROLAK en verde con
-    // borde blanco y sombra; una txapela encima de la H y debajo una cinta blanca con los deportes
-    void drawLogo(float cx, float y) {
-        const float size = 82;
-        const char* title = txt::GAME_TITLE;
-        float total = font::width(title, size);
-        float x = cx - total / 2;
-        float firstX = x;
-        bool second = false;
-        for (int i = 0; title[i]; i++) {
-            char ch[2] = {title[i], 0};
-            float cw = font::width(ch, size);
-            if (title[i] == ' ') {
-                second = true;
-                x += cw;
-                continue;
-            }
-            float d = clampv((t_ - 0.15f - i * 0.06f) / 0.45f, 0.0f, 1.0f);
-            if (d > 0) {
-                float drop = (1 - easeOutBack(d)) * -90;
-                float wave = d >= 1 ? sinf(t_ * 2.2f - i * 0.55f) * 3.5f : 0;
-                float ly = y + drop + wave;
-                Color fill = second ? rgba(0x12, 0x9A, 0x48) : rgba(0xE0, 0x2E, 0x28);
-                font::draw(ch, x + cw / 2 + 4, ly + 7, size, rgba(0x08, 0x30, 0x50, 90), rgba(0x08, 0x30, 0x50, 90), ALIGN_CENTER,
-                           smooth01(d * 2));
-                font::draw(ch, x + cw / 2, ly, size, fill, UI_WHITE, ALIGN_CENTER, smooth01(d * 2));
-            }
-            x += cw;
-        }
-        // txapela sobre la H, que cae la primera
-        float hd = easeOutBack(clampv((t_ - 0.9f) / 0.45f, 0.0f, 1.0f));
-        if (hd > 0) {
-            float hx = firstX + font::width("H", size) * 0.5f, hy = y - 6 - (1 - hd) * 60;
-            const Color navy = rgba(0x1C, 0x22, 0x34);
-            // boina vista de frente: cúpula baja y ala ancha, con borde blanco
-            gfx::roundRect(hx - 44 + 3, hy - 13 + 5, 88, 28, 14, rgba(0x08, 0x30, 0x50, 60));
-            gfx::circle(hx, hy - 14, 25, UI_WHITE, 24);
-            gfx::roundRect(hx - 44, hy - 13, 88, 28, 14, UI_WHITE);
-            gfx::circle(hx, hy - 14, 22, navy, 24);
-            gfx::roundRect(hx - 41, hy - 10, 82, 22, 11, navy);
-            gfx::roundRect(hx - 28, hy - 26, 22, 8, 4, rgba(0x4A, 0x54, 0x6C));  // brillo
-            gfx::roundRect(hx - 3, hy - 46, 6, 12, 3, navy);                      // txertena
-        }
-        // cinta con los deportes
-        float rd = easeOutBack(clampv((t_ - 1.1f) / 0.4f, 0.0f, 1.0f));
-        if (rd > 0) {
-            float tw = font::width(txt::GAME_SUBTITLE, 28) + 60, rw = tw * rd;
-            float ry = y + 96;
-            gfx::roundRect(cx - rw / 2 + 2, ry + 5, rw, 42, 21, rgba(0x08, 0x30, 0x50, 50));
-            gfx::roundRect(cx - rw / 2, ry, rw, 42, 21, UI_WHITE);
-            gfx::roundRect(cx - rw / 2 + 4, ry + 4, rw - 8, 34, 17, rgba(0xE6, 0xF6, 0xFC));
-            gfx::rect(cx - rw / 2 + 22, ry + 36, (rw - 44) / 2, 3, rgba(0xE0, 0x2E, 0x28));
-            gfx::rect(cx, ry + 36, (rw - 44) / 2, 3, rgba(0x12, 0x9A, 0x48));
-            if (rd > 0.9f) font::draw(txt::GAME_SUBTITLE, cx, ry + 5, 28, UI_TEAL, UI_WHITE, ALIGN_CENTER);
+    void drawConfetti() {
+        for (int i = 0; i < numPaper_; i++) {
+            const Paper& q = paper_[i];
+            if (q.y > 490) continue;
+            const float h = 3 + 9 * fabsf(sinf(t_ * q.spin + q.phase));  // da vueltas al caer
+            gfx::rect(q.x - 4, q.y - h / 2, 8, h, q.c);
         }
     }
 
-private:
-    Scene* pala_ = nullptr;
-    float t_ = 0, botT_ = 1.0f;
+    void drawLogo() {
+        const float W = gfx::screenW(), s = fminf(1.0f, W / 700.0f);  // en 4:3, más pequeño para que quepa
+        gfx::beginImage(texture::get(TEX_LOGO));
+        // Un destello recorre las letras cada pocos segundos: cada una da un saltito al pasar
+        const float sweep = fmodf(t_ - PRESS_T, 6.0f);
+        for (int i = 0; i < LOGO_N; i++) {
+            const bool beret = i == LOGO_N - 1;
+            const LogoPiece& p = LOGO[i];
+            const float t0 = beret ? BERET_T : LETTER_T0 + i * LETTER_GAP;
+            const float d = clampv((t_ - t0) / LETTER_DROP, 0.0f, 1.0f);
+            if (d <= 0) continue;
+            float y = p.y - (1 - easeOutBack(d)) * (beret ? 150 : 110), rot = 0;
+            if (t_ > PRESS_T) {
+                // La txapela va con la H, que es la primera
+                const float k = clampv((sweep - 0.4f - (beret ? 0 : p.x + 280) * 0.0011f) / 0.4f, 0.0f, 1.0f);
+                y -= sinf(k * PI) * 9;
+                rot = beret ? sinf(k * PI * 2) * 0.10f : 0;
+            }
+            if (beret) rot += (1 - d) * -0.5f;
+            const float u = (p.cell % LOGO_COLS) * LOGO_CELL_U, v = (p.cell / LOGO_COLS) * LOGO_CELL_V;
+            gfx::texQuadRot(W / 2 + p.x * s, LOGO_Y + y * s, LOGO_CELL_W * s, LOGO_CELL_H * s, 0.5f, 0.5f, rot, u, v,
+                            u + LOGO_CELL_U, v + LOGO_CELL_V, rgba(0xFF, 0xFF, 0xFF, (u8)(255 * smooth01(d * 3))));
+        }
+        gfx::endTextured();
+    }
+
+    // "Sakatu (A)" en una cápsula de cristal, como el resto de botones
+    void drawPress() {
+        const float d = clampv((t_ - PRESS_T) / 0.4f, 0.0f, 1.0f);
+        if (d <= 0) return;
+        const float W = gfx::screenW(), cy = 436 + (1 - easeOutBack(d)) * 70, k = 0.5f + 0.5f * sinf(t_ * 3.4f);
+        if (input::connectedCount() == 0) {
+            const float w = font::width(txt::TURN_ON_REMOTE, 25) + 64;
+            ui::glassPill(W / 2 - w / 2, cy - 25, w, 50, 25, 0.35f * k);
+            font::plain(txt::TURN_ON_REMOTE, W / 2, cy - 14, 25, UI_TEXT, ALIGN_CENTER);
+            return;
+        }
+        const float tw = font::width(txt::PRESS, 27), w = tw + 46 + 62;
+        ui::glassPill(W / 2 - w / 2, cy - 23, w, 46, 23, 0.25f + 0.5f * k);
+        font::plain(txt::PRESS, W / 2 - w / 2 + 32, cy - 16, 27, UI_BLUE_DARK);
+        ui::buttonIcon(W / 2 + w / 2 - 44, cy, "A", 16 + 1.5f * k, UI_BLUE);
+    }
+
+    float t_ = 0, botT_ = 0.3f;
     int last_ = 0;
+    bool beretDown_ = false;
     Log log_;
     Chips chips_;
     Aizkolari aizk_;
+    Pelotari pel_[2];
+    float swingT_[2];
+    int swings_[2] = {0, 1};
+    bool party_[2] = {false, false};
+    Paper paper_[CONFETTI];
+    int numPaper_ = 0;
 };
 
 }  // namespace

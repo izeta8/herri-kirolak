@@ -6,6 +6,8 @@
 - La WiFi de la Wii es floja: a veces no conecta (error 52032: reiniciar router/Wii) y a veces se atasca unos segundos.
 - Tele 16:9. No sabe si 50 o 60 Hz: el juego vale para los dos.
 - USB de la Wii: `ESD-USB` (FAT32, en el PC suele ser F:). El Homebrew Channel lee `apps/` del USB.
+- La Wii tiene una **SD puesta** (lo dice el usuario, 23/12/2026; no hay USB). El Homebrew Channel instala en ella un ZIP mandado con wiiload:
+  una sola carpeta dentro con boot.dol, meta.xml e icon.png; solo pisa esos ficheros (`save.dat` se queda).
 
 ## libogc / red de IOS (aprendido a golpes)
 - `net_init()` devuelve −EAGAIN varias veces al principio: reintentar (hasta ~20 s).
@@ -40,6 +42,8 @@
 - La SD virtual sincronizada con carpeta no se rellena al arrancar un .dol suelto: el guardado en Dolphin no funciona.
 
 ## Miis
+- Miis viejos en la Wii (23/12/2026) = no encontró `RFL_Res.dat` ni `hk_body.bin` en el USB (notas "miiak: … ez"). Por eso `build.ps1 -Wii`
+  los mete en el ejecutable. La nota "gordetzeko tokia" dice si ve el USB.
 - La Wii **no** guarda las piezas de los Miis (`RFL_Res.dat`) en la NAND: solo `RFL_DB.dat` en
   `/shared2/menu/FaceLib/`. Cada juego trae su copia (Wii Sports Resort: `Common/Kokeshi/common.carc`).
 - `ISFS_ReadDir` con lista nula para contar entradas colgó el juego: usar siempre un búfer fijo.
@@ -123,3 +127,14 @@ la derecha 90°"). **Sin probar en la Wii real**: en "Pala: kolpe proba"
 En `build.ps1`, un parámetro `$Defs` pisaba a la variable `$defs` del script y el define extra no llegaba a make.
 Por eso el parámetro se llama `-Extra`. Dolphin además da el IR como "válido" fuera de pantalla cuando el ratón no
 está encima de la ventana: para vídeos de menús usar `-Extra "-DDEMO_POINTER"`.
+
+## Grabar Dolphin sin tocar su configuración (2026-12-23)
+- `Dolphin.exe -b -C Dolphin.Movie.DumpFrames=True -C Dolphin.General.DumpPath=… -C Dolphin.Core.EmulationSpeed=0 -e boot.dol`:
+  vídeo en `<DumpPath>/Frames/*.avi`, a 2-3 veces el tiempo real, legible aunque Dolphin se cierre a la fuerza. En el vídeo la
+  imagen es de 824×480 (la pantalla virtual es de 854).
+- ffmpeg redondea a par el ancho de `crop` en yuv420: pedirlo siempre par.
+- `DumpFramesAsImages` ocupa mucho más: usarlo solo para clips cortos.
+- **Mandos que se saltan un número** (23/12): si la conexión de un mando falla, libogc puede dejar su hueco ocupado y el siguiente entra en
+  otro número. `WPAD_Search()` suelta todos, vacía los huecos y los numera según se pulsa 1+2 (vale para mandos sin vincular, hasta
+  apagar); mientras busca no se conectan pulsando otro botón: cerrar siempre con `WPAD_StopSearch()`.
+- Las teclas de `keys.ps1` no llegan a Dolphin si Windows no le da el foco (sesión sin nadie delante): usar `DEMO_*` y `review.ps1`.

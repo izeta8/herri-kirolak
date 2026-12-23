@@ -15,10 +15,13 @@ public:
         mesh_.release();
         roof_.release();
         far_.release();
+        column_.release();
+        lamp_.release();
     }
     void build();
     void update(float dt);
     void draw();
+    void drawColumns(const Vec3& eye);  // al final de lo opaco: las que tapan la vista se desvanecen
     // 2D, después de la escena: números de los postes de la pared izquierda y URTETA / 1997 en la pilastra
     void drawLabels();
     void cheer(float seconds) { cheerT_ = fmaxf(cheerT_, seconds); }
@@ -32,7 +35,7 @@ private:
         float phase, jump, jumpV;
         Appearance look;
     };
-    Mesh mesh_, roof_, far_;
+    Mesh mesh_, roof_, far_, column_, lamp_;
     Fan fans_[MAX_CROWD];
     int numFans_ = 0;
     float time_ = 0, cheerT_ = 0, clapT_ = 0;

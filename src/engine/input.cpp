@@ -74,24 +74,53 @@ static float rollOf(const Vec3& g) {
 }
 
 // Latigazo (palas): |a| supera WHIP_START_G → se espera al pico → golpe si el pico llega a WHIP_MIN_G
+static float whipSide(const Pad& p) {
+    using namespace tuning;
+    float sum = 0, top = -99;
+    int n = 0;
+    for (int k = 0; k < p.whipN; k++) {
+        const float x = p.whipX[(p.whipXPos - p.whipN + k + 128) % 64];
+        if (k < WHIP_SIDE_N) sum += x, n++;
+        top = fmaxf(top, x);
+    }
+    const float side = clampv(sum / fmaxf((float)n, 1.0f) / WHIP_SIDE_G, -1.0f, 1.0f);
+    return side < 0 && top > WHIP_SIDE_BACK_G ? 0 : side;
+}
+
 static void stepWhip(Pad& p, float m, float dt) {
     using namespace tuning;
+    p.whipX[p.whipXPos] = p.accel.x - p.grav.x;
+    p.whipXPos = (p.whipXPos + 1) % 64;
+    if (p.whipSt == 1 && p.whipN < 50) p.whipN++;
+    p.whipAgo += dt;
     switch (p.whipSt) {
         case 0:
             if (m > WHIP_START_G) {
                 p.whipSt = 1;
                 p.whipT = 0;
-                p.whipPeak = m;
+                p.whipN = 1;
+                p.whipPeak = p.whipTop = m;
+                p.whipStill = 0;
                 p.whipStart = true;
             }
             break;
         case 1:
             p.whipT += dt;
             p.whipPeak = fmaxf(p.whipPeak, m);
-            if ((p.whipPeak >= WHIP_MIN_G && m < PEAK_DROP * p.whipPeak) || m < SWING_END_G || p.whipT > SWING_MAX_TIME) {
+            // Dando fuerte el mando satura y |a| se queda plano ~0,1 s: esperar a que baje llegaría tarde
+            p.whipStill += dt;
+            if (m > p.whipTop + WHIP_RISE_G) {
+                p.whipTop = m;
+                p.whipStill = 0;
+            }
+            if ((p.whipPeak >= WHIP_MIN_G && (m < PEAK_DROP * p.whipPeak || p.whipStill >= WHIP_PLATEAU)) || m < SWING_END_G || p.whipT > SWING_MAX_TIME) {
                 if (p.whipPeak >= WHIP_MIN_G) {
                     p.whip.happened = true;
                     p.whip.peakG = p.whipPeak;
+                    const float side = whipSide(p);
+                    p.whip.side = p.whipAgo < WHIP_SIDE_AGAIN && side * p.whipSide < 0 ? 0 : side;
+                    p.whipSide = side;
+                    p.whipAgo = 0;
                     p.whip.strength = clampv((p.whipPeak - WHIP_MIN_G) / (WHIP_FULL_G - WHIP_MIN_G), 0.0f, 1.0f);
                 }
                 p.whipSt = 2;
@@ -100,7 +129,7 @@ static void stepWhip(Pad& p, float m, float dt) {
             break;
         default:
             p.whipT -= dt;
-            if (p.whipT <= 0 && m < SWING_END_G) p.whipSt = 0;
+            if (p.whipT <= 0 && m < WHIP_REARM_G) p.whipSt = 0;
             break;
     }
 }
@@ -247,6 +276,7 @@ void update(float dt) {
         if (p.irValid) {
             p.irX = wd->ir.x;
             p.irY = wd->ir.y;
+            p.irAngle = clampv(wd->ir.angle * DEG, -0.75f, 0.75f);
         }
 #ifdef DEMO_POINTER
         // Prueba / vídeos (scripts/build.ps1 -Test -Extra "-DDEMO_POINTER"): el puntero del mando 1 pasea solo por la mitad
@@ -256,6 +286,7 @@ void update(float dt) {
             p.irValid = true;
             p.irX = s_vresW * (0.3f + 0.16f * sinf(tt * 0.55f));
             p.irY = s_vresH * (0.5f + 0.3f * sinf(tt * 0.83f + 0.6f));
+            p.irAngle = 0.18f * cosf(tt * 0.55f);
         }
 #endif
         p.battery = wd ? wd->battery_level : 0;
@@ -296,10 +327,11 @@ void update(float dt) {
             p.chop.strength = 0.9f;
             p.chop.tilt = (p.down & WPAD_BUTTON_1) ? -1.0f : (p.down & WPAD_BUTTON_2) ? 1.0f : 0.0f;
         }
-        // Latigazos simulados (palas): 1 = suave, 2 = fuerte
+        // Latigazos simulados (palas): 1 = desde la derecha, 2 = desde la izquierda
         if (p.down & (WPAD_BUTTON_1 | WPAD_BUTTON_2)) {
             p.whip.happened = p.whipStart = true;
-            p.whip.strength = (p.down & WPAD_BUTTON_2) ? 0.85f : 0.2f;
+            p.whip.strength = 0.6f;
+            p.whip.side = (p.down & WPAD_BUTTON_1) ? 1.0f : -1.0f;
         }
 #endif
         if (p.rumbleT > 0) {
@@ -349,6 +381,13 @@ void refreshExpansion(int chan) {
     s_pads[chan].irOn = false;
     s_pads[chan].connT = 0;
 }
+
+void startReconnect() {
+    stopRumble();
+    WPAD_Search();
+}
+
+void stopReconnect() { WPAD_StopSearch(); }
 
 int connectedCount() {
     int n = 0;

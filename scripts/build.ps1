@@ -4,8 +4,9 @@
 #   scripts/build.ps1 -Test -Scene 6        -> build-test/boot.dol con golpes por botones (1/2/-) y escena inicial
 #   scripts/build.ps1 -Test -Scene 1 -Extra "-DDEMO_POINTER"  -> además, defines extra (pruebas y vídeos)
 #   scripts/build.ps1 -Scene 8 -OutDir build-rec              -> escena inicial SIN DEBUG_INPUT (para grabar en la Wii)
+#   scripts/build.ps1 -Wii                 -> build-wii/boot.dol: la de jugar con las piezas de los Miis DENTRO (no repartirla)
 #   scripts/build.ps1 -Target clean
-param([string]$Target = "", [switch]$Test, [int]$Scene = 0, [string]$Extra = "", [string]$OutDir = "")
+param([string]$Target = "", [switch]$Test, [switch]$Wii, [int]$Scene = 0, [string]$Extra = "", [string]$OutDir = "")
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 $bash = "C:\devkitPro\msys2\usr\bin\bash.exe"
@@ -15,6 +16,7 @@ $env:MSYSTEM = "MSYS"
 $env:DEVKITPRO = "/opt/devkitpro"
 $env:DEVKITPPC = "/opt/devkitpro/devkitPPC"
 $hasCustomDefs = $Test -or ($Scene -gt 0) -or ($Extra -ne "")
+if ($Wii -and -not $OutDir) { $OutDir = "build-wii" }
 if ($OutDir) {
     $outdir = $OutDir
 } elseif ($Test) {
@@ -32,10 +34,25 @@ if ($Test) {
     $defsList += "-DSTART_SCENE=$Scene"
 }
 if ($Extra) { $defsList += $Extra }
+if ($Wii) {
+    # Ficheros de Nintendo del usuario (ver docs/HARNESS.md 2b): solo en esta carpeta, que git ignora
+    $defsList += "-DMII_EMBED"
+    $miis = Join-Path $root "$outdir\miis"
+    New-Item -ItemType Directory -Force $miis | Out-Null
+    foreach ($f in "RFL_Res.dat", "hk_body.bin") {
+        Copy-Item "D:\Tools\Dolphin\Dolphin-x64\User\Wii\shared2\FaceLib\$f" $miis -Force
+    }
+    Remove-Item (Join-Path $root "$outdir\obj\embedded.o") -Force -ErrorAction SilentlyContinue
+}
 $defs = ($defsList -join " ").Trim()
-if ($hasCustomDefs -and -not $Target) {
-    # Las macros cambian entre pruebas: recompilar siempre
-    & $bash -lc "cd '$unixRoot' && rm -rf '$outdir/obj'"
+# Las macros solo obligan a recompilar todo si han cambiado desde la última vez en esa carpeta (si no, solo lo editado)
+$stamp = Join-Path $root "$outdir\defs.txt"
+if (-not $Target) {
+    $before = if (Test-Path $stamp) { [IO.File]::ReadAllText($stamp) } else { $null }
+    if ($before -ne $defs) {
+        & $bash -lc "cd '$unixRoot' && rm -rf '$outdir/obj' && mkdir -p '$outdir'"
+        [IO.File]::WriteAllText($stamp, $defs)
+    }
 }
 & $bash -lc "cd '$unixRoot' && make -j8 OUTDIR=$outdir DEFS='$defs' $Target 2>&1"
 if ($LASTEXITCODE -ne 0) { throw "La compilación ha fallado ($LASTEXITCODE)" }

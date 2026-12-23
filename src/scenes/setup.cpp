@@ -1,45 +1,107 @@
-// Preparar partida: kirola → modua → jokalari kopurua → enbor kopurua → [maila] → aizkolariak.
-// En los deportes por equipos (pala): kirola → modua → jokalariak → [maila] → pelotariak → Posizioak (positions.cpp:
-// quién contra quién; los tantos se eligen allí y empiezan la partida).
+// Preparar partida estilo Wii Sports Resort / Wii Party:
+// kirola (mosaico de tarjetas ilustradas) → modua → jokalari kopurua (con siluetas Mii) → enbor kopurua →
+// [maila (con estrellas)] → cada jugador elige su Mii, uno por uno (miiselect) → Posizioak.
 #include <stdio.h>
 #include "engine/audio.h"
 #include "engine/font.h"
 #include "engine/gfx.h"
 #include "engine/input.h"
-#include "engine/save.h"
 #include "engine/ui.h"
 #include "game/palette.h"
-#include "game/text.h"
-#include "scenes/common.h"
 #include "game/sports.h"
+#include "game/text.h"
+#include "scenes/miiselect.h"
 #include "scenes/scenes.h"
 
 namespace {
 
 enum Step { STEP_SPORT, STEP_MODE, STEP_PLAYERS, STEP_ROUNDS, STEP_LEVEL, STEP_CHARS, STEP_POSITIONS };
 
-// Elegir personaje: altura de la fila del nombre (con sus flechas) y, debajo, qué mando es
-const float NAME_Y = 344;
-
 // Lo último que se eligió (mientras el juego esté encendido): "Jokatu" empieza con eso marcado
 MatchConfig s_last;
 
+// ------------------------------------------------------------------ mini-ilustraciones de deportes (estilo wsr-r2.png)
+void drawArtAizko(float x, float y, float w, float h, float anim, bool enabled) {
+    (void)enabled;
+    // Cielo azul soleado y montes verdes de Usurbil
+    gfx::roundRectGrad(x, y, w, h, 10, rgba(0x2A, 0x9E, 0xF4), rgba(0x9E, 0xDF, 0xFF));
+    gfx::circle(x + w * 0.22f, y + h * 0.28f, h * 0.16f, rgba(255, 255, 255, 220), 16);
+    gfx::circle(x + w * 0.30f, y + h * 0.26f, h * 0.19f, rgba(255, 255, 255, 220), 16);
+    gfx::circle(x + w * 0.38f, y + h * 0.30f, h * 0.14f, rgba(255, 255, 255, 220), 16);
+    // Colina verde y empedrado
+    gfx::roundRect(x + 2, y + h * 0.56f, w - 4, h * 0.42f, 8, rgba(0x5A, 0xB8, 0x4E));
+    gfx::roundRect(x + 2, y + h * 0.72f, w - 4, h * 0.26f, 8, rgba(0x9A, 0x98, 0x92));
+    // Tronco tumbado con corte en V
+    float lx = x + w * 0.18f, ly = y + h * 0.56f, lw = w * 0.64f, lh = h * 0.28f;
+    gfx::roundRect(lx, ly + 4, lw, lh, lh * 0.45f, rgba(0x20, 0x28, 0x30, 55));
+    gfx::roundRectGrad(lx, ly, lw, lh, lh * 0.45f, BARK, BARK_DARK);
+    gfx::circle(lx + lw - lh * 0.45f, ly + lh * 0.5f, lh * 0.42f, WOOD_LIGHT, 16);
+    gfx::circle(lx + lw - lh * 0.45f, ly + lh * 0.5f, lh * 0.22f, WOOD_MID, 12);
+    // Corte en V en medio del tronco
+    float vx = lx + lw * 0.46f;
+    gfx::triangle(vx - lh * 0.38f, ly, vx + lh * 0.38f, ly, vx, ly + lh * 0.58f, WOOD_LIGHT);
+    // Hacha levantada (se anima un poco al seleccionar)
+    float lift = 4.0f * anim;
+    float ax = vx - 8, ay = ly - 2 - lift;
+    gfx::line(ax + 38, ay - 26, ax - 4, ay + 12, 5.5f, rgba(0xA6, 0x72, 0x3E));
+    gfx::triangle(ax - 12, ay - 8, ax + 14, ay - 2, ax - 4, ay + 18, rgba(0xD8, 0xE6, 0xF2));
+    gfx::triangle(ax - 10, ay - 6, ax + 10, ay - 1, ax - 4, ay + 14, rgba(0x8A, 0x9C, 0xAE));
+    // Astillas volando
+    gfx::rect(vx + 16, ly - 10 - lift, 7, 4, WOOD_LIGHT);
+    gfx::rect(vx - 26, ly - 12 - lift * 0.5f, 6, 3.5f, WOOD_MID);
+}
+
+void drawArtPala(float x, float y, float w, float h, float anim, bool enabled) {
+    (void)enabled;
+    // Frontón de Urteta estilizado: pared verde + marco rosa + suelo claro + pala + pelota
+    gfx::roundRectGrad(x, y, w, h, 10, rgba(0x28, 0x9E, 0xF2), rgba(0x90, 0xDC, 0xFF));
+    // Suelo de cancha
+    gfx::roundRect(x + 2, y + h * 0.66f, w - 4, h * 0.32f, 8, rgba(0xDC, 0xE0, 0xE4));
+    // Frontis verde con marco rosa (Urteta)
+    float fx = x + w * 0.14f, fy = y + h * 0.14f, fw = w * 0.56f, fh = h * 0.56f;
+    gfx::roundRect(fx - 3, fy - 3, fw + 6, fh + 6, 4, rgba(0xE8, 0x5C, 0x86));
+    gfx::rectGrad(fx, fy, fw, fh, rgba(0x22, 0x8E, 0x4E), rgba(0x18, 0x74, 0x3E));
+    // Chapa blanca abajo del frontis
+    gfx::rect(fx, fy + fh - 6, fw, 3, rgba(0xF6, 0xF8, 0xFA));
+    // Pilastra beige a la derecha
+    gfx::rect(fx + fw + 3, fy - 3, w * 0.14f, fh + 6, rgba(0xEA, 0xE2, 0xD2));
+    gfx::circle(fx + fw + 3 + w * 0.07f, fy + fh * 0.35f, 6, rgba(0xD8, 0x38, 0x38), 12);
+    // Raya de falta en el suelo
+    gfx::line(x + w * 0.16f, y + h * 0.80f, x + w * 0.84f, y + h * 0.80f, 2.0f, rgba(0xE8, 0x5C, 0x86));
+    // Pala de madera + pelota con estela (se mueve suavemente al seleccionar)
+    float pop = 4.0f * anim;
+    float px = x + w * 0.68f, py = y + h * 0.62f - pop;
+    gfx::line(px - 18, py + 20, px + 4, py - 2, 5.5f, WOOD_MID);
+    gfx::circle(px + 8, py - 6, 13, rgba(0xE4, 0xBE, 0x80), 16);
+    gfx::circle(px + 8, py - 6, 10, WOOD_LIGHT, 16);
+    // Pelota blanca con arco de trayectoria
+    float bx = x + w * 0.42f, by = y + h * 0.38f - pop * 0.5f;
+    gfx::circle(bx + 16, by + 10, 3.2f, rgba(255, 255, 255, 110), 10);
+    gfx::circle(bx + 9, by + 5, 4.2f, rgba(255, 255, 255, 165), 10);
+    gfx::circle(bx, by, 6.5f, rgba(0x18, 0x26, 0x36, 120), 14);
+    gfx::circle(bx, by, 5.5f, UI_WHITE, 14);
+}
+
+void drawArtSoon(float x, float y, float w, float h, float anim, bool enabled) {
+    (void)anim;
+    (void)enabled;
+    gfx::roundRectGrad(x, y, w, h, 10, rgba(0xDC, 0xE6, 0xF0, 210), rgba(0xC6, 0xD4, 0xE2, 210));
+    ui::drawIcon(ui::ICON_LOCK, x + w * 0.5f, y + h * 0.5f, fminf(w, h) * 0.55f, rgba(0x88, 0x98, 0xAA));
+}
+
 class SetupScene : public Scene {
 public:
-    // resume: volver desde Posizioak al último pelotari, con lo elegido
     explicit SetupScene(const MatchConfig* resume) {
         if (resume) {
             cfg_ = *resume;
             step_ = STEP_CHARS;
-            charIdx_ = clampv(cfg_.numPlayers - 1, 0, 3);
+            miis_.start(cfg_, clampv(cfg_.numPlayers - 1, 0, 3));
             return;
         }
         cfg_ = s_last;
         cfg_.demo = false;
         enter(STEP_SPORT);
 #ifdef SETUP_PREVIEW
-        // Prueba (capturas sin teclas): la pala en el paso SETUP_PREVIEW / 10 (enum Step) con SETUP_PREVIEW % 10
-        // jugadores; p. ej. 21 = cuántos jugadores, 10 = modo (Posizioak: START_SCENE 21)
         cfg_.sport = 1;
         cfg_.training = false;
         cfg_.numPlayers = SETUP_PREVIEW % 10 ? SETUP_PREVIEW % 10 : 1;
@@ -52,7 +114,13 @@ public:
         stepT_ += dt;
         u32 down = input::allDown();
         if (step_ == STEP_CHARS) {
-            updateChars(dt, down);
+            const MiiSelect::Result r = miis_.update(cfg_, dt);
+            if (r == MiiSelect::BACK) back();
+            else if (r == MiiSelect::DONE) {
+                s_last = cfg_;
+                if (teams()) scenes::go(makePositionsScene(cfg_));
+                else scenes::goMatch(sport(cfg_.sport).makeMatch, cfg_);
+            }
             return;
         }
         int r = menu_.update(dt, down);
@@ -78,7 +146,6 @@ public:
                 break;
             case STEP_PLAYERS:
                 cfg_.numPlayers = r + 1;
-                // Por equipos, los tantos se eligen en Posizioak
                 enter(!teams() ? STEP_ROUNDS : askLevel() ? STEP_LEVEL : STEP_CHARS);
                 break;
             case STEP_ROUNDS:
@@ -105,17 +172,18 @@ private:
         switch (s) {
             case STEP_SPORT:
                 menu_.count = sportCount();
+                menu_.horizontal = true;
                 menu_.sel = cfg_.sport;
                 for (int i = 0; i < sportCount(); i++) menu_.enabled[i] = sport(i).makeMatch != nullptr;
                 break;
             case STEP_MODE:
-                menu_.count = 2;  // (Kolpe proba está en Aukerak: no es un modo de juego)
+                menu_.count = 2;
                 menu_.sel = cfg_.training ? 0 : 1;
                 break;
             case STEP_PLAYERS:
                 menu_.count = clampv(sport(cfg_.sport).maxPlayers, 1, 4);
                 menu_.horizontal = true;
-                menu_.sel = clampv(cfg_.numPlayers - 1, 0, menu_.count - 1);  // lo recordado puede no caber en este deporte
+                menu_.sel = clampv(cfg_.numPlayers - 1, 0, menu_.count - 1);
                 break;
             case STEP_ROUNDS:
                 menu_.count = clampv(sport(cfg_.sport).maxRounds, 1, 3);
@@ -128,14 +196,10 @@ private:
                 menu_.sel = clampv(cfg_.level, 0, 2);
                 break;
             case STEP_CHARS:
-                charIdx_ = 0;
-                // Los mismos personajes que la última vez (si siguen existiendo y no se repiten); si no, el siguiente libre
-                for (int i = 0; i < 4; i++) {
-                    int p = s_last.profile[i];
-                    bool ok = p >= 0 && p < MAX_PROFILES && save::data().profiles[p].used && !takenByOther(p, i);
-                    cfg_.profile[i] = ok ? p : nextFree(i, -1, 1);
-                    cfg_.bot[i] = i > 0 && s_last.bot[i];
-                }
+                for (int i = 0; i < MAX_PLAYERS; i++) cfg_.bot[i] = !cfg_.training && i > 0 && s_last.bot[i];
+                miis_.start(cfg_, 0);
+                break;
+            default:
                 break;
         }
     }
@@ -148,8 +212,7 @@ private:
             case STEP_ROUNDS: enter(STEP_PLAYERS); break;
             case STEP_LEVEL: enter(teams() ? STEP_PLAYERS : STEP_ROUNDS); break;
             case STEP_CHARS:
-                if (charIdx_ > 0) charIdx_--;
-                else if (cfg_.training) enter(STEP_MODE);
+                if (cfg_.training) enter(STEP_MODE);
                 else if (teams()) enter(askLevel() ? STEP_LEVEL : STEP_PLAYERS);
                 else enter(sport(cfg_.sport).botLevels ? STEP_LEVEL : STEP_ROUNDS);
                 break;
@@ -157,76 +220,14 @@ private:
         }
     }
 
-    // Lehiaketa por equipos (pala): sin paso de rondas; acaba en Posizioak
     bool teams() const { return sport(cfg_.sport).teams && !cfg_.training; }
-    // Nivel de la CPU: con 4 jugadores por equipos no hay CPU
     bool askLevel() const { return sport(cfg_.sport).botLevels && !(teams() && cfg_.numPlayers >= 4); }
-
-    bool takenByOther(int profile, int player) const {
-        for (int i = 0; i < player; i++)
-            if (cfg_.profile[i] == profile) return true;
-        return false;
-    }
-
-    // Siguiente personaje libre a partir de `from` en la dirección `dir`
-    int nextFree(int player, int from, int dir) const {
-        int p = from;
-        for (int k = 0; k < MAX_PROFILES; k++) {
-            p = (p + dir + MAX_PROFILES) % MAX_PROFILES;
-            if (save::data().profiles[p].used && !takenByOther(p, player)) return p;
-        }
-        return from < 0 ? 0 : from;
-    }
-
-    void updateChars(float dt, u32 down) {
-        (void)dt;
-        int& prof = cfg_.profile[charIdx_];
-        // Puntero: A sobre una flecha cambia de personaje; A sobre "CPU" lo cambia; A en otro sitio, aceptar
-        ui::usePointer();
-        if (down & WPAD_BUTTON_A) {
-            const float W = gfx::screenW(), y = NAME_Y;
-            if (ui::pointerOver(W / 2 - 225, y, 50, 58)) down = (down & ~WPAD_BUTTON_A) | WPAD_BUTTON_LEFT;
-            else if (ui::pointerOver(W / 2 + 175, y, 50, 58)) down = (down & ~WPAD_BUTTON_A) | WPAD_BUTTON_RIGHT;
-            else if (!cfg_.training && charIdx_ > 0 && ui::pointerOver(20, 392, 110, 40)) down = (down & ~WPAD_BUTTON_A) | WPAD_BUTTON_MINUS;
-        }
-        if (down & (WPAD_BUTTON_LEFT | WPAD_BUTTON_UP)) {
-            prof = nextFree(charIdx_, prof, -1);
-            audio::play(SFX_MOVE, 0.6f);
-            spin_ = 1;
-        }
-        if (down & (WPAD_BUTTON_RIGHT | WPAD_BUTTON_DOWN)) {
-            prof = nextFree(charIdx_, prof, 1);
-            audio::play(SFX_MOVE, 0.6f);
-            spin_ = 1;
-        }
-        if (!cfg_.training && charIdx_ > 0 && (down & WPAD_BUTTON_MINUS)) {
-            cfg_.bot[charIdx_] = !cfg_.bot[charIdx_];
-            audio::play(SFX_MOVE, 0.6f);
-        }
-        if (down & WPAD_BUTTON_A) {
-            audio::play(SFX_OK, 0.8f);
-            if (charIdx_ + 1 < cfg_.numPlayers) {
-                charIdx_++;
-                cfg_.profile[charIdx_] = nextFree(charIdx_, -1, 1);
-                spin_ = 1;
-            } else if (teams()) {
-                s_last = cfg_;
-                scenes::go(makePositionsScene(cfg_));  // quién contra quién, y los tantos
-            } else {
-                s_last = cfg_;
-                scenes::goMatch(sport(cfg_.sport).makeMatch, cfg_);
-            }
-        } else if (down & WPAD_BUTTON_B) {
-            audio::play(SFX_BACK, 0.7f);
-            back();
-        }
-    }
 
     MatchConfig cfg_;
     Step step_ = STEP_SPORT;
     ui::ListMenu menu_;
-    float t_ = 0, stepT_ = 0, spin_ = 0;
-    int charIdx_ = 0;
+    float t_ = 0, stepT_ = 0;
+    MiiSelect miis_;
 };
 
 void SetupScene::draw() {
@@ -234,100 +235,106 @@ void SetupScene::draw() {
     char buf[64];
     gfx::begin2D();
     ui::background(t_);
-    float in = easeOutCubic(stepT_ / 0.3f);
-    float slide = (1 - in) * 80;
+    float in = easeOutCubic(clampv(stepT_ / 0.28f, 0.0f, 1.0f));
+    float slide = (1 - in) * 64;
+
+    ui::Icon spIcon = cfg_.sport == 0 ? ui::ICON_AIZKO : ui::ICON_PALA;
 
     switch (step_) {
         case STEP_SPORT: {
-            ui::header(txt::CHOOSE_SPORT);
-            float gap = sportCount() > 1 ? fminf(78.0f, 280.0f / (sportCount() - 1)) : 78.0f;  // que quepan todos
-            for (int i = 0; i < sportCount(); i++)
-                ui::menuButton(menu_, i, W / 2 + slide, 132 + i * gap, 470, gap - 12, sport(i).name, sport(i).desc);
+            ui::header(txt::CHOOSE_SPORT, ui::ICON_SPORTS);
+            // Mosaico estilo Wii Sports Resort (wsr-r2.png): 2 deportes jugables grandes con ilustración arriba,
+            // y los próximos "Laster!" en una fila limpia debajo
+            float bigW = fminf(344.0f, (W - 72) * 0.5f);
+            float bigH = 190.0f;
+            float bigGap = 24.0f;
+            if (sportCount() >= 1)
+                ui::menuCard(menu_, 0, W / 2 - (bigW + bigGap) * 0.5f + slide, 180, bigW, bigH, sport(0).name,
+                             sport(0).desc, rgba(0x16, 0x8E, 0x4E), ui::ICON_AIZKO, drawArtAizko);
+            if (sportCount() >= 2)
+                ui::menuCard(menu_, 1, W / 2 + (bigW + bigGap) * 0.5f + slide, 180, bigW, bigH, sport(1).name,
+                             sport(1).desc, UI_BLUE, ui::ICON_PALA, drawArtPala);
+
+            int rest = sportCount() - 2;
+            if (rest > 0) {
+                float smW = fminf(220.0f, (W - 48 - (rest - 1) * 16.0f) / rest);
+                float smGap = 16.0f;
+                float totalW = rest * smW + (rest - 1) * smGap;
+                float x0 = W / 2 - totalW * 0.5f + smW * 0.5f + slide;
+                for (int k = 0; k < rest; k++) {
+                    int idx = 2 + k;
+                    ui::menuCard(menu_, idx, x0 + k * (smW + smGap), 342, smW, 102, sport(idx).name,
+                                 sport(idx).desc, UI_TEXT_LIGHT, ui::ICON_LOCK, drawArtSoon);
+                }
+            }
             break;
         }
         case STEP_MODE: {
-            ui::header(txt::CHOOSE_MODE);
-            // Cada deporte explica sus modos (antes la pala decía "Enbor bat…" y "Azkarrena irabazle!")
+            ui::header(txt::CHOOSE_MODE, spIcon);
             const Sport& sp = sport(cfg_.sport);
-            ui::menuButton(menu_, 0, W / 2 + slide, 175, 540, 90, txt::TRAINING, sp.trainingDesc ? sp.trainingDesc : txt::TRAINING_DESC);
-            ui::menuButton(menu_, 1, W / 2 + slide, 290, 540, 90, txt::COMPETITION, sp.competitionDesc ? sp.competitionDesc : txt::COMPETITION_DESC);
+            float bw = fminf(540.0f, W - 70);
+            ui::menuCard(menu_, 0, W / 2 + slide, 176, bw, 98, txt::TRAINING,
+                         sp.trainingDesc ? sp.trainingDesc : txt::TRAINING_DESC, UI_GREEN, ui::ICON_SPORTS);
+            ui::menuCard(menu_, 1, W / 2 + slide, 298, bw, 98, txt::COMPETITION,
+                         sp.competitionDesc ? sp.competitionDesc : txt::COMPETITION_DESC, UI_ORANGE, ui::ICON_RECORDS);
             break;
         }
         case STEP_PLAYERS: {
-            ui::header(txt::COMPETITION);
-            font::plain(txt::HOW_MANY_PLAYERS, W / 2, 130, 36, UI_TEXT, ALIGN_CENTER);
+            ui::header(txt::COMPETITION, spIcon);
+            font::draw(txt::HOW_MANY_PLAYERS, W / 2, 104, 34, UI_TEXT, UI_WHITE, ALIGN_CENTER);
+            float cw = fminf(142.0f, (W - 90) / menu_.count - 12);
+            float stepX = cw + 18.0f;
             for (int i = 0; i < menu_.count; i++) {
                 snprintf(buf, sizeof(buf), "%d", i + 1);
-                float x = W / 2 + (i - (menu_.count - 1) * 0.5f) * 150 + slide;
-                ui::menuButton(menu_, i, x, 270, 120, 120, buf);
-                for (int k = 0; k <= i; k++) ui::colorDot(x - i * 9 + k * 18, 352, 6, FAV_COLORS[(k * 5) % NUM_COLORS]);
+                float x = W / 2 + (i - (menu_.count - 1) * 0.5f) * stepX + slide;
+                ui::menuButton(menu_, i, x, 248, cw, 134, buf);
+                // Siluetas mini de Mii debajo del número (1..4 jugadores con colores Wii P1..P4)
+                for (int k = 0; k <= i; k++) {
+                    float mx = x + (k - i * 0.5f) * 24.0f;
+                    ui::drawIcon(ui::ICON_PLAYERS, mx, 344, 22, WII_P_COLORS[k % 4]);
+                }
             }
             break;
         }
         case STEP_ROUNDS: {
-            ui::header(txt::COMPETITION);
-            font::plain(sport(cfg_.sport).roundsQuestion, W / 2, 130, 36, UI_TEXT, ALIGN_CENTER);
+            ui::header(txt::COMPETITION, spIcon);
+            font::draw(sport(cfg_.sport).roundsQuestion, W / 2, 108, 34, UI_TEXT, UI_WHITE, ALIGN_CENTER);
             const int* values = sport(cfg_.sport).roundValues;
             for (int i = 0; i < menu_.count; i++) {
                 snprintf(buf, sizeof(buf), "%d", values ? values[i] : i + 1);
-                ui::menuButton(menu_, i, W / 2 + (i - (menu_.count - 1) * 0.5f) * 180 + slide, 270, 140, 120, buf);
+                float x = W / 2 + (i - (menu_.count - 1) * 0.5f) * 184 + slide;
+                ui::menuButton(menu_, i, x, 256, 150, 128, buf);
             }
             break;
         }
         case STEP_LEVEL: {
-            ui::header(txt::COMPETITION);
-            font::plain(txt::CPU_LEVEL, W / 2, 130, 36, UI_TEXT, ALIGN_CENTER);
-            for (int i = 0; i < 3; i++)
-                ui::menuButton(menu_, i, W / 2 + (i - 1) * 200 + slide, 270, 180, 100, txt::LEVELS[i]);
+            ui::header(txt::COMPETITION, spIcon);
+            font::draw(txt::CPU_LEVEL, W / 2, 104, 34, UI_TEXT, UI_WHITE, ALIGN_CENTER);
+            const Color lc[3] = {UI_GREEN, UI_BLUE, UI_RED};
+            for (int i = 0; i < 3; i++) {
+                float x = W / 2 + (i - 1) * 204 + slide;
+                ui::menuButton(menu_, i, x, 252, 184, 114, txt::LEVELS[i]);
+                // 1, 2 o 3 estrellas doradas debajo del botón
+                for (int s = 0; s <= i; s++) {
+                    float sx = x + (s - i * 0.5f) * 26.0f;
+                    ui::drawIcon(ui::ICON_STAR, sx, 336, 22, lc[i]);
+                }
+            }
             break;
         }
         case STEP_CHARS: {
-            const Profile& pr = save::data().profiles[cfg_.profile[charIdx_]];
-            spin_ = approach(spin_, 0, 4, 1.0f / 60.0f);
-            drawCharacterPreview(Appearance::from(pr), 0, sinf(t_ * 0.8f) * 0.4f + spin_ * 6.28f, t_, 0);
-            gfx::begin2D();
-            ui::header(sport(cfg_.sport).chooseChar ? sport(cfg_.sport).chooseChar : txt::CHOOSE_CHAR);
-            if (cfg_.numPlayers > 1) {
-                snprintf(buf, sizeof(buf), txt::PLAYER_N, charIdx_ + 1);
-                font::draw(buf, W / 2, 92, 32, UI_WHITE, UI_BLUE_DARK, ALIGN_CENTER);
-            }
-            // Nombre con flechas
-            float y = NAME_Y;
-            gfx::roundRect(W / 2 - 170, y, 340, 58, 29, rgba(255, 255, 255, 230));
-            ui::colorDot(W / 2 - 130, y + 29, 11, FAV_COLORS[pr.color % NUM_COLORS]);
-            font::plain(pr.name, W / 2 + 10, y + 9, 34, UI_TEXT, ALIGN_CENTER);
-            float pulse = 4 * sinf(t_ * 6);
-            gfx::triangle(W / 2 - 200 - pulse, y + 29, W / 2 - 182 - pulse, y + 14, W / 2 - 182 - pulse, y + 44, UI_BLUE);
-            gfx::triangle(W / 2 + 200 + pulse, y + 29, W / 2 + 182 + pulse, y + 14, W / 2 + 182 + pulse, y + 44, UI_BLUE);
-            if (cfg_.bot[charIdx_]) font::draw(txt::CPU, W / 2 + 120, y - 30, 30, UI_GOLD, rgba(0x60, 0x30, 0x10), ALIGN_CENTER);
-            // Qué mando es de este jugador y si está listo (Wii Remote conectado; en la pala, con Nunchuk)
-            if (!cfg_.bot[charIdx_]) {
-                const input::Pad& pad = input::pad(charIdx_);
-                bool needNunchuk = sport(cfg_.sport).nunchuk;
-                snprintf(buf, sizeof(buf), txt::REMOTE_N, charIdx_ + 1);
-                Color c = pad.connected ? UI_TEXT_LIGHT : UI_RED;
-                if (!pad.connected) snprintf(buf, sizeof(buf), txt::CONNECT_REMOTE, charIdx_ + 1);
-                else if (needNunchuk && !pad.nunchuk) {
-                    snprintf(buf, sizeof(buf), "%s", txt::CONNECT_NUNCHUK);
-                    c = UI_RED;
-                }
-                gfx::roundRect(W / 2 - 120, y + 64, 240, 28, 14, rgba(255, 255, 255, 200));
-                font::plain(buf, W / 2, y + 67, 20, c, ALIGN_CENTER);
-            }
-            if (!cfg_.training && charIdx_ > 0) {
-                ui::buttonIcon(40, 410, "-", 14, rgba(0x80, 0x88, 0x94));
-                font::plain(txt::CPU, 62, 398, 22, UI_TEXT);
-            }
+            miis_.draw(cfg_);
+            ui::header(sport(cfg_.sport).chooseChar ? sport(cfg_.sport).chooseChar : txt::CHOOSE_CHAR,
+                       ui::ICON_PLAYERS);
             break;
         }
+        default:
+            break;
     }
     drawSteps();
-    ui::hints(step_ == STEP_CHARS ? txt::OK : txt::SELECT, txt::BACK);
+    ui::hints(txt::SELECT, txt::BACK, step_ == STEP_CHARS ? txt::TXAPELA : nullptr);
 }
 
-}  // namespace
-
-// Indicador de pasos arriba a la derecha: un punto por paso de este recorrido y el nombre del actual
 void SetupScene::drawSteps() {
     Step steps[7];
     int n = 0;
@@ -339,23 +346,20 @@ void SetupScene::drawSteps() {
         if (askLevel()) steps[n++] = STEP_LEVEL;
     }
     steps[n++] = STEP_CHARS;
-    if (teams()) steps[n++] = STEP_POSITIONS;  // (la dibuja positions.cpp; aquí, el punto que falta)
+    if (teams()) steps[n++] = STEP_POSITIONS;
     int cur = 0;
     for (int i = 0; i < n; i++)
         if (steps[i] == step_) cur = i;
-    const float W = gfx::screenW();
-    const char* name = txt::STEP_NAMES[step_];
-    float tw = font::width(name, 22);
-    float pw = n * 22 + tw + 40, px = W - pw - 20, py = 22;
-    gfx::roundRectGrad(px, py, pw, 40, 20, UI_GLASS_TOP, UI_GLASS_BOTTOM);
-    for (int i = 0; i < n; i++) {
-        float cx = px + 22 + i * 22;
-        if (i < cur) gfx::circle(cx, py + 20, 6, UI_TEAL, 14);
-        else if (i == cur) gfx::circle(cx, py + 20, 8, UI_TEAL_GLOW, 16);
-        else gfx::circle(cx, py + 20, 5, rgba(0xB4, 0xC6, 0xD2), 12);
-    }
-    font::plain(name, px + n * 22 + 22, py + 7, 22, UI_TEAL);
+    ui::stepIndicator(cur, n, txt::STEP_NAMES[step_]);
 }
 
+}  // namespace
+
 Scene* makeSetupScene(const MatchConfig* resume) { return new SetupScene(resume); }
+Scene* makeMiiSelectTest(int players) {
+    MatchConfig cfg;
+    cfg.training = false;
+    cfg.numPlayers = players;
+    return new SetupScene(&cfg);
+}
 void rememberSetup(const MatchConfig& cfg) { s_last = cfg; }

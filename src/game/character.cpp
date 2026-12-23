@@ -15,8 +15,6 @@ static bool s_sharedBuilt = false;
 
 static const float HIP_Y = 0.42f;
 static const float NECK_Y = 0.48f;  // sobre la cadera
-// Hombro respecto a la cadera (espacio del torso)
-static const Vec3 SHOULDER(0.13f, 0.40f, 0.0f);
 
 // Cabeza: elipsoide alto con la mitad de abajo en punta (barbilla). Origen en la barbilla.
 static const float HA = 0.215f, HB = 0.27f, HC = 0.2f;
@@ -161,11 +159,16 @@ static void buildFace(MeshBuilder& b, const Appearance& a, bool blink) {
         decalStroke(b, nose, nw, 5, 0.002f, INK);
         decalEllipse(b, 0.008f, -0.078f, 0.012f, 0.009f, 0.001f, shade(skin, 0.93f), 10);
     }
-    // Boca: una raya recta
+    // Mejillas sonrosadas muy suaves (aspecto alegre Wii Party)
+    for (int s = -1; s <= 1; s += 2) {
+        Color blush = mixColor(skin, rgba(0xFF, 0x86, 0x8C), 0.22f);
+        decalEllipse(b, s * 0.105f, -0.068f, 0.024f, 0.014f, 0.0008f, blush, 10);
+    }
+    // Boca: sonrisa amable estilo Wii Sports / Wii Party
     {
-        const float mouth[] = {-0.036f, -0.135f, 0.0f, -0.136f, 0.036f, -0.135f};
-        const float mw[] = {0.0028f, 0.0032f, 0.0028f};
-        decalStroke(b, mouth, mw, 3, 0.002f, INK);
+        const float mouth[] = {-0.042f, -0.128f, -0.020f, -0.138f, 0.0f, -0.141f, 0.020f, -0.138f, 0.042f, -0.128f};
+        const float mw[] = {0.0026f, 0.0034f, 0.0038f, 0.0034f, 0.0026f};
+        decalStroke(b, mouth, mw, 5, 0.002f, INK);
     }
 }
 
@@ -391,18 +394,6 @@ Xf characterTorsoXf(const CharacterPose& p) {
         .scale(Vec3(1 + sq * 0.3f, 1 - sq, 1 + sq * 0.3f));
 }
 
-// Dibuja un cilindro unitario (+Y) estirado del punto a al b
-static void drawLimb(const Mesh& m, const Vec3& a, const Vec3& b) {
-    Vec3 d = b - a;
-    float len = length(d);
-    if (len < 0.001f) return;
-    Vec3 y = d * (1.0f / len);
-    Vec3 ref = fabsf(y.y) < 0.9f ? Vec3(0, 1, 0) : Vec3(1, 0, 0);
-    Vec3 x = normalize(cross(y, ref));
-    Vec3 z = cross(x, y);
-    gfx::drawMesh(m, Xf::fromBasis(a, x, y * len, z));
-}
-
 // Mii con el cuerpo de Wii Sports Resort
 static void drawResortCharacter(const CharacterModel& m, const CharacterPose& p) {
     miibody::Pose bp;
@@ -460,13 +451,9 @@ void drawCharacter(const CharacterModel& m, const CharacterPose& p) {
         gfx::drawMesh(p.blink ? m.headBlink : m.head, head);
     }
     if (p.handsVisible) {
-        for (int s = -1; s <= 1; s += 2) {
-            Vec3 sh = torso.apply(Vec3(s * SHOULDER.x, SHOULDER.y, SHOULDER.z));
-            Vec3 hand = s < 0 ? p.handL : p.handR;
-            gfx::drawMesh(m.shoulder, Xf().translate(sh));
-            drawLimb(m.sleeve, sh, hand);
-            gfx::drawMesh(m.hand, Xf().translate(hand));
-        }
+        // Manos de bola flotantes sin brazos, exactamente como en Wii Sports / Wii Sports Resort / Wii Party
+        gfx::drawMesh(m.hand, Xf().translate(p.handL));
+        gfx::drawMesh(m.hand, Xf().translate(p.handR));
     }
 }
 

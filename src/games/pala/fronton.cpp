@@ -43,12 +43,11 @@ const Color CONCRETE = rgba(0xE8, 0xE0, 0xCC);    // hormigón claro de los muro
 const Color CONCRETE_D = rgba(0xD4, 0xCB, 0xB4);
 const Color PINK = rgba(0xEC, 0x88, 0x90);        // rayas rosas
 const Color PINK_RED = rgba(0xE6, 0x4E, 0x5E);    // falta y pasa
-const Color FLOOR = rgba(0xCD, 0xCF, 0xCA);       // cemento de la cancha
+const Color FLOOR = rgba(0xD8, 0xD6, 0xCC);       // cemento de la cancha
 const Color WHITE = rgba(0xFA, 0xFA, 0xF6);
 const Color WOOD = rgba(0xC8, 0x8A, 0x52);        // madera de la cubierta
 const Color WOOD_D = rgba(0xA8, 0x6C, 0x3C);
 const Color BEAM = rgba(0xD6, 0x9A, 0x5C);        // vigas laminadas (más claras)
-const Color ROOF_TOP = rgba(0xB4, 0x52, 0x3A);    // tejado por fuera
 const Color SEAT = rgba(0xB0, 0x58, 0x38);        // bancos de madera rojiza
 const Color STEEL = rgba(0xC6, 0xCE, 0xD4);       // barandillas galvanizadas
 const Color GRASS = rgba(0x78, 0xC2, 0x4A);
@@ -61,12 +60,6 @@ void quadGrad(MeshBuilder& b, Vec3 a, Vec3 c1, Vec3 c2, Vec3 d, Color ca, Color 
     Vert va{a, n, ca}, vb{c1, n, cb}, vc{c2, n, cc}, vd{d, n, cd};
     b.triSmooth(va, vb, vc);
     b.triSmooth(va, vc, vd);
-}
-
-Color jitter(Color c, unsigned& seed, float amount) {
-    seed = seed * 1103515245u + 12345u;
-    float k = 1.0f + amount * (((seed >> 16) & 0xFF) / 127.5f - 1.0f);
-    return shade(c, k);
 }
 
 float rnd(unsigned& seed) {
@@ -110,15 +103,17 @@ void railing(MeshBuilder& b, Vec3 a, Vec3 c, float h, bool bars) {
 // Árbol al estilo Resort: tronco y copa de bolas en dos verdes
 void tree(MeshBuilder& b, Vec3 p, float s, unsigned seed) {
     const Color trunk = rgba(0x8A, 0x60, 0x3E);
-    const Color leaves[3] = {rgba(0x4C, 0xA8, 0x44), rgba(0x3E, 0x96, 0x3C), rgba(0x62, 0xB8, 0x4C)};
+    const Color leaves[3] = {rgba(0x66, 0xC8, 0x4C), rgba(0x54, 0xB6, 0x44), rgba(0x7E, 0xD6, 0x54)};
     b.cylinder(p, 0.28f * s, 0.2f * s, 3.2f * s, trunk, trunk, 8, false);
     Vec3 top = p + Vec3(0, 3.6f * s, 0);
+    b.mat(TEX_LEAVES, 2.6f * s);
     b.sphere(top, Vec3(1.9f, 1.7f, 1.9f) * s, leaves[seed % 3], 12, 8);
     for (int i = 0; i < 4; i++) {
         float a = i * 1.57f + rnd(seed) * 0.8f;
         Vec3 c = top + Vec3(cosf(a) * 1.3f, rnd(seed) * 1.2f - 0.2f, sinf(a) * 1.3f) * s;
         b.sphere(c, Vec3(1.2f, 1.1f, 1.2f) * s * (0.8f + 0.4f * rnd(seed)), leaves[(seed >> 3) % 3], 10, 7);
     }
+    b.mat(TEX_NONE);
 }
 
 // Escudo de Urteta simplificado (en el plano z = dz, mirando a +z), centrado en (cx, cy), de alto h
@@ -159,7 +154,11 @@ void shield(MeshBuilder& b, float cx, float cy, float h, float dz) {
 }
 
 // Muro de hormigón (caja) visto desde la cancha
-void wallBlock(MeshBuilder& b, Vec3 lo, Vec3 hi, Color c) { b.box((lo + hi) * 0.5f, (hi - lo) * 0.5f, c); }
+void wallBlock(MeshBuilder& b, Vec3 lo, Vec3 hi, Color c) {
+    b.mat(TEX_CONCRETE, 3.0f);
+    b.box((lo + hi) * 0.5f, (hi - lo) * 0.5f, c);
+    b.mat(TEX_NONE);
+}
 
 }  // namespace
 
@@ -171,20 +170,20 @@ void Fronton::build() {
     // ---------------------------------------------------------------- suelo de la cancha y contracancha
     // Cemento claro en tiras, más oscuro junto al frontis, la pared izquierda y bajo las gradas (oclusión suave)
     const int NX = 12, NZ = 18;
-    unsigned floorSeed = 5;
+    b.mat(TEX_CONCRETE, 4.0f);
     for (int iz = 0; iz < NZ; iz++)
         for (int ix = 0; ix < NX; ix++) {
             float x0 = XL + (XK - XL) * ix / NX, x1 = XL + (XK - XL) * (ix + 1) / NX;
             float z0 = BACK * iz / NZ, z1 = BACK * (iz + 1) / NZ;
-            Color tile = jitter(FLOOR, floorSeed, 0.006f);
             auto col = [&](float x, float z) {
                 float ao = fminf(1.0f, fminf((x - XL) / 1.8f, z / 1.8f));
                 ao = fminf(ao, 0.55f + 0.45f * clampv((XK - x) / 0.9f, 0.0f, 1.0f));
-                return shade(tile, 0.8f + 0.2f * smooth01(ao));
+                return shade(FLOOR, 0.8f + 0.2f * smooth01(ao));
             };
             quadGrad(b, Vec3(x0, 0, z0), Vec3(x0, 0, z1), Vec3(x1, 0, z1), Vec3(x1, 0, z0), col(x0, z0), col(x0, z1),
                      col(x1, z1), col(x1, z0), up);
         }
+    b.mat(TEX_NONE);
     b.box(Vec3((XL + XK) / 2, -0.2f, BACK / 2), Vec3((XK - XL) / 2, 0.19f, BACK / 2), shade(FLOOR, 0.8f));
     // Rayas rosas: lado abierto con las marcas de los cuadros; falta y pasa más fuertes
     const float lw = 0.05f, ly = 0.006f;
@@ -203,8 +202,10 @@ void Fronton::build() {
         const float z = 0.004f;
         const Vec3 n(0, 0, 1);
         // degradado: un poco más oscuro abajo, como el de la foto con la luz que entra por arriba
+        b.mat(TEX_PLASTER, 4.0f);
         quadGrad(b, Vec3(XL, CHAPA_H, z), Vec3(XR, CHAPA_H, z), Vec3(XR, TOP_LINE, z), Vec3(XL, TOP_LINE, z), GREEN_LOW,
                  GREEN_LOW, GREEN, GREEN, n);
+        b.mat(TEX_NONE);
         b.quad(Vec3(XL, CHAPA_H - 0.05f, z + 0.002f), Vec3(XR + 0.05f, CHAPA_H - 0.05f, z + 0.002f),
                Vec3(XR + 0.05f, CHAPA_H + 0.04f, z + 0.002f), Vec3(XL, CHAPA_H + 0.04f, z + 0.002f), PINK, n);
         b.quad(Vec3(XL, TOP_LINE - 0.04f, z + 0.002f), Vec3(XR + 0.05f, TOP_LINE - 0.04f, z + 0.002f),
@@ -225,6 +226,7 @@ void Fronton::build() {
         const Vec3 n(1, 0, 0);
         // verde hasta el suelo, más oscuro abajo y junto al frontis
         const int N = 8;
+        b.mat(TEX_PLASTER, 4.0f);
         for (int i = 0; i < N; i++) {
             float z0 = BACK * i / N, z1 = BACK * (i + 1) / N;
             auto lo = [&](float z) { return shade(GREEN_LOW, 0.85f + 0.15f * clampv(z / 2.0f, 0.0f, 1.0f)); };
@@ -232,6 +234,7 @@ void Fronton::build() {
             quadGrad(b, Vec3(x, 0, z1), Vec3(x, 0, z0), Vec3(x, TOP_LINE, z0), Vec3(x, TOP_LINE, z1), lo(z1), lo(z0), hi(z0),
                      hi(z1), n);
         }
+        b.mat(TEX_NONE);
         b.quad(Vec3(x + 0.002f, TOP_LINE - 0.04f, BACK), Vec3(x + 0.002f, TOP_LINE - 0.04f, 0), Vec3(x + 0.002f, TOP_LINE + 0.05f, 0),
                Vec3(x + 0.002f, TOP_LINE + 0.05f, BACK), PINK, n);
         // postes de los cuadros: raya blanca y disco con el número (el número, en 2D: drawLabels)
@@ -256,7 +259,9 @@ void Fronton::build() {
         for (int i = 0; i < TIERS; i++) {
             float x0 = XK + i * TIER_D, x1 = i == TIERS - 1 ? XG : x0 + TIER_D, h = (i + 1) * TIER_H;
             wallBlock(b, Vec3(x0, 0, z0), Vec3(x1, h, z1), i & 1 ? CONCRETE_D : CONCRETE);
+            b.mat(TEX_PLANKS, 0.6f, true);  // tablas a lo largo del banco
             b.box(Vec3(x0 + 0.2f, h + 0.045f, (z0 + z1) / 2), Vec3(0.22f, 0.045f, (z1 - z0) / 2 - 0.05f), SEAT);
+            b.mat(TEX_NONE);
         }
     }
     for (int s = 0; s < TIERS * 2; s++) {
@@ -282,8 +287,10 @@ void Fronton::build() {
     {
         const float E = 60.0f;
         // camino de cemento detrás de las gradas y hierba
+        b.mat(TEX_CONCRETE, 3.0f);
         quadGrad(b, Vec3(XG, GROUND, -E), Vec3(XG, GROUND, BACK + E), Vec3(XC + 1.8f, GROUND, BACK + E), Vec3(XC + 1.8f, GROUND, -E),
                  PATH, PATH, PATH, PATH, up);
+        b.mat(TEX_LAWN, 3.5f);
         quadGrad(b, Vec3(XC + 1.8f, GROUND, -E), Vec3(XC + 1.8f, GROUND, BACK + E), Vec3(XC + E, GROUND, BACK + E),
                  Vec3(XC + E, GROUND, -E), GRASS, GRASS, GRASS_D, GRASS_D, up);
         quadGrad(b, Vec3(-E, GROUND, -E), Vec3(-E, GROUND, BACK + E), Vec3(XL - THICK, GROUND, BACK + E),
@@ -292,6 +299,7 @@ void Fronton::build() {
                  GRASS, GRASS_D, GRASS_D, GRASS, up);
         quadGrad(b, Vec3(XL - THICK, GROUND, -E), Vec3(XL - THICK, GROUND, -THICK), Vec3(XG, GROUND, -THICK), Vec3(XG, GROUND, -E),
                  GRASS_D, GRASS, GRASS, GRASS_D, up);
+        b.mat(TEX_NONE);
         // valla verde de malla en el borde del camino (postes y un larguero)
         for (float z = -6.0f; z < BACK + 8; z += 3.0f)
             b.box(Vec3(XC + 1.9f, GROUND + 1.1f, z), Vec3(0.03f, 1.1f, 0.03f), rgba(0x2E, 0x6A, 0x3E));
@@ -306,22 +314,19 @@ void Fronton::build() {
                            : lerpf(RIDGE_Y, EAVE_Y, (x - ROOF_XM) / (ROOF_X1 - ROOF_XM));
     };
     {
-        // Tablas de madera por debajo (tiras a lo largo de la pendiente, de tonos algo distintos) y tejado por encima
+        // Tablas de madera por debajo (a lo largo de la pendiente) y teja por encima
         const float T = 0.35f;  // grueso
-        unsigned ws = 9;
-        for (float z = ROOF_Z0; z < ROOF_Z1 - 0.01f; z += 0.7f) {
-            float z1 = fminf(z + 0.7f, ROOF_Z1);
-            Color c = jitter(WOOD, ws, 0.06f);
-            r.quad(Vec3(ROOF_X0, EAVE_Y, z), Vec3(ROOF_XM, RIDGE_Y, z), Vec3(ROOF_XM, RIDGE_Y, z1), Vec3(ROOF_X0, EAVE_Y, z1), c,
-                   Vec3(0.3f, -1, 0));
-            Color c2 = jitter(WOOD, ws, 0.06f);
-            r.quad(Vec3(ROOF_XM, RIDGE_Y, z), Vec3(ROOF_X1, EAVE_Y, z), Vec3(ROOF_X1, EAVE_Y, z1), Vec3(ROOF_XM, RIDGE_Y, z1), c2,
-                   Vec3(-0.3f, -1, 0));
-        }
+        r.mat(TEX_PLANKS, 2.0f);
+        r.quad(Vec3(ROOF_X0, EAVE_Y, ROOF_Z0), Vec3(ROOF_XM, RIDGE_Y, ROOF_Z0), Vec3(ROOF_XM, RIDGE_Y, ROOF_Z1), Vec3(ROOF_X0, EAVE_Y, ROOF_Z1),
+               WOOD, Vec3(0.3f, -1, 0));
+        r.quad(Vec3(ROOF_XM, RIDGE_Y, ROOF_Z0), Vec3(ROOF_X1, EAVE_Y, ROOF_Z0), Vec3(ROOF_X1, EAVE_Y, ROOF_Z1), Vec3(ROOF_XM, RIDGE_Y, ROOF_Z1),
+               WOOD, Vec3(-0.3f, -1, 0));
+        r.mat(TEX_ROOF, 2.6f);
         r.quad(Vec3(ROOF_X0, EAVE_Y + T, ROOF_Z0), Vec3(ROOF_XM, RIDGE_Y + T, ROOF_Z0), Vec3(ROOF_XM, RIDGE_Y + T, ROOF_Z1),
-               Vec3(ROOF_X0, EAVE_Y + T, ROOF_Z1), ROOF_TOP, Vec3(-0.3f, 1, 0));
+               Vec3(ROOF_X0, EAVE_Y + T, ROOF_Z1), WHITE, Vec3(-0.3f, 1, 0));
         r.quad(Vec3(ROOF_XM, RIDGE_Y + T, ROOF_Z0), Vec3(ROOF_X1, EAVE_Y + T, ROOF_Z0), Vec3(ROOF_X1, EAVE_Y + T, ROOF_Z1),
-               Vec3(ROOF_XM, RIDGE_Y + T, ROOF_Z1), shade(ROOF_TOP, 0.92f), Vec3(0.3f, 1, 0));
+               Vec3(ROOF_XM, RIDGE_Y + T, ROOF_Z1), shade(WHITE, 0.92f), Vec3(0.3f, 1, 0));
+        r.mat(TEX_NONE);
         // cantos (tablas de remate) en los cuatro lados
         for (int e = 0; e < 2; e++) {
             float z = e ? ROOF_Z1 : ROOF_Z0;
@@ -362,18 +367,24 @@ void Fronton::build() {
         }
         // pie sobre la pared izquierda (la rendija entre la pared y la cubierta)
         if (z < BACK) r.box(Vec3(A, (WALL_TOP + beamY(A)) / 2, z), Vec3(0.14f, (beamY(A) - WALL_TOP) / 2 + 0.1f, 0.14f), BEAM);
-        // columna blanca redonda con su basa
-        r.cylinder(Vec3(XC, GROUND, z), 0.3f, 0.3f, 0.35f, CONCRETE_D, CONCRETE_D, 14, true);
-        r.cylinder(Vec3(XC, GROUND + 0.35f, z), 0.22f, 0.21f, beamY(XC) - GROUND - 0.2f, WHITE, WHITE, 14, false);
+        // columna blanca redonda con su basa: malla aparte (en z = 0), una vez por viga, para poder desvanecerla
+        if (!column_.valid()) {
+            MeshBuilder c;
+            c.cylinder(Vec3(XC, GROUND, 0), 0.3f, 0.3f, 0.35f, CONCRETE_D, CONCRETE_D, 14, true);
+            c.cylinder(Vec3(XC, GROUND + 0.35f, 0), 0.22f, 0.21f, beamY(XC) - GROUND - 0.2f, WHITE, WHITE, 14, false);
+            c.build(column_);
+        }
     }
     // Farolas colgadas de las columnas, mirando a la cancha
-    for (float z = ROOF_Z0 + 0.6f + BEAM_STEP; z < BACK; z += BEAM_STEP * 2) {
-        Vec3 arm(XC - 0.2f, 7.4f, z);
+    {
+        MeshBuilder r;
+        Vec3 arm(XC - 0.2f, 7.4f, 0);
         r.box(arm + Vec3(-0.45f, 0, 0), Vec3(0.45f, 0.03f, 0.03f), LAMP);
         Vec3 l = arm + Vec3(-0.85f, -0.5f, 0);
         r.box(l + Vec3(0, 0.35f, 0), Vec3(0.02f, 0.15f, 0.02f), LAMP);
         r.cylinder(l, 0.26f, 0.06f, 0.3f, LAMP, LAMP, 12, true);              // sombrerete
         r.sphere(l + Vec3(0, -0.12f, 0), Vec3(0.17f, 0.2f, 0.17f), rgba(0xFF, 0xF8, 0xE4), 10, 6);  // globo
+        r.build(lamp_);
     }
     r.build(roof_);
 
@@ -396,7 +407,8 @@ void Fronton::build() {
         slab(f, c + Vec3(2, 6.8f, 0), 1, -0.45f, 4.8f, 0.15f, 4.0f, rgba(0xB8, 0x48, 0x32));
         f.box(c + Vec3(-4.02f, 3.4f, 0), Vec3(0.02f, 0.6f, 1.6f), rgba(0x2E, 0x7A, 0x4A));
     }
-    const Color hill = rgba(0x6A, 0xB4, 0x52), hill2 = rgba(0x56, 0x9E, 0x4C);
+    const Color hill = rgba(0x84, 0xD2, 0x58), hill2 = rgba(0x6C, 0xC0, 0x50);
+    f.mat(TEX_LEAVES, 16.0f);
     for (int i = 0; i < 10; i++) {
         float a = -1.3f + i * 0.33f, rr = 120 + (i % 3) * 25;
         Vec3 c(sinf(a) * rr * 0.9f - 10, -2, -cosf(a) * rr * 0.6f + 10);
@@ -437,6 +449,29 @@ void Fronton::update(float dt) {
     }
 }
 
+// Columnas y farolas. Con la cámara al otro lado de la fila (pelotas al lado abierto), las cercanas taparían la cancha:
+// se desvanecen según lo cerca que estén
+void Fronton::drawColumns(const Vec3& eye) {
+    const float outside = smooth01((eye.x - (XC - tuning::COLUMN_FADE_IN)) / tuning::COLUMN_FADE_IN);
+    int k = 0;
+    for (float z = ROOF_Z0 + 0.6f; z < ROOF_Z1; z += BEAM_STEP, k++) {
+        const float dx = eye.x - XC, dz = eye.z - z;
+        const float nearK = 1.0f - smooth01((sqrtf(dx * dx + dz * dz) - tuning::COLUMN_HIDE_DIST) / tuning::COLUMN_FADE_DIST);
+        const float a = 1.0f - outside * nearK;
+        if (a < 0.02f) continue;
+        if (a < 0.99f) {
+            gfx::setBlend(true);
+            gfx::setTint(withAlpha(0xFFFFFFFF, a));
+        }
+        gfx::drawMesh(column_, Xf().translate(Vec3(0, 0, z)));
+        if (k % 2 == 1 && z < BACK) gfx::drawMesh(lamp_, Xf().translate(Vec3(0, 0, z)));
+        if (a < 0.99f) {
+            gfx::setTint(0xFFFFFFFF);
+            gfx::setBlend(false);
+        }
+    }
+}
+
 void Fronton::draw() {
     gfx::drawMesh(far_, Xf());
     gfx::drawMesh(mesh_, Xf());
@@ -448,8 +483,10 @@ void Fronton::draw() {
         if (!m) continue;
         CharacterPose p;
         p.pos = s.pos + Vec3(0, s.jump, 0);
-        p.yaw = yaw;
-        p.lean = sinf(time_ * 1.3f + s.phase) * 0.04f;
+        p.yaw = yaw + sinf(time_ * 0.9f + s.phase) * 0.14f;
+        p.lean = sinf(time_ * 1.7f + s.phase) * 0.05f;
+        p.side = sinf(time_ * 1.1f + s.phase * 1.7f) * 0.04f;
+        p.squash = s.jump > 0.02f ? -0.08f : sinf(time_ * 2.2f + s.phase) * 0.015f;
         p.blink = fmodf(time_ + s.phase, 4.0f) < 0.12f;
         Xf root = Xf().translate(p.pos).rotateY(yaw);
         if (cheerT_ > 0 && s.jump > 0.02f) {

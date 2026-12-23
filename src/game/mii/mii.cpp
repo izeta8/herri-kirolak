@@ -1,4 +1,5 @@
 #include "game/mii/mii.h"
+#include "game/mii/embedded.h"
 #include "game/mii/light.h"
 #include <malloc.h>
 #include <stdio.h>
@@ -336,6 +337,7 @@ u8* readFromFat(const char* name, u32* size) {
 namespace mii {
 
 u8* readAsset(const char* name, u32* size) {
+    if (u8* own = embeddedAsset(name, size)) return own;
     char path[64];
     snprintf(path, sizeof(path), "/shared2/FaceLib/%s", name);
     u8* data = nand::readFile(path, size);

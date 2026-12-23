@@ -25,7 +25,8 @@ struct MiiInfo {
 
 namespace mii {
 
-// Fichero de Nintendo sacado de la consola o del disco del usuario (RFL_Res.dat, hk_body.bin…): primero la NAND
+// Fichero de Nintendo sacado de la consola o del disco del usuario (RFL_Res.dat, hk_body.bin…): primero el que lleve dentro
+// el ejecutable (mii/embedded, solo en la versión para la Wii del usuario), luego la NAND
 // (/shared2/FaceLib/, así en Dolphin) y si no la carpeta del juego en el USB/SD. Búfer alineado para free(); nullptr si no.
 u8* readAsset(const char* name, u32* size);
 bool init();       // carga las piezas y la base de datos de la NAND; false si esta Wii/Dolphin no las tiene

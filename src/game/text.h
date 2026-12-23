@@ -134,7 +134,6 @@ constexpr const char* NEXT = "Orain:";
 
 constexpr const char* RESULTS = "Emaitzak";
 constexpr const char* WINNER = "Irabazlea";
-constexpr const char* NEW_RECORD = "Errekor berria!";
 constexpr const char* PLAY_AGAIN = "Berriro jokatu";
 constexpr const char* TO_MENU = "Menura itzuli";
 constexpr const char* YOUR_TIME = "Zure denbora";
@@ -144,31 +143,26 @@ constexpr const char* CONTINUE = "Jarraitu";
 constexpr const char* RESTART = "Berriz hasi";
 
 constexpr const char* EXIT_QUESTION = "Homebrew Channel-era itzuli?";
+constexpr const char* HOME_TITLE = "HOME Menua";
+constexpr const char* HOME_CLOSE = "Itxi";
+constexpr const char* HOME_HBC = "Homebrew Channel";
+constexpr const char* HOME_RESET = "Hasierara";
+constexpr const char* HOME_RESET_Q = "Hasierako pantailara itzuli?";
+constexpr const char* HOME_REMOTE_SET = "Wii Remote aukerak";
+constexpr const char* HOME_RECONNECT = "Birkonektatu";
+constexpr const char* HOME_BACK = "Atzera";
+constexpr const char* RECONNECT_TITLE = "Sakatu 1 eta 2 batera";
+constexpr const char* RECONNECT_SUB = "Mandoak banan-banan, jokalarien ordenan";
+constexpr const char* RECONNECT_DONE = "Amaitu";
 constexpr const char* BATTERY_LOW = "%d. Wii Remote-a: pila gutxi";
 constexpr const char* SKIP = "Saltatu";
 constexpr const char* SURE_RESTART = "Partida berriz hasi?";
 constexpr const char* SURE_QUIT = "Partida utzi eta menura itzuli?";
 
-// Jokalariak
+// Aukerak, gordetzea eta txapela
 constexpr const char* EDIT = "Aldatu";
-constexpr const char* NEW_PLAYER = "Jokalari berria";
-constexpr const char* NAME = "Izena";
-constexpr const char* COLOR = "Kolorea";
-constexpr const char* SKIN = "Azala";
-constexpr const char* HAIR = "Ilea";
-constexpr const char* HAIR_STYLE = "Orrazkera";
-constexpr const char* MII = "Mii";
-constexpr const char* HAIR_STYLES[] = {"Motza", "Zutik", "Luzea", "Ertaina"};  // peinados (NUM_HAIR_STYLES)
 constexpr const char* TXAPELA = "Txapela";
-constexpr const char* SAVE = "Gorde";
-constexpr const char* DELETE = "Ezabatu";
 constexpr const char* NO_SAVE = "Ezin da gorde: ez dago USB edo SD txartelik";
-constexpr const char* SAVED = "Gordeta!";
-constexpr const char* DELETE_Q = "%s ezabatu?";
-constexpr const char* UNSAVED_Q = "Aldaketak gorde?";
-constexpr const char* DONT_SAVE = "Ez gorde";
-constexpr const char* DELETED = "Ezabatuta";
-constexpr const char* CHANGE_HINT = "Gurutzea ezker/eskuin edo geziak: aldatu";
 
 constexpr const char* NO_RECORD = "Errekorrik ez";
 constexpr const char* REC_TRAINING = "Entrenamendua";
@@ -207,6 +201,12 @@ constexpr const char* CONNECT_NUNCHUK = "Konektatu Nunchuk-a";
 constexpr const char* NUNCHUK_NEEDED = "Palan Nunchuk-arekin mugitzen zara";
 constexpr const char* STREAK = "Jarraian";
 constexpr const char* BEST = "Onena";
+constexpr const char* FROM_RIGHT = "Jo eskuinetik!";
+constexpr const char* FROM_LEFT = "Jo ezkerretik!";
+constexpr const char* JUST = "Justu!";
+constexpr const char* TOO_EARLY = "Goizegi!";
+constexpr const char* TOO_LATE = "Beranduegi!";
+constexpr const char* TOO_FAR = "Urrun!";
 constexpr const char* EARLY = "Goiz";
 constexpr const char* LATE = "Berandu";
 constexpr const char* WHIP_TEST = "Pala: kolpe proba";
@@ -225,7 +225,7 @@ constexpr const char* BACK_ROW = "Atzean";
 constexpr const char* TEAM_N = "%d. taldea";
 constexpr const char* PAIR = "%s eta %s";  // bikotearen izena
 constexpr const char* NO_NUNCHUK = "Nunchuk-ik ez";
-constexpr const char* REMOTE_LOST = "Jokoa geldituta dago. Piztu eta konektatu mandoa.";
+constexpr const char* REMOTE_LOST = "Piztu mandoa. Ez badabil: HOME, Wii Remote aukerak.";
 constexpr const char* HIT_BAD = "Txarto";
 constexpr const char* VOLLEY = "Bolea!";
 constexpr const char* BOTE_PRONTO = "Bote pronto!";
@@ -235,17 +235,17 @@ constexpr const char* PLACE = "Tokia";
 constexpr const char* AIMING = "Zuzentzen";
 // Tutorial animado "Nola jokatu" de la pala: título y dos líneas por paso
 constexpr const char* PALA_HOWTO_STEPS[5][3] = {
-    {"Mugitu", "Nunchuk-aren makilarekin jarri lurreko", "eraztunean: pilota zure ondotik pasako da."},
+    {"Mugitu", "Nunchuk-aren makilarekin jarri lurreko", "dianan: pilota zure ondotik pasako da."},
     {"Zuzendu", "Ezker-eskuin geziekin aukeratu non jo:", "frontisean edo ezkerreko horman."},
-    {"Jo", "Egin kolpe bizkor bat Wii Remote-arekin:", "zenbat eta bizkorrago, indartsuago."},
-    {"Kolpe motak", "B sakatuta: dejada. Ezer ez: erdira.", "A sakatuta: luzea, beste muturrera."},
-    {"Puntu gozoa", "Jo kanpoko eraztuna ixten denean,", "ez goizegi eta ez beranduegi!"},
+    {"Jo", "Pilota eskuinean: jo eskuinetik.", "Pilota ezkerrean: jo ezkerretik."},
+    {"Kolpe motak", "Behera: dejada. Gora: luzea, atzeraino.", "Berriz sakatuta, kolpe normala."},
+    {"Puntu gozoa", "Jo eraztun zuria morera iristean:", "gorria, horia, berdea eta morea, onena!"},
 };
 // Tarjeta "Nola jo" de la pala: tecla y qué hace
 constexpr int PALA_HOW_N = 7;
 constexpr const char* PALA_HOW[PALA_HOW_N][2] = {
-    {"Nunchuk", "mugitu"}, {"Eraztuna", "hor jarri"}, {"Geziak", "zuzendu"}, {"Wii Remote", "jo (indarra)"},
-    {"B + jo", "dejada"}, {"jo", "erdira"}, {"A + jo", "luzea"},
+    {"Nunchuk", "mugitu"}, {"Diana", "hor jarri"}, {"Albora", "zuzendu"}, {"Behera", "dejada"},
+    {"Gora", "luzea"}, {"Berriz", "normala"}, {"Jo", "bere aldetik"},
 };
 constexpr const char* PALA_PLACE = "Urtetako frontoia, Zarautz";  // presentación de la partida
 constexpr const char* LEVELS[3] = {"Erraza", "Normala", "Zaila"};

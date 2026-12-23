@@ -14,12 +14,14 @@ const float PX0 = -10.5f, PX1 = 9.5f;   // bordes este / oeste de la plataforma
 const float PZ0 = -20.0f, PZ1 = 19.0f;  // bordes sur / norte
 const float STREET_Y = -1.0f;
 
-const Color STONE_CHURCH = rgba(0xC2, 0xAE, 0x88), STONE_CHURCH_D = rgba(0xA8, 0x95, 0x72);
-const Color ASHLAR = rgba(0xCC, 0xB8, 0x92), ASHLAR_D = rgba(0xB4, 0xA0, 0x7C);
-const Color RENDER = rgba(0xF4, 0xF2, 0xEC), TIMBER = rgba(0x5E, 0x3C, 0x26), ROOF = rgba(0xB8, 0x5C, 0x3C);
-const Color GLASS = rgba(0x2E, 0x36, 0x42);
-
-Color jitter(Color c, float k) { return shade(c, 1.0f + frand(-k, k)); }
+// Lo que lleva textura de color se tiñe solo para sombrear (blanco = la textura tal cual)
+const Color WHITE = rgba(0xFF, 0xFF, 0xFF);
+const Color STONE_CHURCH = WHITE, STONE_CHURCH_D = rgba(0xDE, 0xD8, 0xD0);
+const Color ASHLAR = rgba(0xE4, 0xCE, 0xA4), ASHLAR_D = rgba(0xD0, 0xB8, 0x8C);
+const Color RENDER = rgba(0xFF, 0xFD, 0xF6), TIMBER = rgba(0x7A, 0x4A, 0x2C), ROOF = WHITE;
+const Color GLASS_TOP = rgba(0xB4, 0xE4, 0xFC), GLASS_BOT = rgba(0x3E, 0x86, 0xC4);
+// Metros que ocupa cada textura una vez
+const float M_PAVING = 1.9f, M_SLABS = 3.2f, M_CHURCH = 2.7f, M_HOUSE = 2.2f, M_PEBBLES = 1.7f, M_ROOF = 2.4f, M_PLASTER = 5.0f;
 
 // Rectángulo vertical en el plano local z = dz (mirando a +z), de (x0, y0) a (x1, y1)
 void face(MeshBuilder& b, float x0, float y0, float x1, float y1, float dz, Color c) {
@@ -30,65 +32,72 @@ void flat(MeshBuilder& b, float x0, float z0, float x1, float z1, float y, Color
     b.quad(Vec3(x0, y, z0), Vec3(x1, y, z0), Vec3(x1, y, z1), Vec3(x0, y, z1), c, Vec3(0, up ? 1.0f : -1.0f, 0));
 }
 
-// ------------------------------------------------------------------ suelo, plataforma y muros
-void addGround(MeshBuilder& b) {
-    // Calles y plazas de alrededor: losas grises claras
-    for (int i = -14; i < 14; i++)
-        for (int j = -20; j < 20; j++) {
-            float x = i * 3.0f, z = j * 3.0f;
-            if (x >= PX0 && x + 3 <= PX1 && z >= PZ0 && z + 3 <= PZ1) continue;
-            flat(b, x, z, x + 3, z + 3, STREET_Y, jitter(rgba(0xAE, 0xAA, 0xA2), 0.04f));
-        }
-    // Plataforma: banda de hormigón claro con juntas
-    const float CX0 = -6.5f, CX1 = 6.5f, CZ0 = -17.0f, CZ1 = 16.0f;
-    for (float x = PX0; x < PX1 - 0.01f; x += 2.0f)
-        for (float z = PZ0; z < PZ1 - 0.01f; z += 2.0f) {
-            float x1 = fminf(x + 2, PX1), z1 = fminf(z + 2, PZ1);
-            if (x >= CX0 && x1 <= CX1 && z >= CZ0 && z1 <= CZ1) continue;
-            flat(b, x + 0.02f, z + 0.02f, x1 - 0.02f, z1 - 0.02f, 0.0f, jitter(rgba(0xCE, 0xCC, 0xC4), 0.03f));
-        }
-    flat(b, PX0, PZ0, PX1, PZ1, -0.01f, rgba(0x9A, 0x98, 0x92));  // juntas
-    // El empedrado ("las piedras"): adoquines pequeños de tonos grises y ocres
-    const Color cobble[] = {rgba(0x70, 0x6E, 0x6A), rgba(0x76, 0x73, 0x6E), rgba(0x7C, 0x78, 0x72), rgba(0x72, 0x6E, 0x68),
-                            rgba(0x80, 0x7B, 0x73), rgba(0x6C, 0x6A, 0x67)};
-    // Hileras al tresbolillo de adoquines de largo variable
-    const float S = 0.22f;
-    int row = 0;
-    for (float z = CZ0; z < CZ1 - 0.01f; z += S, row++) {
-        float x = CX0 - ((row & 1) ? S * 0.6f : 0.0f);
-        while (x < CX1 - 0.01f) {
-            float len = frand(0.2f, 0.3f);
-            float x0 = fmaxf(x, CX0), x1 = fminf(x + len, CX1);
-            if (x1 - x0 > 0.05f) flat(b, x0 + 0.02f, z + 0.02f, x1 - 0.02f, z + S - 0.02f, 0.012f, cobble[rand() % 6]);
-            x += len;
-        }
-    }
-    flat(b, CX0, CZ0, CX1, CZ1, 0.004f, rgba(0x60, 0x5E, 0x5A));  // llagas entre adoquines
-    // Bordillo de piedra que rodea el empedrado
-    flat(b, CX0 - 0.25f, CZ0 - 0.25f, CX1 + 0.25f, CZ0, 0.008f, rgba(0xB0, 0xAE, 0xA6));
-    flat(b, CX0 - 0.25f, CZ1, CX1 + 0.25f, CZ1 + 0.25f, 0.008f, rgba(0xB0, 0xAE, 0xA6));
-    flat(b, CX0 - 0.25f, CZ0, CX0, CZ1, 0.008f, rgba(0xB0, 0xAE, 0xA6));
-    flat(b, CX1, CZ0, CX1 + 0.25f, CZ1, 0.008f, rgba(0xB0, 0xAE, 0xA6));
+// Vidrio al estilo de la casa: refleja el cielo (claro arriba, azul abajo) con un destello en diagonal
+void glass(MeshBuilder& b, float x0, float y0, float x1, float y1, float dz) {
+    const Vec3 n(0, 0, 1);
+    Vert a{Vec3(x0, y0, dz), n, GLASS_BOT}, c{Vec3(x1, y0, dz), n, GLASS_BOT}, d{Vec3(x1, y1, dz), n, GLASS_TOP}, e{Vec3(x0, y1, dz), n, GLASS_TOP};
+    b.triSmooth(a, c, d);
+    b.triSmooth(a, d, e);
+    const float w = x1 - x0, h = y1 - y0, z = dz + 0.002f;
+    b.quad(Vec3(x0 + w * 0.1f, y0 + h * 0.45f, z), Vec3(x0 + w * 0.3f, y0 + h * 0.45f, z), Vec3(x0 + w * 0.62f, y1, z),
+           Vec3(x0 + w * 0.42f, y1, z), rgba(0xE6, 0xF7, 0xFF), n);
 }
 
-// Muro de cantos rodados (como el de la calle): mortero oscuro y piedras abombadas
-void stoneWall(MeshBuilder& b, float len, float h) {
-    face(b, 0, 0, len, h, 0, rgba(0x6E, 0x66, 0x5A));
-    const Color pebbles[] = {rgba(0xA8, 0x9C, 0x86), rgba(0x8E, 0x86, 0x78), rgba(0xBA, 0xAE, 0x96), rgba(0x80, 0x78, 0x6C),
-                             rgba(0x9C, 0x8C, 0x72)};
-    for (float y = 0.1f; y < h - 0.05f; y += 0.2f)
-        for (float x = frand(0, 0.15f); x < len - 0.12f; x += frand(0.26f, 0.36f)) {
-            float rx = frand(0.12f, 0.17f), ry = frand(0.07f, 0.1f);
-            Color c = pebbles[rand() % 5];
-            Vec3 cen(x + rx, y, 0.045f);
-            const int n = 6;
-            for (int k = 0; k < n; k++) {
-                float a0 = 2 * PI * k / n, a1 = 2 * PI * (k + 1) / n;
-                Vec3 p0(x + rx + cosf(a0) * rx, y + sinf(a0) * ry, 0.005f), p1(x + rx + cosf(a1) * rx, y + sinf(a1) * ry, 0.005f);
-                b.triSmooth({cen, Vec3(0, 0, 1), c}, {p0, normalize(Vec3(cosf(a0), sinf(a0), 0.8f)), shade(c, 0.85f)},
-                            {p1, normalize(Vec3(cosf(a1), sinf(a1), 0.8f)), shade(c, 0.85f)});
-            }
+// Suelo con textura en una rejilla: cada esquina toma su sombra de `k(x, z)` (manchas grandes que esconden la repetición,
+// y oclusión junto a lo que se levanta)
+template <class F> void ground(MeshBuilder& b, float x0, float z0, float x1, float z1, float y, float cell, F k) {
+    const int nx = (int)ceilf((x1 - x0) / cell), nz = (int)ceilf((z1 - z0) / cell);
+    const Vec3 up(0, 1, 0);
+    auto at = [&](int i, int j) {
+        float x = lerpf(x0, x1, i / (float)nx), z = lerpf(z0, z1, j / (float)nz);
+        return Vert{Vec3(x, y, z), up, shade(WHITE, k(x, z))};
+    };
+    for (int i = 0; i < nx; i++)
+        for (int j = 0; j < nz; j++) {
+            Vert a = at(i, j), c = at(i + 1, j), d = at(i + 1, j + 1), e = at(i, j + 1);
+            b.triSmooth(a, c, d);
+            b.triSmooth(a, d, e);
         }
+}
+float patches(float x, float z) { return sinf(x * 0.61f + z * 0.23f) * sinf(z * 0.47f - x * 0.31f + 1.3f); }
+
+// ------------------------------------------------------------------ suelo, plataforma y muros
+void addGround(MeshBuilder& b) {
+    // Calles y plazas de alrededor: losas claras, más oscuras al pie del muro de la plataforma
+    auto street = [](float x, float z) {
+        float dx = fmaxf(fmaxf(PX0 - x, x - PX1), 0.0f), dz = fmaxf(fmaxf(PZ0 - z, z - PZ1), 0.0f);
+        return 0.95f + 0.05f * patches(x * 0.5f, z * 0.5f) - 0.22f * (1.0f - smooth01(sqrtf(dx * dx + dz * dz) / 1.6f));
+    };
+    b.mat(TEX_SLABS, M_SLABS);
+    ground(b, -42, PZ1, 42, 60, STREET_Y, 4.0f, street);
+    ground(b, -42, -60, 42, PZ0, STREET_Y, 4.0f, street);
+    ground(b, -42, PZ0, PX0, PZ1, STREET_Y, 3.0f, street);
+    ground(b, PX1, PZ0, 42, PZ1, STREET_Y, 3.0f, street);
+    // Plataforma: banda de losas claras alrededor del empedrado ("las piedras")
+    const float CX0 = -6.5f, CX1 = 6.5f, CZ0 = -17.0f, CZ1 = 16.0f;
+    auto band = [](float x, float z) { return 0.98f + 0.02f * patches(x, z); };
+    b.mat(TEX_SLABS, 2.6f);
+    ground(b, PX0, PZ0, PX1, CZ0, 0, 2.5f, band);
+    ground(b, PX0, CZ1, PX1, PZ1, 0, 2.5f, band);
+    ground(b, PX0, CZ0, CX0, CZ1, 0, 2.5f, band);
+    ground(b, CX1, CZ0, PX1, CZ1, 0, 2.5f, band);
+    b.mat(TEX_PAVING, M_PAVING);
+    ground(b, CX0, CZ0, CX1, CZ1, 0.0f, 1.1f, [](float x, float z) { return 0.945f + 0.055f * patches(x, z); });
+    // Bordillo de piedra que rodea el empedrado
+    b.mat(TEX_CONCRETE, 2.0f);
+    const Color curb = rgba(0xEE, 0xEA, 0xE0);
+    flat(b, CX0 - 0.25f, CZ0 - 0.25f, CX1 + 0.25f, CZ0, 0.008f, curb);
+    flat(b, CX0 - 0.25f, CZ1, CX1 + 0.25f, CZ1 + 0.25f, 0.008f, curb);
+    flat(b, CX0 - 0.25f, CZ0, CX0, CZ1, 0.008f, curb);
+    flat(b, CX1, CZ0, CX1 + 0.25f, CZ1, 0.008f, curb);
+    b.mat(TEX_NONE);
+}
+
+// Muro de cantos rodados (como el de la calle)
+void stoneWall(MeshBuilder& b, float len, float h) {
+    b.mat(TEX_PEBBLES, M_PEBBLES);
+    face(b, 0, 0, len, h, 0, WHITE);
+    b.mat(TEX_NONE);
 }
 
 void addWalls(MeshBuilder& b) {
@@ -105,7 +114,8 @@ void addWalls(MeshBuilder& b) {
     stoneWall(b, PX1 - PX0, h);
     b.xf = saved;
     // Albardilla: piedra gris corrida encima del muro, un poco más alta que la plataforma
-    const Color cap = rgba(0xA4, 0xA2, 0x9C), capTop = rgba(0xBC, 0xBA, 0xB4);
+    const Color cap = rgba(0xD6, 0xD2, 0xC8), capTop = rgba(0xF2, 0xEE, 0xE4);
+    b.mat(TEX_CONCRETE, 2.0f);
     for (int side = 0; side < 4; side++) {
         Vec3 c, half;
         if (side == 0) { c = Vec3(PX1 - 0.15f, 0.1f, (PZ0 + PZ1) / 2); half = Vec3(0.28f, 0.12f, (PZ1 - PZ0) / 2); }
@@ -115,8 +125,10 @@ void addWalls(MeshBuilder& b) {
         b.box(c, half, cap);
         flat(b, c.x - half.x, c.z - half.z, c.x + half.x, c.z + half.z, c.y + half.y + 0.002f, capTop);
     }
+    b.mat(TEX_PEBBLES, M_PEBBLES);
     // Mojón redondo de cantos en la esquina noreste (el de Irazu kalea)
-    b.cylinder(Vec3(PX0 - 0.4f, STREET_Y, PZ1 + 0.4f), 0.32f, 0.3f, 1.55f, rgba(0x96, 0x8C, 0x7C), rgba(0xA4, 0xA2, 0x9C), 10, true);
+    b.cylinder(Vec3(PX0 - 0.4f, STREET_Y, PZ1 + 0.4f), 0.32f, 0.3f, 1.55f, WHITE, WHITE, 12, true);
+    b.mat(TEX_NONE);
 }
 
 // ------------------------------------------------------------------ casas
@@ -130,8 +142,8 @@ struct HouseLook {
 };
 
 void window(MeshBuilder& b, float cx, float y0, float w, float h, const HouseLook& L) {
-    face(b, cx - w / 2, y0, cx + w / 2, y0 + h, 0.012f, GLASS);
-    Color fr = L.stoneFrames ? ASHLAR : rgba(0x6A, 0x44, 0x2A);
+    glass(b, cx - w / 2, y0, cx + w / 2, y0 + h, 0.012f);
+    Color fr = L.stoneFrames ? ASHLAR : rgba(0xFA, 0xF4, 0xE8);
     float t = L.stoneFrames ? 0.16f : 0.07f;
     face(b, cx - w / 2 - t, y0 - t, cx + w / 2 + t, y0, 0.03f, fr);
     face(b, cx - w / 2 - t, y0 + h, cx + w / 2 + t, y0 + h + t, 0.03f, fr);
@@ -144,17 +156,17 @@ void window(MeshBuilder& b, float cx, float y0, float w, float h, const HouseLoo
 }
 
 void balcony(MeshBuilder& b, float x0, float x1, float y, bool flowers) {
-    const Color wood = rgba(0x5A, 0x38, 0x22);
+    const Color wood = rgba(0x8A, 0x54, 0x30);
     b.box(Vec3((x0 + x1) / 2, y, 0.45f), Vec3((x1 - x0) / 2, 0.06f, 0.45f), wood);
     b.box(Vec3((x0 + x1) / 2, y + 0.95f, 0.88f), Vec3((x1 - x0) / 2, 0.04f, 0.04f), wood);
-    for (float x = x0 + 0.06f; x < x1; x += 0.16f) face(b, x, y, x + 0.05f, y + 0.95f, 0.9f, wood);
+    for (float x = x0 + 0.06f; x < x1; x += 0.24f) face(b, x, y, x + 0.08f, y + 0.95f, 0.9f, wood);
     face(b, x0, y + 0.06f, x0 + 0.06f, y + 0.95f, 0.9f, wood);
     if (flowers)
         for (float x = x0 + 0.3f; x < x1 - 0.3f; x += 0.7f) {
             b.box(Vec3(x, y + 1.05f, 0.82f), Vec3(0.22f, 0.08f, 0.08f), rgba(0x8A, 0x4A, 0x2A));
-            b.sphere(Vec3(x, y + 1.2f, 0.82f), Vec3(0.24f, 0.12f, 0.1f), rgba(0x3E, 0x8A, 0x36), 8, 4);
+            b.sphere(Vec3(x, y + 1.2f, 0.82f), Vec3(0.24f, 0.12f, 0.1f), rgba(0x54, 0xB4, 0x3C), 8, 4);
             for (int k = -1; k <= 1; k++)
-                b.sphere(Vec3(x + k * 0.12f, y + 1.27f, 0.88f), Vec3(0.05f, 0.05f, 0.05f), rgba(0xE0, 0x28, 0x3A), 5, 3);
+                b.sphere(Vec3(x + k * 0.12f, y + 1.27f, 0.88f), Vec3(0.05f, 0.05f, 0.05f), rgba(0xF4, 0x38, 0x4C), 5, 3);
         }
 }
 
@@ -162,17 +174,23 @@ void balcony(MeshBuilder& b, float x0, float x1, float y, bool flowers) {
 void house(MeshBuilder& b, const HouseLook& L, bool ikurrina) {
     const float GF = 3.2f, FH = 2.9f;
     float H = GF + L.floors * FH;
+    b.mat(TEX_PLASTER, M_PLASTER);
     b.box(Vec3(L.width / 2, H / 2, -L.depth / 2), Vec3(L.width / 2, H / 2, L.depth / 2), RENDER);
-    // Planta baja: sillares
-    for (float y = 0; y < GF - 0.01f; y += 0.4f)
-        for (float x = (int(y / 0.4f) & 1) ? -0.35f : 0.0f; x < L.width; x += 0.7f)
-            face(b, fmaxf(x, 0.0f) + 0.015f, y + 0.015f, fminf(x + 0.7f, L.width) - 0.015f, y + 0.385f, 0.02f, jitter(ASHLAR, 0.06f));
-    face(b, 0, 0, L.width, GF, 0.01f, ASHLAR_D);
+    // Planta baja: sillares, con su cornisa; se oscurecen hacia el suelo
+    b.mat(TEX_ASHLAR, M_HOUSE);
+    const Vec3 nz(0, 0, 1);
+    const Color foot = rgba(0xD2, 0xCA, 0xC4);
+    Vert q0{Vec3(0, 0, 0.02f), nz, foot}, q1{Vec3(L.width, 0, 0.02f), nz, foot}, q2{Vec3(L.width, GF, 0.02f), nz, WHITE}, q3{Vec3(0, GF, 0.02f), nz, WHITE};
+    b.triSmooth(q0, q1, q2);
+    b.triSmooth(q0, q2, q3);
+    b.mat(TEX_NONE);
+    face(b, 0, GF - 0.12f, L.width, GF + 0.04f, 0.05f, ASHLAR);
     // Puertas en arco (bajo) y escaparate
     float door = L.width * 0.3f;
-    face(b, door - 0.6f, 0, door + 0.6f, 2.4f, 0.03f, rgba(0x5A, 0x3A, 0x22));
+    face(b, door - 0.6f, 0, door + 0.6f, 2.4f, 0.03f, rgba(0x8E, 0x54, 0x2E));
     face(b, door - 0.75f, 2.4f, door + 0.75f, 2.65f, 0.03f, ASHLAR_D);
-    face(b, L.width * 0.62f, 0.6f, L.width * 0.88f, 2.3f, 0.03f, GLASS);
+    face(b, L.width * 0.62f - 0.1f, 0.5f, L.width * 0.88f + 0.1f, 2.4f, 0.03f, rgba(0xFA, 0xF4, 0xE8));
+    glass(b, L.width * 0.62f, 0.6f, L.width * 0.88f, 2.3f, 0.04f);
     // Pisos
     float step = L.width / L.windows;
     for (int f = 0; f < L.floors; f++) {
@@ -207,8 +225,10 @@ void house(MeshBuilder& b, const HouseLook& L, bool ikurrina) {
     for (float x = 0.1f; x < L.width; x += 0.55f) b.box(Vec3(x, H, eave * 0.5f), Vec3(0.05f, 0.07f, eave * 0.5f), rgba(0x6A, 0x42, 0x28));
     Vec3 e0(-0.3f, H + 0.12f, eave), e1(L.width + 0.3f, H + 0.12f, eave);
     Vec3 r0(-0.3f, H + 2.6f, -L.depth * 0.5f), r1(L.width + 0.3f, H + 2.6f, -L.depth * 0.5f);
+    b.mat(TEX_ROOF, M_ROOF);
     b.quad(e0, e1, r1, r0, ROOF, Vec3(0, 1, 1));
     b.quad(r0, r1, Vec3(L.width + 0.3f, H, -L.depth - 0.3f), Vec3(-0.3f, H, -L.depth - 0.3f), shade(ROOF, 0.9f), Vec3(0, 1, -1));
+    b.mat(TEX_NONE);
     face(b, -0.3f, H, L.width + 0.3f, H + 0.14f, eave, rgba(0x6A, 0x42, 0x28));
 }
 
@@ -223,9 +243,9 @@ void addHouses(MeshBuilder& b) {
     Xf saved = b.xf;
     // Etxebeste kalea (oeste), de sur a norte, fachadas mirando a la plaza
     const HouseLook west[] = {
-        {7.5f, 10, 3, true, false, rgba(0x7A, 0x2A, 0x22), 3}, {8.5f, 10, 3, true, false, rgba(0x6A, 0x3A, 0x22), 3},
-        {7.0f, 10, 3, false, false, rgba(0x8A, 0x2C, 0x24), 2}, {9.0f, 10, 3, true, false, rgba(0x5A, 0x3A, 0x24), 3},
-        {8.0f, 10, 2, true, false, rgba(0x7A, 0x2A, 0x22), 3},
+        {7.5f, 10, 3, true, false, rgba(0xC0, 0x34, 0x2C), 3}, {8.5f, 10, 3, true, false, rgba(0x9A, 0x54, 0x2C), 3},
+        {7.0f, 10, 3, false, false, rgba(0xCC, 0x3C, 0x30), 2}, {9.0f, 10, 3, true, false, rgba(0x84, 0x4C, 0x2A), 3},
+        {8.0f, 10, 2, true, false, rgba(0xC0, 0x34, 0x2C), 3},
     };
     float z = PZ0 - 3.0f;
     for (int i = 0; i < 5; i++) {
@@ -236,9 +256,9 @@ void addHouses(MeshBuilder& b) {
     }
     // Irazu kalea (este), de norte a sur
     const HouseLook east[] = {
-        {12.0f, 12, 2, false, true, rgba(0x5A, 0x3A, 0x24), 4},  // la casa grande con ventanas recercadas
-        {8.0f, 10, 3, true, false, rgba(0x8A, 0x2C, 0x24), 3}, {9.5f, 10, 3, false, false, rgba(0x6A, 0x3A, 0x22), 3},
-        {8.0f, 10, 3, true, false, rgba(0x7A, 0x2A, 0x22), 3}, {7.0f, 10, 3, true, false, rgba(0x5A, 0x3A, 0x24), 2},
+        {12.0f, 12, 2, false, true, rgba(0x84, 0x4C, 0x2A), 4},  // la casa grande con ventanas recercadas
+        {8.0f, 10, 3, true, false, rgba(0xCC, 0x3C, 0x30), 3}, {9.5f, 10, 3, false, false, rgba(0x9A, 0x54, 0x2C), 3},
+        {8.0f, 10, 3, true, false, rgba(0xC0, 0x34, 0x2C), 3}, {7.0f, 10, 3, true, false, rgba(0x84, 0x4C, 0x2A), 2},
     };
     z = PZ1 + 10.0f;
     for (int i = 0; i < 5; i++) {
@@ -251,10 +271,6 @@ void addHouses(MeshBuilder& b) {
 }
 
 // ------------------------------------------------------------------ iglesia de San Salvador
-void courses(MeshBuilder& b, float x0, float x1, float y0, float y1, float dz) {
-    for (float y = y0 + 0.45f; y < y1; y += 0.45f) face(b, x0, y, x1, y + 0.04f, dz, STONE_CHURCH_D);
-}
-
 void arch(MeshBuilder& b, float cx, float y0, float w, float h, float dz, Color c) {
     face(b, cx - w / 2, y0, cx + w / 2, y0 + h - w / 2, dz, c);
     const int n = 8;
@@ -267,27 +283,35 @@ void arch(MeshBuilder& b, float cx, float y0, float w, float h, float dz, Color 
 
 void addChurch(MeshBuilder& b) {
     Xf saved = b.xf;
+    b.mat(TEX_ASHLAR, M_CHURCH);
     // Nave: de x −15 a 4, fachada norte en z = −27
     const float NX0 = -15, NX1 = 4, NZ = -27, ND = 24, NH = 17;
     b.xf = Xf().translate(Vec3(0, STREET_Y, 0));
     b.box(Vec3((NX0 + NX1) / 2, NH / 2, NZ - ND / 2), Vec3((NX1 - NX0) / 2, NH / 2, ND / 2), STONE_CHURCH);
     b.xf = Xf().translate(Vec3(0, STREET_Y, NZ));
-    courses(b, NX0, NX1, 0, NH, 0.01f);
     // Ventanales altos
-    for (float x : {-11.5f, -5.5f, 0.5f}) arch(b, x, 10.5f, 1.4f, 4.0f, 0.02f, rgba(0x3A, 0x34, 0x2E));
+    b.mat(TEX_NONE);
+    for (float x : {-11.5f, -5.5f, 0.5f}) {
+        arch(b, x, 10.3f, 1.8f, 4.4f, 0.015f, ASHLAR_D);
+        arch(b, x, 10.5f, 1.4f, 4.0f, 0.02f, rgba(0x5A, 0x9C, 0xD0));
+        arch(b, x, 12.6f, 1.1f, 1.7f, 0.025f, rgba(0x9A, 0xD4, 0xF4));
+    }
+    b.mat(TEX_ASHLAR, M_CHURCH);
     // Contrafuertes escalonados
     for (float x : {-14.0f, -8.5f, -2.5f}) {
         b.box(Vec3(x, 7.0f, 0.9f), Vec3(0.8f, 7.0f, 0.9f), STONE_CHURCH);
         b.box(Vec3(x, 15.0f, 0.5f), Vec3(0.7f, 1.6f, 0.5f), STONE_CHURCH);
-        courses(b, x - 0.8f, x + 0.8f, 0, 14, 1.81f);
     }
     // Capillas bajas entre contrafuertes, con su tejadillo
     for (float x : {-11.25f, -5.5f}) {
         b.box(Vec3(x, 2.2f, 1.0f), Vec3(2.0f, 2.2f, 1.0f), STONE_CHURCH_D);
+        b.mat(TEX_ROOF, M_ROOF);
         b.quad(Vec3(x - 2.1f, 4.4f, 2.2f), Vec3(x + 2.1f, 4.4f, 2.2f), Vec3(x + 2.1f, 5.4f, -0.05f), Vec3(x - 2.1f, 5.4f, -0.05f), ROOF,
                Vec3(0, 1, 1));
+        b.mat(TEX_ASHLAR, M_CHURCH);
     }
     // Tejado de la nave
+    b.mat(TEX_ROOF, M_ROOF);
     b.xf = Xf().translate(Vec3(0, STREET_Y, 0));
     b.quad(Vec3(NX0 - 0.4f, NH, NZ + 0.4f), Vec3(NX1 + 0.4f, NH, NZ + 0.4f), Vec3(NX1 - 3, NH + 4, NZ - ND / 2),
            Vec3(NX0 + 3, NH + 4, NZ - ND / 2), ROOF, Vec3(0, 1, 1));
@@ -295,24 +319,26 @@ void addChurch(MeshBuilder& b) {
            Vec3(NX0 + 3, NH + 4, NZ - ND / 2), shade(ROOF, 0.9f), Vec3(0, 1, -1));
     b.tri(Vec3(NX0 - 0.4f, NH, NZ + 0.4f), Vec3(NX0 - 0.4f, NH, NZ - ND - 0.4f), Vec3(NX0 + 3, NH + 4, NZ - ND / 2), ROOF, Vec3(-1, 1, 0));
 
+    b.mat(TEX_ASHLAR, M_CHURCH);
     // Torre en la esquina de Etxebeste, con el pórtico mirando a la plaza
     const float TX = 8.0f, TZ = -31.0f, TW = 4.2f;  // centro y semiancho
     b.box(Vec3(TX, 10.0f, TZ), Vec3(TW, 10.0f, TW), STONE_CHURCH);
     b.box(Vec3(TX, 1.0f, TZ), Vec3(TW + 0.25f, 1.0f, TW + 0.25f), STONE_CHURCH_D);  // zócalo
     b.xf = Xf().translate(Vec3(TX, STREET_Y, TZ + TW));
-    courses(b, -TW, TW, 0, 20, 0.01f);
     // Pórtico: arco hundido con la puerta, columnas y hornacina encima
-    arch(b, 0, 0, 3.4f, 6.2f, 0.02f, STONE_CHURCH_D);
-    arch(b, 0, 0, 2.5f, 5.4f, 0.03f, rgba(0x4A, 0x40, 0x34));
-    face(b, -0.9f, 0, 0.9f, 3.4f, 0.04f, rgba(0x5A, 0x3A, 0x22));
-    for (int s = -1; s <= 1; s += 2) b.cylinder(Vec3(s * 2.0f, 0, 0.3f), 0.22f, 0.2f, 6.0f, STONE_CHURCH, STONE_CHURCH, 8, true);
-    b.box(Vec3(0, 6.6f, 0.25f), Vec3(2.6f, 0.25f, 0.3f), STONE_CHURCH);  // cornisa
-    face(b, -1.4f, 6.9f, 1.4f, 9.2f, 0.03f, rgba(0x4A, 0x40, 0x34));   // ventana del balcón
-    b.box(Vec3(0, 6.95f, 0.55f), Vec3(1.6f, 0.08f, 0.55f), STONE_CHURCH_D);
+    b.mat(TEX_NONE);
+    arch(b, 0, 0, 3.4f, 6.2f, 0.02f, ASHLAR);
+    arch(b, 0, 0, 2.5f, 5.4f, 0.03f, rgba(0x7A, 0x5C, 0x40));
+    face(b, -0.9f, 0, 0.9f, 3.4f, 0.04f, rgba(0x9A, 0x5E, 0x34));
+    for (int s = -1; s <= 1; s += 2) b.cylinder(Vec3(s * 2.0f, 0, 0.3f), 0.22f, 0.2f, 6.0f, ASHLAR, ASHLAR, 10, true);
+    b.box(Vec3(0, 6.6f, 0.25f), Vec3(2.6f, 0.25f, 0.3f), ASHLAR);  // cornisa
+    glass(b, -1.4f, 6.9f, 1.4f, 9.2f, 0.03f);   // ventana del balcón
+    b.box(Vec3(0, 6.95f, 0.55f), Vec3(1.6f, 0.08f, 0.55f), ASHLAR_D);
     for (float x = -1.5f; x <= 1.5f; x += 0.25f) face(b, x, 7.0f, x + 0.05f, 7.9f, 1.08f, rgba(0x26, 0x26, 0x28));
     b.box(Vec3(0, 7.9f, 1.05f), Vec3(1.6f, 0.04f, 0.04f), rgba(0x26, 0x26, 0x28));
-    arch(b, 0, 10.2f, 1.6f, 2.6f, 0.03f, STONE_CHURCH_D);  // hornacina con el escudo
-    b.sphere(Vec3(0, 11.1f, 0.1f), Vec3(0.5f, 0.55f, 0.15f), STONE_CHURCH, 8, 5);
+    arch(b, 0, 10.2f, 1.6f, 2.6f, 0.03f, ASHLAR_D);  // hornacina con el escudo
+    b.sphere(Vec3(0, 11.1f, 0.1f), Vec3(0.5f, 0.55f, 0.15f), ASHLAR, 10, 6);
+    b.mat(TEX_ASHLAR, M_CHURCH);
     // Campanario: cuerpo más estrecho con huecos en arco en las cuatro caras
     b.xf = Xf().translate(Vec3(TX, STREET_Y, TZ));
     b.box(Vec3(0, 20.2f, 0), Vec3(TW + 0.3f, 0.3f, TW + 0.3f), STONE_CHURCH_D);
@@ -320,14 +346,17 @@ void addChurch(MeshBuilder& b) {
     for (int k = 0; k < 4; k++) {
         Xf inner = b.xf;
         b.xf = inner * Xf().rotateY(k * PI / 2).translate(Vec3(0, 0, TW - 0.4f));
-        arch(b, 0, 21.2f, 1.8f, 4.6f, 0.02f, rgba(0x2E, 0x2A, 0x26));
+        b.mat(TEX_NONE);
+        arch(b, 0, 21.2f, 1.8f, 4.6f, 0.02f, rgba(0x6A, 0x54, 0x44));
+        b.mat(TEX_ASHLAR, M_CHURCH);
         b.xf = inner;
     }
     b.box(Vec3(0, 27.9f, 0), Vec3(TW, 0.3f, TW), STONE_CHURCH_D);
     // Remate: tambor octogonal y cúpula
     b.cylinder(Vec3(0, 28.2f, 0), 3.0f, 2.8f, 2.6f, STONE_CHURCH, STONE_CHURCH, 8, false);
     b.sphere(Vec3(0, 30.8f, 0), Vec3(2.8f, 2.4f, 2.8f), shade(STONE_CHURCH, 0.92f), 8, 6, 0.0f);
-    b.cylinder(Vec3(0, 33.0f, 0), 0.5f, 0.3f, 1.4f, STONE_CHURCH, STONE_CHURCH, 8, true);
+    b.mat(TEX_NONE);
+    b.cylinder(Vec3(0, 33.0f, 0), 0.5f, 0.3f, 1.4f, ASHLAR, ASHLAR, 8, true);
     b.box(Vec3(0, 35.2f, 0), Vec3(0.06f, 0.8f, 0.06f), rgba(0x30, 0x30, 0x30));
     b.box(Vec3(0, 35.5f, 0), Vec3(0.4f, 0.06f, 0.06f), rgba(0x30, 0x30, 0x30));
     b.xf = saved;
@@ -338,7 +367,9 @@ void addFronton(MeshBuilder& b) {
     const float Z0 = PZ1 + 1.5f, Z1 = 52, X0 = -16.5f, X1 = 15.5f, H = 11.5f;
     const Color wood = rgba(0xB0, 0x70, 0x40), col = rgba(0xEC, 0xEC, 0xE8);
     // Cubierta: tablas de madera por debajo y canto oscuro
+    b.mat(TEX_PLANKS, 1.6f);
     flat(b, X0, Z0, X1, Z1, H, wood, false);
+    b.mat(TEX_NONE);
     for (float x = X0; x < X1; x += 1.2f) b.box(Vec3(x + 0.6f, H - 0.25f, (Z0 + Z1) / 2), Vec3(0.12f, 0.25f, (Z1 - Z0) / 2), rgba(0x8A, 0x54, 0x2E));
     b.box(Vec3((X0 + X1) / 2, H + 0.4f, (Z0 + Z1) / 2), Vec3((X1 - X0) / 2 + 0.3f, 0.4f, (Z1 - Z0) / 2 + 0.3f), rgba(0x4A, 0x4C, 0x52));
     // Columnas blancas redondas
@@ -347,7 +378,7 @@ void addFronton(MeshBuilder& b) {
     // Fachada acristalada sobre la plaza con cuadros blancos y negros
     Xf saved = b.xf;
     b.xf = Xf().translate(Vec3(X1, 0, Z0)).rotateY(PI);  // mirando al sur, a la plaza
-    face(b, 0, 6.2f, X1 - X0, H, 0, rgba(0x9C, 0xB0, 0xBC));
+    glass(b, 0, 6.2f, X1 - X0, H, 0);
     for (float x = 0; x < X1 - X0; x += 1.6f) face(b, x, 6.2f, x + 0.08f, H, 0.02f, rgba(0x30, 0x32, 0x36));
     for (float y = 6.2f; y < H; y += 1.6f) face(b, 0, y, X1 - X0, y + 0.08f, 0.02f, rgba(0x30, 0x32, 0x36));
     for (int i = 0; i < 20; i++) {
@@ -357,22 +388,26 @@ void addFronton(MeshBuilder& b) {
     face(b, 0, 5.6f, X1 - X0, 6.2f, 0.05f, rgba(0xE6, 0xE6, 0xE2));
     b.xf = saved;
     // Paredes verdes del frontón (izquierda y frontis)
-    const Color green = rgba(0x7C, 0xAE, 0x86);
+    const Color green = rgba(0x5C, 0xBE, 0x7C);
     b.box(Vec3(X0 + 0.3f, (STREET_Y + 9) / 2, (Z0 + 4 + Z1) / 2), Vec3(0.3f, (9 - STREET_Y) / 2, (Z1 - Z0 - 4) / 2), green);
     b.box(Vec3((X0 + X1) / 2, (STREET_Y + 10) / 2, Z1 - 0.3f), Vec3((X1 - X0) / 2, (10 - STREET_Y) / 2, 0.3f), green);
     // Cancha con sus rayas
-    flat(b, X0 + 0.6f, Z0, X1, Z1 - 0.6f, STREET_Y + 0.01f, rgba(0x5E, 0x66, 0x6E));
+    b.mat(TEX_CONCRETE, 5.0f);
+    flat(b, X0 + 0.6f, Z0, X1, Z1 - 0.6f, STREET_Y + 0.01f, rgba(0x8E, 0xA8, 0xB8));
+    b.mat(TEX_NONE);
     for (float z = Z0 + 4; z < Z1; z += 4) flat(b, X0 + 0.6f, z, X1, z + 0.1f, STREET_Y + 0.02f, UI_WHITE);
 }
 
 // ------------------------------------------------------------------ gradas con toldo, porterías, banderitas
 void addStands(MeshBuilder& b) {
     const float ZA = -13.0f, ZB = 11.0f;
-    const Color metal = rgba(0x8C, 0x90, 0x96), plank = rgba(0xB4, 0x8E, 0x5E);
+    const Color metal = rgba(0xB4, 0xC0, 0xCC), plank = rgba(0xE6, 0xB0, 0x6C);
     // Cinco escalones subiendo hacia Irazu
     for (int k = 0; k < 5; k++) {
         float x = -7.4f - k * 0.62f, y = 0.32f + k * 0.38f;
+        b.mat(TEX_PLANKS, 0.9f, true);  // tablas a lo largo de la grada
         b.box(Vec3(x, y, (ZA + ZB) / 2), Vec3(0.3f, 0.04f, (ZB - ZA) / 2), plank);
+        b.mat(TEX_NONE);
         b.box(Vec3(x - 0.2f, y - 0.2f, (ZA + ZB) / 2), Vec3(0.02f, 0.2f, (ZB - ZA) / 2), metal);
     }
     for (float z = ZA; z <= ZB + 0.01f; z += 2.0f) {
@@ -390,10 +425,10 @@ void addStands(MeshBuilder& b) {
             float t0 = k / (float)n, t1 = (k + 1) / (float)n;
             float x0 = lerpf(-10.4f, -6.5f, t0), x1 = lerpf(-10.4f, -6.5f, t1);
             float y0 = lerpf(4.4f, 3.5f, t0) + sinf(PI * t0) * 0.25f, y1 = lerpf(4.4f, 3.5f, t1) + sinf(PI * t1) * 0.25f;
-            Color c = rgba(0xF2, 0xF2, 0xEE);
+            Color c = rgba(0xFC, 0xFC, 0xFA);
             b.quad(Vec3(x0, y0, z + 0.06f), Vec3(x1, y1, z + 0.06f), Vec3(x1, y1, z + 1.94f), Vec3(x0, y0, z + 1.94f), c, Vec3(0.2f, 1, 0));
             b.quad(Vec3(x0, y0 - 0.01f, z + 0.06f), Vec3(x1, y1 - 0.01f, z + 0.06f), Vec3(x1, y1 - 0.01f, z + 1.94f),
-                   Vec3(x0, y0 - 0.01f, z + 1.94f), rgba(0xD8, 0xDA, 0xDA), Vec3(0, -1, 0));
+                   Vec3(x0, y0 - 0.01f, z + 1.94f), rgba(0xE4, 0xEE, 0xF4), Vec3(0, -1, 0));
         }
         b.box(Vec3(-8.45f, 4.1f, z), Vec3(1.95f, 0.03f, 0.03f), metal);
     }
@@ -407,10 +442,10 @@ void goal(MeshBuilder& b, const Vec3& p, float yaw) {
         for (int k = 0; k < 10; k++) b.box(Vec3(s * 1.5f, 0.1f + k * 0.2f, 0), Vec3(0.04f, 0.1f, 0.04f), (k & 1) ? red : white);
     for (int k = 0; k < 15; k++) b.box(Vec3(-1.4f + k * 0.2f, 2.0f, 0), Vec3(0.1f, 0.04f, 0.04f), (k & 1) ? red : white);
     // Red: cuadrícula de hilos hacia atrás
-    for (float x = -1.5f; x <= 1.5f; x += 0.25f) b.box(Vec3(x, 1.0f, -0.5f), Vec3(0.006f, 1.0f, 0.006f), net);
-    for (float y = 0.25f; y <= 2.0f; y += 0.25f) b.box(Vec3(0, y, -0.5f), Vec3(1.5f, 0.006f, 0.006f), net);
-    for (float y = 0.25f; y <= 2.0f; y += 0.25f)
-        for (int s = -1; s <= 1; s += 2) b.box(Vec3(s * 1.5f, y, -0.25f), Vec3(0.006f, 0.006f, 0.25f), net);
+    for (float x = -1.5f; x <= 1.51f; x += 0.5f) b.box(Vec3(x, 1.0f, -0.5f), Vec3(0.012f, 1.0f, 0.012f), net);
+    for (float y = 0.5f; y <= 2.0f; y += 0.5f) b.box(Vec3(0, y, -0.5f), Vec3(1.5f, 0.012f, 0.012f), net);
+    for (float y = 0.5f; y <= 2.0f; y += 0.5f)
+        for (int s = -1; s <= 1; s += 2) b.box(Vec3(s * 1.5f, y, -0.25f), Vec3(0.012f, 0.012f, 0.25f), net);
     b.xf = saved;
 }
 
@@ -429,12 +464,14 @@ void bunting(MeshBuilder& b, const Vec3& a, const Vec3& c) {
 
 void addHills(MeshBuilder& b) {
     // Montes verdes de Gipuzkoa al fondo
-    const Color hills[] = {rgba(0x5E, 0x9A, 0x4E), rgba(0x52, 0x8E, 0x48), rgba(0x6A, 0xA2, 0x56), rgba(0x4C, 0x86, 0x46)};
+    const Color hills[] = {rgba(0x7C, 0xCE, 0x52), rgba(0x68, 0xBE, 0x4C), rgba(0x90, 0xD8, 0x5C), rgba(0x5A, 0xB2, 0x4A)};
+    b.mat(TEX_LEAVES, 22.0f);
     for (int i = 0; i < 16; i++) {
         float a = 2 * PI * i / 16 + frand(-0.1f, 0.1f);
         float d = frand(150, 210), r = frand(45, 70);
-        b.sphere(Vec3(cosf(a) * d, -r * 0.55f, sinf(a) * d), Vec3(r, r * frand(0.75f, 1.0f), r), hills[i % 4], 14, 7, -0.1f);
+        b.sphere(Vec3(cosf(a) * d, -r * 0.55f, sinf(a) * d), Vec3(r, r * frand(0.75f, 1.0f), r), hills[i % 4], 18, 8, -0.1f);
     }
+    b.mat(TEX_NONE);
 }
 
 }  // namespace
@@ -456,17 +493,39 @@ void World::build(unsigned seed) {
     b.build(scenery_);
 
     b.clear();
-    // Nubes
-    for (int i = 0; i < 12; i++) {
-        float a = frand(0, 2 * PI), d = frand(90, 150), y = frand(40, 60);
-        Vec3 c(cosf(a) * d, y, sinf(a) * d);
-        for (int k = 0; k < 5; k++)
-            b.sphere(c + Vec3(frand(-8, 8), frand(-1, 3), frand(-5, 5)), Vec3(frand(6, 10), frand(3, 5), frand(4, 7)), UI_WHITE, 10, 6);
+    // Nubes: carteles con textura en un anillo alrededor, mirando al centro (se dibujan sin luz y con transparencia)
+    b.mat(TEX_CLOUDS);
+    for (int i = 0; i < 11; i++) {
+        const float a = 2 * PI * (i + frand(-0.25f, 0.25f)) / 11, d = frand(210, 250), y = 42.0f + (i % 3) * 26.0f + frand(-6, 6);
+        const float w = frand(48, 72), h = w * 0.30f;
+        const Vec3 c(cosf(a) * d, y, sinf(a) * d), side(-sinf(a) * w, 0, cosf(a) * w), upv(0, h * 2, 0), n(-cosf(a), 0, -sinf(a));
+        const float u0 = (i & 1) * 0.5f, v0 = ((i >> 1) & 1) * 0.5f;
+        auto vtx = [&](float sx, float sy) {
+            Vert k{c + side * (sx - 0.5f) + upv * (0.5f - sy), n, UI_WHITE};
+            k.u = u0 + sx * 0.5f;
+            k.v = v0 + sy * 0.5f;
+            return k;
+        };
+        b.triSmooth(vtx(0, 0), vtx(1, 0), vtx(1, 1), true);
+        b.triSmooth(vtx(0, 0), vtx(1, 1), vtx(0, 1), true);
     }
     b.build(clouds_);
 
+    // Sombra de contacto: oscura en el centro y difuminada hacia el borde
     b.clear();
-    b.disc(Vec3(0, 0, 0), 1.0f, rgba(0x20, 0x20, 0x20, 0x55), 20);
+    {
+        const Vec3 n(0, 1, 0);
+        const int N = 20;
+        const float R0 = 0.55f, R1 = 1.35f;
+        const Color c0 = rgba(0x14, 0x1C, 0x38, 0x78), c1 = rgba(0x14, 0x1C, 0x38, 0);
+        for (int i = 0; i < N; i++) {
+            const float a0 = 2 * PI * i / N, a1 = 2 * PI * (i + 1) / N;
+            const Vec3 d0(cosf(a0), 0, sinf(a0)), d1(cosf(a1), 0, sinf(a1));
+            b.triSmooth({Vec3(), n, c0}, {d0 * R0, n, c0}, {d1 * R0, n, c0});
+            b.triSmooth({d0 * R0, n, c0}, {d0 * R1, n, c1}, {d1 * R1, n, c1});
+            b.triSmooth({d0 * R0, n, c0}, {d1 * R1, n, c1}, {d1 * R0, n, c0});
+        }
+    }
     b.build(shadow_);
 
     // Público: en las gradas, a lo largo de Etxebeste y al fondo junto a la iglesia
@@ -516,9 +575,24 @@ void World::update(float dt) {
 
 void World::drawSky() {
     float w = gfx::screenW();
-    gfx::rectGrad(0, 0, w, 160, rgba(0x2C, 0x84, 0xE0), rgba(0x6A, 0xB4, 0xEE));
-    gfx::rectGrad(0, 160, w, 140, rgba(0x6A, 0xB4, 0xEE), HORIZON);
-    gfx::rect(0, 300, w, 180, HORIZON);
+    // Cielo de verano: azul vivo arriba, celeste y casi blanco en el horizonte, con el resplandor del sol
+    gfx::rectGrad(0, 0, w, 150, rgba(0x0E, 0x72, 0xE6), rgba(0x3C, 0xAE, 0xFA));
+    gfx::rectGrad(0, 150, w, 130, rgba(0x3C, 0xAE, 0xFA), rgba(0xB4, 0xE8, 0xFF));
+    gfx::rectGrad(0, 280, w, 200, rgba(0xB4, 0xE8, 0xFF), rgba(0xE4, 0xF8, 0xFF));
+    gfx::glow(w * 0.80f, 40, 330, rgba(0xFF, 0xFF, 0xF0, 105), 40);
+    gfx::glow(w * 0.80f, 40, 120, rgba(0xFF, 0xFF, 0xF4, 150), 32);
+}
+
+void World::drawClouds() {
+    gfx::setLighting(false);
+    gfx::setBlend(true);
+    gfx::setDepth(true, false);
+    gfx::setCull(false);
+    gfx::drawMesh(clouds_, Xf().rotateY(time_ * 0.004f));
+    gfx::setCull(true);
+    gfx::setDepth(true, true);
+    gfx::setBlend(false);
+    gfx::setLighting(true);
 }
 
 void World::drawShadow(const Vec3& pos, float rx, float rz, float alpha) {
@@ -542,8 +616,8 @@ bool World::hidden(const Spectator& s) const {
 void World::draw() {
     gfx::setFog(true, 90.0f, 320.0f, HORIZON);
     gfx::drawMesh(scenery_, Xf());
-    gfx::drawMesh(clouds_, Xf().rotateY(time_ * 0.004f));
     gfx::setFog(false);
+    drawClouds();
 
     for (int i = 0; i < numSpectators_; i++) {
         Spectator& s = spectators_[i];
@@ -556,8 +630,10 @@ void World::draw() {
         if (hidden(s)) continue;
         CharacterPose p;
         p.pos = s.pos + Vec3(0, s.jump, 0);
-        p.yaw = s.yaw;
-        p.lean = sinf(time_ * 1.3f + s.phase) * 0.04f;
+        p.yaw = s.yaw + sinf(time_ * 0.9f + s.phase) * 0.14f;
+        p.lean = sinf(time_ * 1.7f + s.phase) * 0.05f;
+        p.side = sinf(time_ * 1.1f + s.phase * 1.7f) * 0.04f;
+        p.squash = s.jump > 0.02f ? -0.08f : sinf(time_ * 2.2f + s.phase) * 0.015f;
         p.blink = fmodf(time_ + s.phase, 4.0f) < 0.12f;
         Xf root = Xf().translate(p.pos).rotateY(p.yaw);
         bool clapping = clapT_ > 0 || cheerT_ > 0;

@@ -15,5 +15,7 @@ void draw(const char* text, float x, float y, float size, Color fill, Color outl
 void plain(const char* text, float x, float y, float size, Color c, Align align = ALIGN_LEFT, float alpha = 1.0f);
 float width(const char* text, float size);
 float lineHeight(float size);
+// El tamaño (como mucho `size`) con el que `text` cabe en `maxW`: usarlo siempre que el texto vaya dentro de una caja
+float fit(const char* text, float size, float maxW);
 
 }  // namespace font
