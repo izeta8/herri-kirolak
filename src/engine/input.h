@@ -26,6 +26,7 @@ struct Whip {
     bool happened = false;
     float strength = 0;  // 0..1
     float peakG = 0;
+    float side = 0;      // -1..1: >0 viene de la derecha, <0 de la izquierda; solo está claro con ±1
 };
 
 enum SwingState { SW_IDLE, SW_RAISING, SW_ARMED, SW_SWING, SW_COOLDOWN };
@@ -48,9 +49,10 @@ struct Pad {
     // Latigazo (palas)
     Whip whip;               // evento de este frame
     bool whipStart = false;  // evento: empieza un latigazo (para animar)
-    // Puntero IR (coordenadas 2D virtuales de la pantalla, ver setPointerArea) y pilas
+    // Puntero IR (coordenadas 2D virtuales de la pantalla, ver setPointerArea), giro de muñeca y pilas
     bool irValid = false;
     float irX = 0, irY = 0;
+    float irAngle = 0;  // radianes: giro del Wii Remote alrededor de su eje (para rotar la mano del cursor)
     u8 battery = 0;  // pilas en % (0..100): libogc ya lo da así (comprobado en Dolphin: 100 con pilas llenas)
     // Nunchuk
     bool nunchuk = false;
@@ -64,7 +66,10 @@ struct Pad {
     float connT = 0;     // s desde que se conectó
     bool irOn = false;   // ya se le ha puesto el formato con IR
     int whipSt = 0;
-    float whipT = 0, whipPeak = 0;
+    float whipT = 0, whipPeak = 0, whipTop = 0, whipStill = 0;
+    float whipX[64] = {};  // aceleración X sin gravedad (g) de las últimas lecturas (anillo), para saber de qué lado viene
+    int whipXPos = 0, whipN = 0;
+    float whipAgo = 9, whipSide = 0;  // s desde el golpe anterior y de qué lado vino
 };
 
 // Una lectura cruda (para grabar golpes en Kolpe proba)
@@ -94,6 +99,10 @@ int connectedCount();
 // Vuelve a empezar el mando sin IR (y le pone el IR al segundo): para que detecte un Nunchuk enchufado con el IR
 // encendido (con la cámara IR activa, el Nunchuk puede no llegar a detectarse)
 void refreshExpansion(int chan);
+// Reconectar, como en el menú HOME de la Wii: suelta todos los mandos, vacía los huecos y los numera en el orden en que se
+// pulsa 1+2 en cada uno (sirve también con mandos sin vincular a la consola). Hay que cerrarlo con stopReconnect()
+void startReconnect();
+void stopReconnect();
 // Ajustes del jugador (se guardan en save.dat)
 void setTiltInverted(bool inv);
 void setSensitivity(int level);  // 0 = suave (golpes flojos cuentan), 1 = normal, 2 = hay que dar fuerte

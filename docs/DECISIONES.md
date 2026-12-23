@@ -42,6 +42,26 @@ Añadir una línea cada vez que decida algo (aunque sea pequeño).
 ## Palas
 | Fecha | Decisión | Motivo / detalle |
 |---|---|---|
+| 2026-12-23 | Pala: **dónde cae la pelota se tiene que ver bien desde el sofá, pero de manera sutil** | Del usuario. Lo decidió Claude: marca con una sombra que crece hasta llenarla justo al botar, camino a puntos solo si la pelota viene para una persona, y tamaño mínimo en píxeles para la pelota y las marcas. Después el usuario pidió la marca **la mitad de grande** (radio 0,25 m), con el mismo contraste |
+| 2026-12-23 | Pala: **el gesto tiene que venir del lado de la pelota** (a la derecha del jugador, de derecha; a la izquierda, de revés). Sustituye a "derecha/revés automático" (15/10) | Del usuario: "el gesto que se tiene que hacer en la vida real". Lo decidió Claude: del lado contrario le da, pero mal (rojo) y se avisa; si el gesto no está claro, no penaliza; una flecha enseña el lado |
+| 2026-12-23 | Pala: guía del suelo **grande y llamativa**, con zonas **rojo, amarillo, verde y morado (excelente)**, cada una más pequeña. Sustituye a "más sutil que llamativa" (20/12) | Del usuario: para saber con antelación el mejor momento |
+| 2026-12-23 | Pala: tipo de golpe con las **flechas**: abajo = dejada, arriba = fuerte al fondo; la misma otra vez = normal (se queda puesto). **A solo para sacar, B nada**. Sustituye a B/A al golpear (16/10) y a "arriba/abajo no hacen nada" (20/12) | Del usuario: cambiar de las flechas a A y B "no es nada cómodo" |
+| 2026-12-23 | Pala: **saque en largo (*luze*)**: con la A coge carrerilla y bota la pelota **detrás del 7, sin pisarlo**; tras el frontis tiene que botar **entre el 4 y el 7**. **Solo hay un saque**, y **dado en rojo no llega** (falta). ~1,7 s desde la A hasta el golpe | Del usuario |
+| 2026-12-23 | Pala: **poco texto en pantalla**: tras el golpe solo sale "Bikain!"; el resto lo dicen los colores. Tipo de golpe con un dibujo; fuera la tarjeta "Nola jo", las barras del último golpe, el tanteo cantado y los tantos bajo el marcador | Del usuario: "3 cosas a la vez, demasiado… representar de otra manera que no sea texto" |
+| 2026-12-23 | Pala: **cada uno con el color de su mando** (1 azul, 2 rojo, 3 verde, 4 amarillo: `WII_P_COLORS`), no el favorito del Mii, y **flecha siempre sobre la cabeza de todos**, en todos los modos | Del usuario: "yo soy el jugador 1 y tengo el color morado" |
+| 2026-12-23 | Pala: en la pared, **solo las miras de quien tiene el turno** (1 contra 1, una; 2 contra 2, las dos del equipo). Sustituye a "las miras de todos" (20/12) | Del usuario |
+| 2026-12-23 | Pala: la mira va **a saltos, una posición por toque** (7 en total) y **mantener la flecha no hace nada**. Sustituye al toque pequeño + mantener (20/12) | Del usuario: "no vamos a querer tanta precisión… spamear el botón" |
+| 2026-12-23 | Pala: dar **claramente por el lado contrario** al de la pelota **no le da** (se puede repetir el golpe si aún hay tiempo); si es **dudoso, rojo**. En el saque no se mira el lado | Del usuario: "esto es lo que pasa en la vida real". Lo del saque y que un gesto muy flojo sea dudoso, decidido por Claude |
+| 2026-12-23 | Pala: el golpe de una persona **nunca da en la chapa ni se va largo por darle fuerte** (`safeShot`), y el morado no se estropea por la fuerza… | Del usuario: "dar en el morado no puede ser perjudicial nunca" |
+| 2026-12-23 | …**pero la mira manda**: la pelota sigue la trayectoria de lo que apuntas; si por ángulo sale por la derecha, es fuera **aunque el golpe sea morado** (también en el saque). Solo se corrige la mira cuando desde ahí la pelota no podría llegar al frontis | Del usuario, cambiando lo anterior (antes se metía dentro) |
+| 2026-12-23 | …y el golpe **largo (flecha arriba), fuerte y en rojo se va fuera por el fondo ~1 de cada 3** (`RISK_*`). El rojo por gesto dudoso no cuenta: no es culpa del jugador | Propuesto por Claude, aprobado por el usuario |
+| 2026-12-23 | **Nunca** aparece "Errekor berria!" en ningún juego. Los récords se siguen guardando y se ven en Errekorrak | Del usuario: "no me gusta" |
+| 2026-12-23 | **Portada nueva**: cielo y plaza con cámara baja, logo dibujado (`tools/gen_logo.py`: letras con brillo, la O es un tronco, txapela), un aizkolari y dos pelotaris mirando a cámara, confeti al partir el tronco. Sin franjas, sin cinta de deportes y sin partido de fondo | El usuario la veía "muy cutre"; quería estilo Wii Sports. Diseño de Claude |
+| 2026-12-23 | Icono del Homebrew Channel con el logo de la portada y un emblema (tronco con txapela, hacha y pala): `tools/gen_icon.py`. Sin Miis: va en el repo público | Del usuario: "ponle un icono más currado" |
+| 2026-12-23 | Pala: con más de un jugador, el indicador dejada/normal/largo lleva el **borde del color** de su jugador | Cada persona tiene el suyo; con 3-4 no se distinguía de quién era |
+| 2026-12-23 | Pala: si se pasa la primera ocasión y la pelota sigue siendo buena (vuelve de la **pared de atrás** o baja del mismo bote), sale **otra diana**; y si a la primera no se llega, la diana va directamente a la siguiente | Del usuario: "el golpe debería ser legal, pero no aparece el círculo" |
+| 2026-12-23 | Pala: **solo se le da estando dentro de la diana**; fuera, imposible. En juego **cualquier color es golpe válido** (rojo incluido: peor, pero bueno) | Del usuario |
+| 2026-12-23 | Menú HOME **con la estructura del de la Wii** (abajo "Wii Remote aukerak": vibración y **reconectar mandos** en orden con 1+2). Dibujado por nosotros: el oficial es de Nintendo (va en su kit de desarrollo) y no se puede incluir | Del usuario: quería el oficial |
 | 2026-10-15 | Segundo deporte: **palas** (pala de madera en frontón). Primero el juego en un frontón provisional; el **frontón de Zarautz** después | El juego decide medidas y cámara; el sitio se viste luego |
 | 2026-10-15 | **1v1 primero**, luego 2v2 | — |
 | 2026-10-15 | Moverse con el **nunchuk**, **obligatorio** (sin él no se juega a palas) | Descartó el movimiento automático de Wii Sports y que se moviera solo sin nunchuk |
@@ -73,6 +93,8 @@ Añadir una línea cada vez que decida algo (aunque sea pequeño).
 ## Experiencia de uso
 | Fecha | Decisión | Motivo / detalle |
 |---|---|---|
+| 2026-12-23 | **Sin menú "Jokalariak"**: al preparar la partida, los jugadores eligen Mii **uno por uno** en la lista completa de la consola, y no se puede repetir el que ya ha cogido otro | "Como se hace en otros juegos". Sustituye al editor de personajes; la txapela se pone y se quita ahí con + |
+| 2026-12-23 | La forma de la txapela **se deja como está** | "Así está bien, no te compliques más con la chapela" |
 | 2026-10-16 | Repaso de la experiencia de uso de todo el juego hecho por Claude a petición del usuario (sin tocar el gameplay): puntero IR, confirmaciones, mandos desconectados, pilas, Aukerak, indicador de pasos | "Mira qué mejorarías y mejóralo tú mismo" |
 | 2026-12-14 | **Interfaz de diseño propio "familia Wii"** (cristal, formas redondas, animación con rebote, mano-cursor con el número del jugador, sonidos suaves). Pidió calcar la de Wii Sports Resort (GUI, cursor, menús): Claude no recrea el aspecto de un juego concreto, así que es un diseño original con ese espíritu | "Haz lo más parecido posible que sí tienes permitido" |
 | 2026-12-14 | **Puntero: mano blanca recta** (índice vertical, contorno oscuro, número del jugador en la palma), **su propia imagen** (sin sombra ni el "1", que pinta el juego del color de cada jugador), a 58 px | "El puntero me parece muy feo… que la mano esté recta"; luego "es gigante… pon esta misma imagen" |
@@ -82,7 +104,10 @@ Añadir una línea cada vez que decida algo (aunque sea pequeño).
 ## Desarrollo
 | Fecha | Decisión | Motivo / detalle |
 |---|---|---|
+| 2026-12-23 | **Acabado de los escenarios: lo más parecido posible a Wii Sports / Wii Party, estilo Frutiger Aero** (cielo azul con resplandor, cristal que refleja, piedra clara y cálida, verdes vivos, sombras suaves). Texturas propias pintadas por código, nada de Nintendo | "Quiero que se sienta como si Nintendo hubiera sacado los juegos vascos". Los tonos concretos los eligió Claude |
+| 2026-12-23 | Harness reforzado para subir la calidad visual y de uso: revisión con láminas antes/después, lista de calidad y medidor en la Wii | Del usuario: "que me mejores las partes que se pueden mejorar". Se sigue con C++/libogc/GX (recomendado por Claude) |
 | 2026-10-13 | Sin lector de SD: instalar por **USB** (`ESD-USB`, F:) o por **WiFi** | El otro USB (`WiiGames`) tiene mal el conector |
+| 2026-12-23 | Instalar el juego **por WiFi en la SD que ya tiene la Wii** (`install-wifi.ps1`), para abrirlo desde el Homebrew Channel sin el PC | Lo pidió el usuario; no hay USB conectado |
 | 2026-10-13 | Probar con la Wii por WiFi (wiiload / actualización en caliente) y telemetría | Un solo monitor compartido con la Wii; el usuario escribe desde el móvil |
 | 2026-10-13 | Construir un **harness** para crear juegos más rápido y con más calidad (docs, skills, herramientas) | Objetivo explícito del usuario |
 | 2026-10-14 | Miis con las **piezas oficiales sacadas del disco de Wii Sports Resort** del usuario (solo en su USB y en Dolphin, nunca en el repo); si fallara, piezas propias a partir de sus Miis | El usuario quiere los Miis idénticos a Wii Sports |

@@ -9,7 +9,7 @@ Scene* makeMainMenu(int sel = 0);
 Scene* makeSetupScene(const MatchConfig* resume = nullptr);  // resume: volver al último personaje
 Scene* makePositionsScene(const MatchConfig& cfg);  // Posizioak (pala): quién contra quién y los tantos
 void rememberSetup(const MatchConfig& cfg);         // lo que "Jokatu" propone la próxima vez
-Scene* makeProfilesScene();
+Scene* makeMiiSelectTest(int players);  // prueba: la pantalla de elegir Mii
 Scene* makeRecordsScene();
 Scene* makeSettingsScene();
 Scene* makeSwingTestScene();
@@ -17,6 +17,7 @@ Scene* makeMiiGalleryScene();  // prueba: Miis de cerca
 Scene* makeAizkoScene(const MatchConfig& cfg);
 Scene* makePalaScene(const MatchConfig& cfg);
 Scene* makeWhipTestScene();  // pala: prueba del latigazo
+Scene* makePanoramaScene(bool fronton);
 Scene* makePelotariShowcase();  // prueba: animaciones del pelotari de cerca
 
 // Escenario compartido (se construye una vez)

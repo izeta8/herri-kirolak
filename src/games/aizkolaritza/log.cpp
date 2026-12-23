@@ -49,11 +49,12 @@ static bool carve(float x, float a, const float depth[2], Vec3& out) {
 }
 
 void Log::rebuild() {
-    // Anillos: muy juntos cerca del corte, separados hacia los extremos
+    // Anillos: muy juntos solo donde llega el corte (la V mide lo mismo de ancho que de hondo), separados en el resto
+    const float dense = fminf(0.42f, fmaxf(depth[0], depth[1]) / V_SLOPE + 0.03f);
     float xs[64];
     int n = 0;
-    for (float x = 0; x < 0.42f; x += 0.014f) xs[n++] = x;
-    for (float x = 0.48f; x < HALF_LEN; x += 0.09f) xs[n++] = x;
+    for (float x = 0; x < dense; x += 0.014f) xs[n++] = x;
+    for (float x = xs[n - 1] + 0.09f; x < HALF_LEN - 0.04f; x += 0.12f) xs[n++] = x;
     xs[n++] = HALF_LEN;
 
     for (int h = 0; h < 2; h++) {
@@ -68,29 +69,42 @@ void Log::rebuild() {
                 Vec3 p00, p10, p01, p11;
                 int carved = carve(x0, a0, depth, p00) + carve(x1, a0, depth, p10) + carve(x0, a1, depth, p01) +
                              carve(x1, a1, depth, p11);
-                Color c;
                 if (carved >= 2) {
-                    float t = clampv(fabsf(p00.x) / 0.3f, 0.0f, 1.0f);
-                    c = mixColor(WOOD_LIGHT, WOOD_MID, 0.25f + 0.5f * t);
+                    // Corte: madera clara y fresca, algo más oscura hacia el fondo de la V
+                    const float t = clampv(fabsf(p00.x) / 0.22f, 0.0f, 1.0f);
+                    const Color c = shade(0xFFFFFFFF, 0.88f + 0.12f * t);
+                    b.mat(TEX_CUTWOOD, 0.45f);
+                    b.triFlat(p00, p11, p10, c);
+                    b.triFlat(p00, p01, p11, c);
                 } else {
-                    c = ((j * 7 + k / 3) % 5 == 0) ? BARK_DARK : mixColor(BARK, BARK_DARK, ((j * 13) % 7) / 14.0f);
+                    // Corteza: la textura da dos vueltas enteras al tronco (sin costura)
+                    b.mat(TEX_BARK);
+                    auto vtx = [&](const Vec3& p, float a, int seg) {
+                        Vert v{p, Vec3(0, cosf(a), sinf(a)), 0xFFFFFFFF};
+                        v.u = p.x / 0.75f;
+                        v.v = 2.0f * seg / SEGS;
+                        return v;
+                    };
+                    const Vert v00 = vtx(p00, a0, j), v10 = vtx(p10, a0, j), v01 = vtx(p01, a1, j + 1), v11 = vtx(p11, a1, j + 1);
+                    b.triSmooth(v00, v11, v10, true);
+                    b.triSmooth(v00, v01, v11, true);
                 }
-                b.triFlat(p00, p11, p10, c);
-                b.triFlat(p00, p01, p11, c);
             }
         }
-        // Tapa del extremo con anillos de crecimiento
-        float xe = sign * HALF_LEN;
-        Vec3 out(sign, 0, 0);
-        for (int ringI = 0; ringI < 3; ringI++) {
-            float rr = R * (1.0f - ringI * 0.3f);
-            Color c = ringI == 1 ? WOOD_MID : WOOD_LIGHT;
-            float xo = xe + sign * 0.001f * ringI;
-            for (int j = 0; j < SEGS; j++) {
-                float a0 = 2 * PI * j / SEGS, a1 = 2 * PI * (j + 1) / SEGS;
-                b.tri(Vec3(xo, 0, 0), Vec3(xo, rr * cosf(a0), rr * sinf(a0)), Vec3(xo, rr * cosf(a1), rr * sinf(a1)), c, out);
-            }
-        }
+        // Testa con sus anillos
+        const float xe = sign * HALF_LEN;
+        const Vec3 out(sign, 0, 0);
+        b.mat(TEX_ENDGRAIN);
+        auto rim = [&](int j) {
+            const float a = 2 * PI * j / SEGS;
+            Vert v{Vec3(xe, R * cosf(a), R * sinf(a)), out, 0xFFFFFFFF};
+            v.u = 0.5f + 0.5f * sinf(a);
+            v.v = 0.5f - 0.5f * cosf(a);
+            return v;
+        };
+        Vert mid{Vec3(xe, 0, 0), out, 0xFFFFFFFF};
+        mid.u = mid.v = 0.5f;
+        for (int j = 0; j < SEGS; j++) b.triSmooth(mid, rim(j), rim(j + 1), true);
         b.build(half_[h]);
     }
 

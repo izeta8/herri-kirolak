@@ -46,6 +46,8 @@ with open(out, "a", encoding="utf-8") as f:
                     t = line.decode(errors="ignore")
                     f.write(t + "\n")
                     if t.startswith("#"):
+                        if t.startswith("# perf"):  # rendimiento en la Wii, cada 2 s (src/scenes/dev.cpp)
+                            print(t[2:], flush=True)
                         continue
                     p = t.split(",")
                     if len(p) < 10 or p[0] != "0":

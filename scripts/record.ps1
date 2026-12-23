@@ -1,7 +1,7 @@
 # Graba un .dol en Dolphin volcando cada fotograma (funciona aunque la pantalla del PC esté apagada o tapada) y
 # hace un GIF animado en build/screenshots/<Name>.gif para mandarlo al móvil.
 #   scripts/record.ps1 -Dol build-test/boot.dol -Seconds 75 -Name tutorial [-First 30] [-Step 4]
-# Ojo: en este PC Dolphin tarda ~40 s en abrir la ventana; el script espera a que aparezca.
+# Para revisar pantallas es mejor scripts/review.ps1 (más rápido y sin llenar el disco); esto es para hacer GIFs.
 param([string]$Dol = "", [int]$Seconds = 30, [string]$Name = "grabacion", [int]$First = 30, [int]$Step = 4)
 $root = Split-Path $PSScriptRoot -Parent
 if (-not $Dol) { $Dol = Join-Path $root "build\boot.dol" }

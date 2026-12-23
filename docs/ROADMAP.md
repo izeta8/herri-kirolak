@@ -1,5 +1,30 @@
 # Roadmap
 
+## Calidad: lo siguiente, por orden (análisis del 23/12/2026)
+- [x] Revisión visual con láminas (`scripts/review.ps1`), lista `docs/CALIDAD.md`, skill `pulir`, medidor en la telemetría
+- [x] Pala: las columnas tapaban la cancha con la cámara fuera de su fila · menú: "Jokalariak" y "Errekorrak" se salían de la
+  tarjeta · Miis con la piel y la ropa blanca quemadas (`MII_AMBIENT`, relleno frontal)
+- [ ] **Medir en la Wii** (`# perf`) la plaza con texturas: ~108 mil vértices en los menús y ~166 mil en la lehiaketa de 4
+  (antes 211 y 294 mil). Mirar también `gpu`: las texturas gastan relleno
+- [x] **Texturas en los escenarios** (23/12/2026): plaza, tronco y frontón; cielo, nubes y cristales luminosos. Validar en la tele
+- [x] **Elegir Mii uno por uno** antes de la partida (sin repetir) y fuera el menú Jokalariak (23/12/2026). Validar en la Wii con
+  2-4 mandos (cada uno con el suyo) y en 4:3
+- [x] **Pala: el golpe entra y va a la mira** (23/12/2026): detector más rápido, más margen para las personas, menos desvío y la
+  mira dibujada a la altura a la que pega la pelota
+- [x] Pala: el lado del gesto cuenta, diana de colores y tipo de golpe con arriba/abajo (23/12/2026)
+- [x] Pala: marca de bote y camino de la pelota visibles desde el sofá (23/12/2026)
+- [x] Miis buenos en la Wii sin depender del USB: `build.ps1 -Wii` (23/12/2026; falta confirmarlo en la consola)
+- [ ] Rendimiento en la Wii: una pantalla anterior al partido (420 mil vért.) pasa de 16,7 ms de GPU y va a la mitad de fotogramas; volver a medir con los Miis buenos
+- [x] Portada nueva: logo dibujado, plaza y protagonistas (23/12)
+- [ ] Pala: ver en la tele, desde el sofá, si la marca de bote y la diana no se confunden
+- [ ] Pala: grabar golpes de derecha y de revés (Aukerak → Kolpe proba) y ajustar `WHIP_SIDE_*`
+- [ ] Pala: probarlo en la Wii con telemetría (`# pala tau=…`) y calibrar `GUIDE_LEAD` y `ASSIST_HUMAN` con gestos reales
+- [ ] Sombras de verdad: ahora son manchas de borde suave; probar una sombra proyectada de los jugadores
+- [ ] Lehiaketa de aizkolaritza: "Bikain! / Ondo!" tapa el cuerpo de los aizkolaris; el panel de abajo está medio vacío y la
+  flecha roja pisa el "1/1"; la medalla del 4.º es igual que la del 2.º
+- [ ] Pala: los pelotaris se ven pequeños (~50-90 px de 480) y las dos miras "CPU" se pisan
+- [ ] Textos por debajo de 18 px (subtítulos de tarjetas, Posizioak): ilegibles desde el sofá
+
 Tareas medianas, en orden. Marcar `[x]` al terminar (con commit + push).
 
 ## Fase 0 — Entorno
@@ -44,6 +69,7 @@ Tareas medianas, en orden. Marcar `[x]` al terminar (con commit + push).
 - [x] Actualización en caliente por WiFi (scripts/deploy.ps1)
 - [ ] Probar la competición con 2-4 mandos reales
 - [x] Icono del Homebrew Channel (`hbc/herri-kirolak/icon.png`, 128×48)
+- [x] 23/12: icono nuevo con el estilo de la portada (`python tools/gen_icon.py`) e instalación por WiFi (`install-wifi.ps1`), vista en la Wii
 
 ## Mejoras posibles (Aizkolaritza)
 - [x] Pantalla "Kolpe proba" para ver fuerza e inclinación en vivo (desde el 20/12, en Aukerak → Kolpe proba)
@@ -143,9 +169,20 @@ Pendiente:
 - [x] Arreglo: un toque de flecha llevaba la mira al final (el `Ctl` del humano no se ponía a cero)
 - [x] Cámara: el punto de golpe siempre a la vista con margen (`CAM_HIT_*`; con `-DCAM_DEBUG` se marca y se cuenta cuándo queda fuera: 291 → 32 fotogramas de 720 en la escena 11). Quedan casos al borde: revisar
 - [ ] **Wii real** (lo primero): la guía del suelo (¿se ve sin molestar?, ¿el anillo se cierra a tiempo o hay que
-  ajustar `GUIDE_LEAD` con telemetría?, ¿tamaño `GUIDE_R`?), la mira con flechas (¿velocidad `AIM_DPAD_*`?, ¿qué hacer con
-  arriba/abajo?), A/B al golpear, saque; ¿se nota el punto dulce o es demasiado
+  ajustar `GUIDE_LEAD` con telemetría?, ¿tamaño `GUIDE_R`?), la mira con flechas (¿bien los saltos de `AIM_STEP`?), saque; ¿se nota el punto dulce o es demasiado
   estrecho? (`SWEET_TIME`, `HIT_WINDOW`, `SWEET_DIST*`); ¿la cámara marea o está bien? (`CAM_*`); fluidez con el público
+- [x] 23/12: Miis buenos en la Wii · saque desde el 7 con carrerilla · menos texto · colores por mando, flechas y miras del turno ·
+  mira a saltos · arreglo: en el entrenamiento, tras un golpe tardío la diana siguiente no salía (22 → 42 de 45)
+- [x] 23/12: saque detrás del 7 y rojo = falta · solo se golpea dentro de la diana · HOME: reconectar mandos en orden
+- [ ] Probar "Birkonektatu" en la Wii con 2-4 mandos, también con uno sin vincular
+- [x] **Lado del golpe** calibrado con grabación guiada (23/12); falta probarlo con otras personas y zurdos
+- [x] 23/12: lado contrario claro = no le da; los golpes fuertes ya no se van al fondo (el cálculo no contaba el rebote en la pared de atrás)
+- [x] 23/12: la mira manda (puede ser fuera), largo fuerte en rojo arriesgado, sin aviso de récord, segunda diana tras la pared de atrás
+- [ ] Grabación guiada: pedir también revés suave y fuerte por separado (lo echó en falta el usuario)
+- [ ] La fuerza satura casi siempre (golpes reales de 7-8,8 g y `WHIP_FULL_G` 7,5)
+- [ ] Sin USB en la Wii no se guardan récords ni ajustes
+- [x] Portada nueva (23/12)
+- [ ] pantalla previa al partido lenta (420 mil vértices)
 - [ ] Calibrar el latigazo con datos (escena 14: grabación guiada) y medir el retraso del golpe
 - [ ] Ajustar el ritmo con el usuario: velocidades (`SHOT_SPEED`), profundidades (`SHOT_DEPTH`), nivel de la CPU
 - [ ] ¿Quitar la marca de bote (`SHOW_LANDING`) cuando se lea bien la pelota?

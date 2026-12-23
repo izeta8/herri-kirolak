@@ -27,8 +27,9 @@ nueva → `scenes::frame(dt)` (actualiza y dibuja la escena, fundidos y diálogo
 |---|---|---|
 | `gfx` | Vídeo y GX. 3D con 2 luces + ambiente + niebla; 2D en coordenadas virtuales **854×480 (16:9) / 640×480 (4:3)** | `begin3D(Camera)`, `drawMesh(mesh, Xf)`, `setLighting/Depth/Blend/Cull/Fog`, `setTint(c)` (tiñe una malla blanca; quitarlo con 0xFFFFFFFF), `project(p, sx, sy)`; `begin2D()`, `rect`, `rectGrad`, `roundRect(Grad)`, `circle`, `ring`, `arc`, `triangle`; `screenW()`, `widescreen()` |
 | `Xf` (en gfx.h) | Transformaciones encadenables estilo OpenGL | `Xf().translate(p).rotateY(a).scale(s)`, `fromBasis`, `apply`, `applyDir` |
-| `mesh` | Mallas con color por vértice → display lists de GX | `MeshBuilder` (`box`, `sphere`, `cylinder`, `capsule`, `disc`, `tri`, `quad`, campo `xf`) → `build(Mesh&)`; `Mesh::release()` |
-| `font` | Texto con contorno (Nunito OFL, atlas IA8, Latin-1: ñ, tildes) | `font::draw(txt, x, y, size, relleno, contorno, align, alpha)`, `font::plain(...)`, `font::width` |
+| `texture` | Texturas de los escenarios (`data/tex_*.bin`, de `tools/gen_textures.py`), con mipmaps | `enum Tex`; `texture::get(t)`. De color (vértice en blanco) o neutras (toman el color del vértice) |
+| `mesh` | Mallas con color por vértice y textura opcional → una display list por textura | `MeshBuilder` (`mat(TEX_X, metros, girar)` = material de lo que sigue, UV automáticas; `mat(TEX_NONE)` para quitarlo; `box`, `sphere`, `cylinder`, `capsule`, `disc`, `tri`, `quad`, campo `xf`) → `build(Mesh&)`; `Mesh::release()` |
+| `font` | Texto con contorno (Nunito OFL, atlas IA8, Latin-1: ñ, tildes) | `font::draw(txt, x, y, size, relleno, contorno, align, alpha)`, `font::plain(...)`, `font::width`, `font::fit(txt, size, maxW)` (tamaño con el que cabe: usarlo dentro de cajas) |
 | `input` | 4 Wii Remotes: botones, acelerómetro a ~100 lecturas/s, **detector de hachazo**, **latigazo** (pala) y **stick del Nunchuk** | `input::pad(i)` → `Pad` (`down`, `held`, `accel`, `grav`, `raise`, `state`, `chop`, `swingStart`, `swingTilt`, `whip`, `whipStart`, `nunchuk`, `stickX/Y`…); `allDown()`, `rumble(i, s)` |
 | `audio` | Efectos con ASND (PCM 16 bits BE 32 kHz) | `audio::play(SFX_x, volumen, tono, pan)` |
 | `save` | `save.dat` junto al `boot.dol` (USB o SD), versión 4 con migración (v1–v3 se leen) | `save::data()` (`profiles`, `records` de aizkolaritza, `settings`, `pala`), `save::write()`, `save::directory()` |
@@ -91,10 +92,15 @@ nueva → `scenes::frame(dt)` (actualiza y dibuja la escena, fundidos y diálogo
 - **`text.h`** — **todos** los textos en euskera (nada de cadenas sueltas en el código).
 
 ## Menús (`src/scenes/`)
-`title` (de fondo, por turnos de 22 s: la CPU cortando y un partido de pala CPU contra CPU con `MatchConfig::demo`) → `menu` (Jokatu / Jokalariak / Errekorrak / Irten) → `setup` (deporte → modo →
-jugadores → rondas → [maila] → personajes, con − para CPU; pala: jugadores → [maila] →
-pelotariak → `positions`) → escena del deporte. `profiles` (editor con teclado en pantalla),
+`title` (de fondo, por turnos de 22 s: la CPU cortando y un partido de pala CPU contra CPU con `MatchConfig::demo`) → `menu` (Jokatu / Errekorrak / Aukerak / Irten) → `setup` (deporte → modo →
+jugadores → rondas → [maila] → Miis; pala: jugadores → [maila] →
+Miis → `positions`) → escena del deporte. `dev` (escenas de prueba `START_SCENE`, recorrido `SCENE_TOUR` y medidor; no hace nada en la versión normal),
+`miiselect` (paso de `setup`: todos los Miis de la consola en cuadrícula con páginas; eligen uno por uno, sin repetir; − = CPU,
++ = txapela. El Mii del jugador i se guarda en `profiles[i]`, y los huecos de la CPU reciben Miis libres),
 `records` (páginas aizkolaritza / pala), `settings` (Aukerak; su última fila abre la prueba del gesto de cada deporte), `swingtest` (Kolpe proba: gráficas del mando, grabación guiada), `common` (`drawCharacterPreview`).
+
+Pala, dar a la pelota (`pala_scene.cpp`): `tryHit` usa `Player::assist` (`ASSIST_HUMAN` o `ASSIST_CPU`, `tuning.h`);
+`updateAimHeight` calcula la altura de la mira simulando el tiro.
 
 ## Aizkolaritza (`src/games/aizkolaritza/`)
 - `log` — `Log`: tronco tumbado sobre X con dos V (delante +Z, detrás −Z), malla regenerada al cambiar la profundidad,
@@ -110,7 +116,8 @@ pelotariak → `positions`) → escena del deporte. `profiles` (editor con tecla
   enmarcado en rosa con la pilastra y el escudo, pared izquierda con postes numerados —falta y pasa en rosa fuerte—,
   gradas de hormigón con bancos de madera y barandillas, escalinata del fondo, terreno, camino y valla), `roof_`
   (cubierta de madera a dos aguas, vigas curvas laminadas, pies sobre la pared izquierda, columnas blancas y farolas) y
-  `far_` (árboles de bolas, baserris y montes). Público Mii sentado en las gradas (`cheer`, `clap`). En 2D
+  `far_` (árboles de bolas, baserris y montes). Columnas y farolas van aparte (`drawColumns(eye)`): cuando la cámara sale
+  fuera de su fila, las cercanas se desvanecen para no tapar la cancha (`COLUMN_*`). Público Mii sentado en las gradas (`cheer`, `clap`). En 2D
   (`drawLabels`): números de los postes y URTETA / 1997, proyectados y escalados con la distancia. Medidas de juego en
   `tuning.h` (sección Palas); las del decorado, constantes arriba de `fronton.cpp`. Los árboles del fondo van más allá
   de z ≈ 44 para no tapar la cámara (que llega a z ≈ 42), y la cubierta está por encima de su altura máxima (~10,6 m).
@@ -128,11 +135,11 @@ pelotariak → `positions`) → escena del deporte. `profiles` (editor con tecla
   ventaja `DOUBLES_HUMAN_PREF`): la CPU solo va si es ella; si no, espera delante o atrás (`rolePos`, al revés que su
   compañero humano). Al recuperar el saque, binaka saca el otro del equipo (`nextServer_`). Cada jugador rellena un `Ctl` (stick, mira → `aimNudge`/`aimMove`, A, B, latigazo) desde el
   mando (`readHuman`) o la CPU (`updateBot`), y el resto del código es el mismo para los dos.
-  - **Mira**: `readHuman` convierte las flechas izquierda/derecha en `aimNudge` (toque) y `aimMove` (mantenida, tras
-    `AIM_DPAD_DELAY`, acelerando); la CPU rellena `aimMove` hacia su `botAim`. `updatePlayer` mueve `aimTarget` (en
-    `AIM_MIN..AIM_MAX`) y suaviza `aim`; `aimGlow` = se está moviendo (se dibuja el carril). `showAim` = se dibuja (todos
-    menos en la demo del título); con más de una mira, etiqueta con el número del mando o "CPU". Las miras no suben de
-    `AIM_TOP_Y` en pantalla (el marcador taparía lo alto del frontis con la cámara lejos).
+  - **Mira**: `readHuman` convierte cada toque de flecha en `aimNudge` (`AIM_STEP`); la CPU la lleva con `aimMove` a
+    `AIM_BOT_SPEED`. `updatePlayer` mueve `aimTarget` (en `AIM_MIN..AIM_MAX`) y suaviza `aim`; `aimGlow` = se está moviendo
+    (se dibujan las posiciones). Solo se dibujan las del equipo `mustTeam_`. No suben de `AIM_TOP_Y` en pantalla.
+  - **Saque**: A pone `serveT_` a 0 (carrerilla), a `SERVE_RUN_T` bota (`startDrop`) y `serveLeft()` dice cuánto falta para el
+    momento bueno.
   - **Guía del suelo** (`updateGuide` / `drawGuides`, solo `guide` = humanos; escena 18, la CPU del jugador 1):
     `plannedContact()` busca en `BallPath` el punto "normal" (tras el bote, media altura); `guideAt` = a `SWEET_DIST` a
     un lado (el más cercano, con histéresis `GUIDE_SWITCH`; pegado a la pared, de revés), `guideT` = cuánto falta. Se
@@ -170,7 +177,7 @@ pelotariak → `positions`) → escena del deporte. `profiles` (editor con tecla
   brillo arriba, destello al pulsar), `ui::buttonEx(…, appear, press)` (aparece con rebote y se aplasta al pulsar);
   `ListMenu` lleva `age` (entrada en cascada de `menuButton`) y `press[]`. La mano es la textura RGBA8 `data/hand.bin` (de
   `tools/gen_hand.py` desde `assets/ui/hand_source.png`; imprime la punta del índice y el número para `HAND_*` de `ui.cpp`); se suaviza, se levanta y crece
-  sobre un botón (`hovered()`), y A deja una onda. El logo del título está en `scenes/title.cpp` (`drawLogo`).
+  sobre un botón (`hovered()`), y A deja una onda. La portada es `scenes/title.cpp`; el logo, una textura (`TEX_LOGO`, `gfx::beginImage`) con una casilla por letra: `tools/gen_logo.py`.
 - `ui::Confirm`: diálogo "¿Seguro?" (Bai/Ez, empieza en Ez) para acciones que tiran algo (pausa de la lehiaketa).
 - `Settings::seenHowTo[]`: el tutorial de cada deporte solo sale solo la primera vez; `ui::hints(a, b, plus)` admite
   una tercera pastilla (+ Saltatu).

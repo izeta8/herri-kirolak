@@ -53,6 +53,7 @@ public:
         cam.fov = 40;
         gfx::begin3D(cam);
         fronton_.draw();
+        sharedWorld().drawClouds();
         sharedWorld().drawShadow(pel_.pos, 0.36f, 0.36f);
         pel_.draw();
         gfx::begin2D();

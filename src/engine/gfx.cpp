@@ -1,6 +1,7 @@
 #include "engine/gfx.h"
 #include "engine/mesh.h"
 #include <malloc.h>
+#include <ogc/lwp_watchdog.h>
 #include <string.h>
 
 #define FIFO_SIZE (512 * 1024)
@@ -53,7 +54,7 @@ static bool s_wide = false;
 static Mtx s_view;
 static Mtx44 s_proj;
 
-enum Mode { MODE_NONE, MODE_3D, MODE_2D, MODE_2D_TEX };
+enum Mode { MODE_NONE, MODE_3D, MODE_3D_TEX, MODE_2D, MODE_2D_TEX };
 static Mode s_mode = MODE_NONE;
 static bool s_lit = true;
 
@@ -98,6 +99,10 @@ void init() {
     GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
     GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_NRM, GX_NRM_XYZ, GX_F32, 0);
     GX_SetVtxAttrFmt(GX_VTXFMT0, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+    GX_SetVtxAttrFmt(GX_VTXFMT5, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
+    GX_SetVtxAttrFmt(GX_VTXFMT5, GX_VA_NRM, GX_NRM_XYZ, GX_F32, 0);
+    GX_SetVtxAttrFmt(GX_VTXFMT5, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
+    GX_SetVtxAttrFmt(GX_VTXFMT5, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
     GX_SetVtxAttrFmt(GX_VTXFMT1, GX_VA_POS, GX_POS_XYZ, GX_F32, 0);
     GX_SetVtxAttrFmt(GX_VTXFMT1, GX_VA_CLR0, GX_CLR_RGBA, GX_RGBA8, 0);
     GX_SetVtxAttrFmt(GX_VTXFMT1, GX_VA_TEX0, GX_TEX_ST, GX_F32, 0);
@@ -168,14 +173,34 @@ void offscreenEnd() {
     s_mode = MODE_NONE;
 }
 
+static Stats s_stats;
+static int s_verts = 0;
+static u64 s_frameT0 = 0;
+
+const Stats& stats() { return s_stats; }
+void resetWorst() { s_stats.worstMs = 0; }
+void countVertices(int n) { s_verts += n; }
+
 void endFrame() {
+    const u64 cpuEnd = gettime();
     GX_SetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
     GX_SetColorUpdate(GX_TRUE);
     GX_CopyDisp(s_xfb[s_fb], GX_TRUE);
     GX_DrawDone();
+    if (s_frameT0) {
+        float cpu = diff_usec(s_frameT0, cpuEnd) / 1000.0f, gpu = diff_usec(cpuEnd, gettime()) / 1000.0f;
+        const float period = isPAL50() ? 20.0f : 16.68f;
+        s_stats.cpuMs += (cpu - s_stats.cpuMs) * 0.1f;
+        s_stats.gpuMs += (gpu - s_stats.gpuMs) * 0.1f;
+        s_stats.worstMs = fmaxf(s_stats.worstMs, cpu + gpu);
+        s_stats.dropped += (int)((cpu + gpu) / period);
+    }
+    s_stats.vertices = s_verts;
+    s_verts = 0;
     VIDEO_SetNextFramebuffer(s_xfb[s_fb]);
     VIDEO_Flush();
     VIDEO_WaitVSync();
+    s_frameT0 = gettime();
     s_fb ^= 1;
 }
 
@@ -202,6 +227,27 @@ void use3DFormat() {
     s_mode = MODE_3D;
 }
 
+void useMaterial(Tex t) {
+    if (t == TEX_NONE) {
+        use3DFormat();
+        return;
+    }
+    if (s_mode != MODE_3D_TEX) {
+        GX_ClearVtxDesc();
+        GX_SetVtxDesc(GX_VA_POS, GX_DIRECT);
+        GX_SetVtxDesc(GX_VA_NRM, GX_DIRECT);
+        GX_SetVtxDesc(GX_VA_CLR0, GX_DIRECT);
+        GX_SetVtxDesc(GX_VA_TEX0, GX_DIRECT);
+        GX_SetNumTexGens(1);
+        GX_SetTexCoordGen(GX_TEXCOORD0, GX_TG_MTX2x4, GX_TG_TEX0, GX_IDENTITY);
+        GX_SetNumTevStages(1);
+        GX_SetTevOrder(GX_TEVSTAGE0, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0);
+        GX_SetTevOp(GX_TEVSTAGE0, GX_MODULATE);
+        s_mode = MODE_3D_TEX;
+    }
+    GX_LoadTexObj(texture::get(t), GX_TEXMAP0);
+}
+
 static void loadLight(u8 id, Vec3 dir, GXColor color) {
     dir = normalize(dir) * 100000.0f;
     guVector p = {dir.x, dir.y, dir.z};
@@ -225,10 +271,10 @@ void begin3D(const Camera& cam) {
     guVector at = {cam.target.x, cam.target.y, cam.target.z};
     guLookAt(s_view, &eye, &up, &at);
 
-    // Luz principal cálida desde arriba-delante y luz de relleno azulada desde el lado contrario
-    loadLight(GX_LIGHT0, Vec3(0.45f, 1.0f, 0.65f), (GXColor){0xF0, 0xEC, 0xE2, 0xFF});
-    loadLight(GX_LIGHT1, Vec3(-0.6f, 0.2f, -0.7f), (GXColor){0x44, 0x52, 0x70, 0xFF});
-    GX_SetChanAmbColor(GX_COLOR0, (GXColor){0x6E, 0x74, 0x84, 0xFF});
+    // Luz solar cálida y luminosa estilo Wii Sports / Wii Party + relleno celeste suave + ambiente fresco
+    loadLight(GX_LIGHT0, Vec3(0.45f, 1.0f, 0.65f), (GXColor){0xFF, 0xFA, 0xEE, 0xFF});
+    loadLight(GX_LIGHT1, Vec3(-0.6f, 0.35f, -0.65f), (GXColor){0x5E, 0x6E, 0x86, 0xFF});
+    GX_SetChanAmbColor(GX_COLOR0, (GXColor){0x98, 0x98, 0x9E, 0xFF});
     s_lit = true;
     setChannels(true);
     GX_SetZMode(GX_TRUE, GX_LEQUAL, GX_TRUE);
@@ -409,6 +455,16 @@ void rectGrad(float x, float y, float w, float h, Color top, Color bottom) {
     GX_End();
 }
 
+void rectGradH(float x, float y, float w, float h, Color left, Color right) {
+    setup2D(false);
+    GX_Begin(GX_QUADS, GX_VTXFMT1, 4);
+    v2(x, y, left);
+    v2(x + w, y, right);
+    v2(x + w, y + h, right);
+    v2(x, y + h, left);
+    GX_End();
+}
+
 static const int CORNER_SEGS = 6;
 
 void roundRectGrad(float x, float y, float w, float h, float r, Color top, Color bottom) {
@@ -433,6 +489,28 @@ void roundRectGrad(float x, float y, float w, float h, float r, Color top, Color
     GX_End();
 }
 
+void roundRectGradH(float x, float y, float w, float h, float r, Color left, Color right) {
+    setup2D(false);
+    r = fminf(r, fminf(w, h) * 0.5f);
+    const int n = 4 * (CORNER_SEGS + 1);
+    GX_Begin(GX_TRIANGLEFAN, GX_VTXFMT1, n + 2);
+    v2(x + w * 0.5f, y + h * 0.5f, mixColor(left, right, 0.5f));
+    const float cxs[4] = {x + w - r, x + w - r, x + r, x + r};
+    const float cys[4] = {y + r, y + h - r, y + h - r, y + r};
+    float firstX = 0, firstY = 0;
+    for (int corner = 0; corner < 4; corner++) {
+        float a0 = -PI * 0.5f + corner * PI * 0.5f;
+        for (int i = 0; i <= CORNER_SEGS; i++) {
+            float a = a0 + (PI * 0.5f) * i / CORNER_SEGS;
+            float px = cxs[corner] + cosf(a) * r, py = cys[corner] + sinf(a) * r;
+            if (corner == 0 && i == 0) { firstX = px; firstY = py; }
+            v2(px, py, mixColor(left, right, (px - x) / fmaxf(w, 1.0f)));
+        }
+    }
+    v2(firstX, firstY, mixColor(left, right, (firstX - x) / fmaxf(w, 1.0f)));
+    GX_End();
+}
+
 void roundRect(float x, float y, float w, float h, float r, Color c) { roundRectGrad(x, y, w, h, r, c, c); }
 
 void circle(float cx, float cy, float r, Color c, int segs) {
@@ -442,6 +520,17 @@ void circle(float cx, float cy, float r, Color c, int segs) {
     for (int i = 0; i <= segs; i++) {
         float a = 2 * PI * i / segs;
         v2(cx + cosf(a) * r, cy + sinf(a) * r, c);
+    }
+    GX_End();
+}
+
+void glow(float cx, float cy, float r, Color c, int segs) {
+    setup2D(false);
+    GX_Begin(GX_TRIANGLEFAN, GX_VTXFMT1, segs + 2);
+    v2(cx, cy, c);
+    for (int i = 0; i <= segs; i++) {
+        float a = 2 * PI * i / segs;
+        v2(cx + cosf(a) * r, cy + sinf(a) * r, withAlpha(c, 0.0f));
     }
     GX_End();
 }
@@ -477,6 +566,20 @@ void triangle(float x0, float y0, float x1, float y1, float x2, float y2, Color 
     GX_End();
 }
 
+void line(float x0, float y0, float x1, float y1, float thick, Color c) {
+    float dx = x1 - x0, dy = y1 - y0;
+    float len = sqrtf(dx * dx + dy * dy);
+    if (len < 0.001f) return;
+    float nx = -dy / len * (thick * 0.5f), ny = dx / len * (thick * 0.5f);
+    setup2D(false);
+    GX_Begin(GX_QUADS, GX_VTXFMT1, 4);
+    v2(x0 + nx, y0 + ny, c);
+    v2(x1 + nx, y1 + ny, c);
+    v2(x1 - nx, y1 - ny, c);
+    v2(x0 - nx, y0 - ny, c);
+    GX_End();
+}
+
 void beginTextured(GXTexObj* tex, Color outline, bool outlined) {
     setup2D(true);
     GX_LoadTexObj(tex, GX_TEXMAP0);
@@ -493,6 +596,29 @@ void texQuad(float x, float y, float w, float h, float u0, float v0, float u1, f
     GX_Position3f32(x + w, y + h, 0); GX_Color1u32(c); GX_TexCoord2f32(u1, v1);
     GX_Position3f32(x, y + h, 0); GX_Color1u32(c); GX_TexCoord2f32(u0, v1);
     GX_End();
+}
+
+void texQuadRot(float px, float py, float w, float h, float pivU, float pivV, float rad, float u0, float v0, float u1, float v1, Color c) {
+    float cs = cosf(rad), sn = sinf(rad);
+    float lx0 = -pivU * w, ly0 = -pivV * h;
+    float lx1 = (1.0f - pivU) * w, ly1 = (1.0f - pivV) * h;
+    auto pt = [&](float lx, float ly, float u, float v) {
+        GX_Position3f32(px + lx * cs - ly * sn, py + lx * sn + ly * cs, 0);
+        GX_Color1u32(c);
+        GX_TexCoord2f32(u, v);
+    };
+    GX_Begin(GX_QUADS, GX_VTXFMT1, 4);
+    pt(lx0, ly0, u0, v0);
+    pt(lx1, ly0, u1, v0);
+    pt(lx1, ly1, u1, v1);
+    pt(lx0, ly1, u0, v1);
+    GX_End();
+}
+
+void beginImage(GXTexObj* tex) {
+    setup2D(true);
+    GX_LoadTexObj(tex, GX_TEXMAP0);
+    GX_SetTevColorIn(GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_TEXC, GX_CC_RASC, GX_CC_ZERO);
 }
 
 void endTextured() {

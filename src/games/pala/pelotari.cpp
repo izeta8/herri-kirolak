@@ -46,14 +46,14 @@ void Pelotari::prepare(int side, float height, float amount) {
     prepTarget_ = amount;
 }
 
-void Pelotari::swing(int side, float height, float contactIn, float strength) {
+void Pelotari::swing(int side, float height, float contactIn, float strength, bool restart) {
     if (beforeContact()) {  // ya va hacia la pelota: solo se ajusta cuándo llega
         contactAt_ = swingT_ + clampv(contactIn, 0.02f, 0.3f);
         height_ = height;
         strength_ = fmaxf(strength_, strength);
         return;
     }
-    if (swingT_ >= 0 && swingT_ < contactAt_ + FOLLOW_TIME * 0.5f) return;
+    if (!restart && swingT_ >= 0 && swingT_ < contactAt_ + FOLLOW_TIME * 0.5f) return;
     side_ = side;
     height_ = height;
     strength_ = strength;
@@ -62,7 +62,10 @@ void Pelotari::swing(int side, float height, float contactIn, float strength) {
     thetaFrom_ = fminf(theta_, THETA_BACK * 0.6f);
 }
 
-void Pelotari::dropBall() { dropT_ = 0; }
+void Pelotari::dropBall() {
+    dropT_ = 0;
+    carry_ = -1;
+}
 
 Vec3 Pelotari::dropPoint() const { return pos + Vec3(0.55f, tuning::DROP_Y, -0.2f); }
 
@@ -76,8 +79,8 @@ void Pelotari::update(float dt) {
     prep_ = approach(prep_, prepTarget_, 10, dt);
     plant_ = approach(plant_, planted_ ? 1.0f : 0.0f, 12, dt);
     // Mira al frontis, pero el cuerpo se gira un poco hacia donde corre de lado
-    float wantYaw = PI - clampv(vel.x / tuning::PLAYER_SPEED, -1.0f, 1.0f) * 0.5f * (1 - plant_);
-    if (swingT_ >= 0) wantYaw = PI;
+    float wantYaw = face_ - clampv(vel.x / tuning::PLAYER_SPEED, -1.0f, 1.0f) * 0.5f * (1 - plant_);
+    if (swingT_ >= 0) wantYaw = face_;
     yaw_ = approach(yaw_, wantYaw, 8, dt);
 
     if (swingT_ >= 0) {
@@ -184,10 +187,12 @@ void Pelotari::computePose(CharacterPose& pose, Xf& palaXf) {
     // Mano izquierda: suelta la pelota en el saque; corriendo, braceo; si no, por delante del cuerpo
     Vec3 handL(0.24f, 0.78f + 0.06f * s * run_, 0.16f + 0.12f * s * run_);
     if (swingT_ >= 0) handL = Vec3(0.3f, 0.85f, 0.25f - 0.2f * swingK);  // equilibrio
+    if (carry_ >= 0) handL = lerpv(Vec3(0.14f, 0.92f, 0.32f), Xf().rotateY(-pose.yaw).apply(dropPoint() - pose.pos), smooth01(carry_));
     if (dropT_ >= 0) handL = Xf().rotateY(-pose.yaw).apply(dropPoint() - pose.pos) + Vec3(0, 0.05f * (1 - dropT_ / DROP_TIME), 0);
     if (happy) handL = Vec3(0.26f, 1.3f + 0.08f * sinf(moodT_ * 7 + 1), 0.1f);
     if (sad) handL = Vec3(0.22f, 0.5f, 0.1f);
     pose.handL = root.apply(handL);
+    ballHand_ = root.apply(handL + Vec3(0, 0.09f, 0.05f));
 }
 
 void Pelotari::draw() {

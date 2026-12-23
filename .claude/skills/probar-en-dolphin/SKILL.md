@@ -5,8 +5,11 @@ description: Compila Herri Kirolak y lo prueba en Dolphin con capturas y teclas.
 
 # Probar en Dolphin
 
-1. Elegir la escena a probar (`START_SCENE` en `src/main.cpp`; lista en `docs/HARNESS.md`). Si lo nuevo no tiene
-   escena directa, añadirla a `firstScene()` y documentarla en `docs/HARNESS.md`.
+**Para ver cómo queda algo, usar `scripts/review.ps1` (skill `pulir`)**: varias escenas de una vez y comparación antes/después.
+Lo de abajo es para cuando hay que pulsar botones o mirar una sola pantalla.
+
+1. Elegir la escena a probar (`START_SCENE` en `src/scenes/dev.cpp`; lista en `docs/HARNESS.md`). Si lo nuevo no tiene
+   escena directa, añadirla a `make()` y documentarla en `docs/HARNESS.md`.
 2. Compilar (PowerShell):
    ```
    & D:\PROYECTOS\herri-kirolak\scripts\build.ps1 -Test -Scene N

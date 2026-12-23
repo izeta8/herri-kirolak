@@ -20,9 +20,13 @@ public:
     // Preparar el golpe: lado (+1 derecha, -1 revés), altura de la pelota y cuánto (0 = reposo, 1 = pala atrás)
     void prepare(int side, float height, float amount);
     // Golpe: la pala llega a la pelota dentro de `contactIn` s (si ya estaba golpeando, solo se reajusta el momento)
-    void swing(int side, float height, float contactIn, float strength);
+    // restart: si el golpe que se ve ya había pasado de largo, vuelve a empezar para que la pala sí llegue a la pelota
+    void swing(int side, float height, float contactIn, float strength, bool restart = false);
+    void carryBall(float k) { carry_ = k; }  // antes de sacar: la lleva en la mano izquierda (k = 1, a punto de soltarla; < 0, no)
+    Vec3 ballHand() const { return ballHand_; }
     void dropBall();  // saque: suelta la pelota con la mano izquierda
     void splitStep() { splitT_ = 0; }  // saltito de preparación cuando golpea el rival
+    void face(float yaw) { face_ = yaw_ = yaw; }  // hacia dónde mira en reposo (por defecto, al frontis)
     void setPlanted(bool on) { planted_ = on; }  // apuntando: quieto, agachado
     enum Mood { MOOD_NONE, MOOD_HAPPY, MOOD_SAD };
     void setMood(Mood m) { mood_ = m; moodT_ = 0; }
@@ -36,15 +40,15 @@ public:
 private:
     void computePose(CharacterPose& pose, Xf& palaXf);
     Appearance look_;
-    float time_ = 0, run_ = 0, runPhase_ = 0, yaw_ = PI;
+    float time_ = 0, run_ = 0, runPhase_ = 0, yaw_ = PI, face_ = PI;
     int side_ = 1;
     float height_ = 1.0f, prep_ = 0, prepTarget_ = 0, plant_ = 0;
     bool planted_ = false;
     float swingT_ = -1, contactAt_ = 0.08f, strength_ = 0.5f;  // swingT_ < 0 = no está golpeando
     float theta_ = 0.9f, thetaFrom_ = 0.9f;
-    float dropT_ = -1;
+    float dropT_ = -1, carry_ = -1;
     Mood mood_ = MOOD_NONE;
     float moodT_ = 0;
     float hop_ = 0, blinkT_ = 2, splitT_ = -1;
-    Vec3 tip_, mid_;
+    Vec3 tip_, mid_, ballHand_;
 };

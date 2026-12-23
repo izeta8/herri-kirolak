@@ -17,6 +17,8 @@ build/
 __pycache__/
 build-test/
 build-rec/
+build-review/
+build-wii/
 
 # Piezas de los Miis (de Nintendo, sacadas del disco del usuario): nunca al repositorio
 RFL_Res.dat

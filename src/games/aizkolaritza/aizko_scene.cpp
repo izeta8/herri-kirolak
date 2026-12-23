@@ -52,7 +52,6 @@ struct Player {
     bool running = false;
     unsigned timeMs = 0;
     int rank = 0;
-    bool record = false;
     int lastSide[2] = {HIT_NONE, HIT_NONE};
     float botT = 1.0f, botRaise = 0;
     float needle = 0, needleTarget = 0;
@@ -352,7 +351,6 @@ void AizkoScene::enterResults() {
     if (!best.bot && (rec.timeMs == 0 || best.timeMs < rec.timeMs)) {
         rec.timeMs = best.timeMs;
         memcpy(rec.name, best.prof->name, NAME_LEN + 1);
-        best.record = true;
         save::write();
     }
     resultsMenu_ = ui::ListMenu();
@@ -514,7 +512,7 @@ void AizkoScene::draw() {
     gfx::begin3D(cam);
     world.setCameraHide(cam.eye, multi());
     world.draw();
-    for (int i = 0; i < n_; i++) world.drawShadow(pl_[i].log.center(), LOG_LENGTH * 0.55f, LOG_RADIUS * 1.6f);
+    for (int i = 0; i < n_; i++) world.drawShadow(pl_[i].log.pos, LOG_LENGTH * 0.55f, LOG_RADIUS * 1.6f);
     for (int i = 0; i < n_; i++) {
         pl_[i].log.draw();
         pl_[i].aizk.draw();
@@ -569,32 +567,31 @@ void AizkoScene::drawCommon() {
 
     if (state_ == ST_INTRO) {
         float a = smooth01(stateT_ / 0.4f) * (1 - smooth01((stateT_ - 2.2f) / 0.4f));
-        float y = 120 + (1 - easeOutCubic(stateT_ / 0.5f)) * -40;
-        font::draw(cfg_.training ? txt::TRAINING : txt::COMPETITION, W / 2, y, 56, UI_WHITE, UI_BLUE_DARK, ALIGN_CENTER, a);
         if (cfg_.rounds == 1) snprintf(buf, sizeof(buf), "%s", txt::LOG_1);
         else snprintf(buf, sizeof(buf), txt::LOGS_N, cfg_.rounds);
-        font::draw(buf, W / 2, y + 66, 30, UI_WHITE, UI_BLUE_DARK, ALIGN_CENTER, a);
+        ui::banner(cfg_.training ? txt::TRAINING : txt::COMPETITION, buf, 168, a, 1.0f, UI_BLUE);
     } else if (state_ == ST_COUNTDOWN) {
         float s = easeOutBack(clampv(stateT_ / 0.3f, 0.0f, 1.0f));
-        font::draw(txt::READY, W / 2, 140, 64 * s + 1, UI_WHITE, UI_BLUE_DARK, ALIGN_CENTER);
-    } else if (state_ == ST_PLAY && stateT_ < 0.8f) {
+        ui::banner(txt::READY, nullptr, 174, 1.0f, s, UI_BLUE);
+    } else if (state_ == ST_PLAY && stateT_ < 0.85f) {
         float s = easeOutBack(clampv(stateT_ / 0.25f, 0.0f, 1.0f));
-        font::draw(txt::GO, W / 2, 130, 80 * s + 1, UI_GOLD, rgba(0x80, 0x30, 0x10), ALIGN_CENTER, 1 - smooth01((stateT_ - 0.5f) / 0.3f));
+        ui::banner(txt::GO, nullptr, 174, 1 - smooth01((stateT_ - 0.5f) / 0.35f), s * 1.15f, UI_ORANGE);
     } else if (state_ == ST_FINISH) {
         float s = easeOutBack(clampv(stateT_ / 0.3f, 0.0f, 1.0f));
-        font::draw(txt::FINISHED, W / 2, 110, 64 * s + 1, UI_GOLD, rgba(0x80, 0x30, 0x10), ALIGN_CENTER);
+        ui::banner(txt::FINISHED, nullptr, 146, 1.0f, s, UI_GOLD);
         if (!multi()) {
             ui::formatTime(pl_[0].timeMs, buf, sizeof(buf));
-            font::draw(buf, W / 2, 190, 72, UI_WHITE, rgba(0x20, 0x30, 0x40), ALIGN_CENTER, smooth01((stateT_ - 0.3f) / 0.3f));
+            font::draw(buf, W / 2, 200, 68, UI_WHITE, UI_BLUE_DARK, ALIGN_CENTER, smooth01((stateT_ - 0.3f) / 0.3f));
         }
     }
 
-    // Tiempo (el del primero que sigue cortando, o el del único jugador)
+    // Placa de tiempo estilo Wii Sports arriba a la derecha (siempre legible sobre cualquier fondo)
     float tshow = 0;
     for (int i = 0; i < n_; i++) tshow = fmaxf(tshow, pl_[i].timer);
     ui::formatTime((unsigned)(tshow * 1000), buf, sizeof(buf));
-    font::plain(txt::TIME, W - 40, 24, 20, rgba(0x30, 0x40, 0x50), ALIGN_RIGHT);
-    font::draw(buf, W - 40, 44, 46, UI_WHITE, rgba(0x20, 0x30, 0x40), ALIGN_RIGHT);
+    ui::glassPill(W - 210, 16, 188, 74, 20, 0);
+    font::plain(txt::TIME, W - 38, 22, 18, UI_TEAL, ALIGN_RIGHT);
+    font::draw(buf, W - 38, 40, 40, UI_BLUE_DARK, UI_WHITE, ALIGN_RIGHT);
 }
 
 // Medidor vertical (altura del hacha o fuerza del golpe)
@@ -708,19 +705,17 @@ void AizkoScene::drawMultiHud() {
     for (int i = 0; i < n_; i++) {
         Player& p = pl_[i];
         const input::Pad& in = input::pad(padFor(p));
-        float px = x0 + i * slot + 6, py = 366, pw = slot - 12, ph = 98;
+        float px = x0 + i * slot + 6, py = 364, pw = slot - 12, ph = 100;
         Color col = FAV_COLORS[p.prof->color % NUM_COLORS];
-        gfx::roundRect(px + 2, py + 4, pw, ph, 16, rgba(0, 0, 0, 50));
-        gfx::roundRect(px, py, pw, ph, 16, rgba(255, 255, 255, 225));
-        gfx::roundRect(px, py, pw, 6, 3, col);
-        ui::colorDot(px + 18, py + 24, 8, col);
-        font::plain(p.prof->name, px + 32, py + 11, 22, UI_TEXT);
-        if (p.bot) font::plain(txt::CPU, px + pw - 10, py + 13, 16, UI_TEXT_LIGHT, ALIGN_RIGHT);
+        ui::glassPill(px, py, pw, ph, 18, p.st == P_DONE && p.rank == 1 ? 0.85f : 0.0f);
+        gfx::roundRect(px + 10, py + 3, pw - 20, 5, 2.5f, col);
+        ui::colorDot(px + 20, py + 25, 8, col);
+        font::plain(p.prof->name, px + 34, py + 12, 22, UI_TEXT);
+        if (p.bot) font::plain(txt::CPU, px + pw - 12, py + 14, 15, UI_TEXT_LIGHT, ALIGN_RIGHT);
         if (p.st == P_DONE) {
-            snprintf(buf, sizeof(buf), "%d.", p.rank);
-            font::draw(buf, px + 30, py + 44, 36, p.rank == 1 ? UI_GOLD : UI_WHITE, rgba(0x60, 0x30, 0x10), ALIGN_CENTER);
+            ui::medal(px + 34, py + 66, 19, p.rank);
             ui::formatTime(p.timeMs, buf, sizeof(buf));
-            font::plain(buf, px + pw - 12, py + 50, 30, UI_TEXT, ALIGN_RIGHT);
+            font::draw(buf, px + pw - 14, py + 50, 28, UI_BLUE_DARK, UI_WHITE, ALIGN_RIGHT);
             continue;
         }
         snprintf(buf, sizeof(buf), "%d/%d", clampv(p.logIndex + 1, 1, cfg_.rounds), cfg_.rounds);
@@ -761,44 +756,48 @@ void AizkoScene::drawResults() {
     const float W = gfx::screenW();
     char buf[64];
     float a = smooth01(resultsT_ / 0.4f);
-    ui::fade(0.35f * a);
-    const float rowH = n_ > 2 ? 46 : 56;
-    float pw = 560, ph = 70 + n_ * rowH + (n_ > 1 ? 52 : 20);
-    float px = W / 2 - pw / 2, py = 50 + (1 - easeOutCubic(resultsT_ / 0.5f)) * 60;
+    ui::fade(0.32f * a);
+    const float rowH = n_ > 2 ? 48 : 58;
+    float pw = 576, ph = 82 + n_ * rowH + (n_ > 1 ? 54 : 20);
+    float px = W / 2 - pw / 2, py = 36 + (1 - easeOutCubic(clampv(resultsT_ / 0.5f, 0.0f, 1.0f))) * 60;
     ui::panel(px, py, pw, ph);
-    font::plain(txt::RESULTS, W / 2, py + 14, 36, UI_TEXT, ALIGN_CENTER);
+    // Cinta azul superior dentro del panel de resultados
+    gfx::roundRectGradH(px + 14, py + 12, pw - 28, 44, 14, UI_SKY_L, UI_SKY_R);
+    font::draw(txt::RESULTS, W / 2, py + 17, 30, UI_WHITE, UI_BLUE_DARK, ALIGN_CENTER);
     for (int i = 0; i < n_; i++) {
         const Player& p = pl_[order_[i]];
-        float y = py + 66 + i * rowH;
-        if (i == 0) gfx::roundRect(px + 16, y - 4, pw - 32, rowH - 6, 16, rgba(0xFF, 0xF0, 0xB8));
-        snprintf(buf, sizeof(buf), "%d.", i + 1);
-        font::plain(buf, px + 34, y + 4, 30, i == 0 ? rgba(0xD8, 0x98, 0x10) : UI_TEXT_LIGHT);
-        ui::colorDot(px + 92, y + 21, 10, FAV_COLORS[p.prof->color % NUM_COLORS]);
-        font::plain(p.prof->name, px + 114, y + 4, 30, UI_TEXT);
-        ui::formatTime(p.timeMs, buf, sizeof(buf));
-        font::plain(buf, px + pw - 36, y + 4, 30, UI_TEXT, ALIGN_RIGHT);
-        if (p.record) {
-            float s = 1 + 0.05f * sinf(time_ * 8);
-            font::draw(txt::NEW_RECORD, px + pw - 150, y + 8, 20 * s, UI_GOLD, rgba(0x80, 0x30, 0x10), ALIGN_RIGHT);
+        float y = py + 70 + i * rowH;
+        if (i == 0) {
+            gfx::roundRect(px + 16, y - 3, pw - 32, rowH - 6, 16, rgba(0xFF, 0xE6, 0x80, 210));
+            gfx::roundRectGrad(px + 18, y - 1, pw - 36, rowH - 10, 14, rgba(0xFF, 0xF8, 0xCC, 235),
+                               rgba(0xFF, 0xE8, 0x98, 220));
+        } else {
+            gfx::roundRect(px + 16, y - 2, pw - 32, rowH - 8, 14, rgba(255, 255, 255, 165));
         }
+        ui::medal(px + 44, y + (rowH - 12) * 0.5f, n_ > 2 ? 15 : 17, i + 1);
+        ui::colorDot(px + 86, y + (rowH - 12) * 0.5f, 9, FAV_COLORS[p.prof->color % NUM_COLORS]);
+        font::plain(p.prof->name, px + 108, y + (rowH > 50 ? 8 : 4), 28, UI_TEXT);
+        ui::formatTime(p.timeMs, buf, sizeof(buf));
+        font::draw(buf, px + pw - 32, y + (rowH > 50 ? 8 : 4), 28, UI_BLUE_DARK, UI_WHITE, ALIGN_RIGHT);
     }
     if (n_ > 1) {
         snprintf(buf, sizeof(buf), "%s: %s!", txt::WINNER, pl_[order_[0]].prof->name);
-        font::draw(buf, W / 2, py + ph - 50, 34, UI_GOLD, rgba(0x80, 0x30, 0x10), ALIGN_CENTER, a);
+        font::draw(buf, W / 2, py + ph - 48, 30, UI_GOLD, rgba(0x80, 0x30, 0x10), ALIGN_CENTER, a);
     }
-    float by = fminf(418.0f, py + ph + 44);
-    ui::menuButton(resultsMenu_, 0, W / 2 - 150, by, 260, 60, txt::PLAY_AGAIN);
-    ui::menuButton(resultsMenu_, 1, W / 2 + 150, by, 260, 60, txt::TO_MENU);
+    float by = fminf(422.0f, py + ph + 42);
+    ui::menuButton(resultsMenu_, 0, W / 2 - 152, by, 268, 58, txt::PLAY_AGAIN);
+    ui::menuButton(resultsMenu_, 1, W / 2 + 152, by, 268, 58, txt::TO_MENU);
 }
 
 void AizkoScene::drawPause() {
     const float W = gfx::screenW();
-    ui::fade(0.5f);
-    float pw = 420, ph = 370;
-    ui::panel(W / 2 - pw / 2, 240 - ph / 2, pw, ph);
-    font::plain(txt::PAUSE, W / 2, 240 - ph / 2 + 16, 36, UI_TEXT, ALIGN_CENTER);
+    ui::fade(0.45f);
+    float pw = 436, ph = 376, px = W / 2 - pw / 2, py = 240 - ph / 2;
+    ui::panel(px, py, pw, ph);
+    gfx::roundRectGradH(px + 14, py + 12, pw - 28, 46, 14, UI_SKY_L, UI_SKY_R);
+    font::draw(txt::PAUSE, W / 2, py + 17, 30, UI_WHITE, UI_BLUE_DARK, ALIGN_CENTER);
     const char* items[4] = {txt::CONTINUE, txt::HOWTO, txt::RESTART, txt::TO_MENU};
-    for (int i = 0; i < 4; i++) ui::menuButton(pauseMenu_, i, W / 2, 148 + i * 68, 320, 56, items[i]);
+    for (int i = 0; i < 4; i++) ui::menuButton(pauseMenu_, i, W / 2, py + 100 + i * 68, 336, 54, items[i]);
 }
 
 }  // namespace

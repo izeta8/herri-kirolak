@@ -6,7 +6,9 @@ description: Manda la versión compilada de Herri Kirolak a la Wii real del usua
 # Mandar a la Wii
 
 1. Compilar la versión adecuada:
-   - para jugar: `scripts/build.ps1` → `build/boot.dol`
+   - para jugar en la Wii del usuario: `scripts/build.ps1 -Wii` → `build-wii/boot.dol`, con las piezas de los Miis dentro
+     (**no repartirla ni subirla**: lleva ficheros de Nintendo). `build/boot.dol` no las lleva: sin USB saldrían los Miis viejos
+   - comprobar en la telemetría "miiak: piezak kargatuta" y "Resort-eko gorputzak"
    - para arrancar en una escena sin golpes de prueba (p. ej. Kolpe proba):
      `scripts/build.ps1 -Scene 8 -OutDir build-rec` → `build-rec/boot.dol`
 2. Mandar:

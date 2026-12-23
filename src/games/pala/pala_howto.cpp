@@ -3,6 +3,7 @@
 #include "engine/audio.h"
 #include "engine/font.h"
 #include "engine/gfx.h"
+#include "engine/tuning.h"
 #include "engine/ui.h"
 #include "game/palette.h"
 #include "game/remote3d.h"
@@ -226,12 +227,14 @@ void PalaHowTo::drawAim(float cx, float cy) {
     int dir = u >= AIM_L0 && u < AIM_L1 ? -1 : u >= AIM_R0 && u < AIM_R1 ? 1 : 0;
     // el carril (adónde puede ir la mira) mientras se mueve
     if (dir != 0)
-        for (int k = 0; k <= 12; k++) {
+        for (int k = 0; k <= 6; k++) {  // las posiciones que hay
             float qx, qy;
-            place(-2.0f + 3.0f * k / 12.0f, qx, qy);
+            place(tuning::AIM_MIN + tuning::AIM_STEP * k, qx, qy);
             gfx::circle(qx, qy, 3, withAlpha(UI_TEAL_GLOW, 0.8f), 10);
         }
-    float a = aimAtU(u);
+    // A saltos, como en el juego: un toque de flecha, una posición (la flecha se enciende en cada toque)
+    const float smooth = aimAtU(u), a = floorf(smooth / tuning::AIM_STEP + 0.5f) * tuning::AIM_STEP;
+    const int press = dir != 0 && (a - smooth) * dir > 0 ? dir : 0;
     float rx, ry;
     place(a, rx, ry);
     bool wall = a < -1.0f;
@@ -248,7 +251,7 @@ void PalaHowTo::drawAim(float cx, float cy) {
         gfx::triangle(hx, hy - 2, fx + fw + 30, fy + fh + 40, fx + fw + 26, fy + fh + 44, rgba(255, 255, 255, 140));
         font::draw(txt::BIPARETA, fx + fw * 0.6f, fy - 34, 26, UI_GOLD, rgba(0x80, 0x48, 0x00), ALIGN_CENTER);
     }
-    drawDpad(cx - (gfx::widescreen() ? 150 : 138), cy + 20, dir);
+    drawDpad(cx - (gfx::widescreen() ? 150 : 138), cy + 20, press);
 }
 
 // Paso 3: el Wii Remote en 3D hace el latigazo; se llena la fuerza y sale la pelota
@@ -344,13 +347,12 @@ void PalaHowTo::drawShots(float cx, float cy) {
     gfx::circle(startX + 16, floorY - 50, 12, UI_TEAL, 18);
     gfx::roundRect(startX + 8, floorY - 40, 16, 40, 6, rgba(0x26, 0x32, 0x58));
     // las tres opciones, con la de ahora resaltada
-    const char* keys[3] = {"B", "", "A"};
     for (int t = 0; t < 3; t++) {
         float bx = cx - 110 + t * 110, by = cy - 132;
         bool on = t == k;
         gfx::roundRect(bx - 50, by - 17, 100, 34, 17, on ? UI_TEAL : rgba(0x9C, 0xB4, 0xC4));
-        if (keys[t][0]) ui::buttonIcon(bx - 34, by, keys[t], 12, on ? UI_TEAL_GLOW : rgba(0x80, 0x88, 0x94));
-        font::plain(txt::SHOT_NAMES[t], bx + (keys[t][0] ? 10 : 0), by - 12, 20, UI_WHITE, ALIGN_CENTER);
+        if (t != 1) ui::dpadIcon(bx - 34, by, t == 2, 12, on ? UI_TEAL_GLOW : rgba(0x80, 0x88, 0x94));
+        font::plain(txt::SHOT_NAMES[t], bx + (t != 1 ? 14 : 0), by - 12, 20, UI_WHITE, ALIGN_CENTER);
     }
 }
 
@@ -361,17 +363,14 @@ void PalaHowTo::drawSweet(float cx, float cy) {
     float v = u * 3 - k;
     const float hitAt[3] = {0.48f, 0.6f, 0.72f};  // pronto, justo, tarde
     const float pX = cx + 40, lineY = cy - 20;
-    // el pelotari de lado y la zona buena a su lado
-    gfx::roundRect(pX - 40, lineY - 40, 80, 80, 40, rgba(0x3C, 0xB8, 0x48, 70));
-    // el anillo que se cierra: cuando llega al del sitio, es el momento (el de "justo")
+    // la diana: el anillo blanco se cierra y la zona por la que pasa dice cómo saldría el golpe
     {
-        const float rIn = 30, close = 0.3f;
-        float left = hitAt[1] - v;
-        gfx::ring(pX, lineY + 26, rIn, rIn + 4, withAlpha(UI_TEAL, 0.8f), 28);
-        if (left > 0 && left < close) {
-            float r = rIn * lerpf(1.0f, 3.0f, left / close);
-            gfx::ring(pX, lineY + 26, r, r + 2.5f, withAlpha(UI_WHITE, 0.3f + 0.6f * (1 - left / close)), 36);
-        }
+        const Color zone[4] = {rgba(0x9C, 0x3C, 0xF0), rgba(0x2C, 0xD0, 0x48), rgba(0xFF, 0xD0, 0x18), rgba(0xF0, 0x30, 0x30)};
+        const float R = 74, close = 0.4f, y0 = lineY + 14;
+        for (int z = 3; z >= 0; z--) gfx::circle(pX, y0, R * tuning::ZONE_T[z], zone[z], 36);
+        float left = fabsf(hitAt[1] - v);
+        if (v < hitAt[k] && left < close) gfx::ring(pX, y0, R * left / 0.2f, R * left / 0.2f + 5, UI_WHITE, 40);
+        else if (v >= hitAt[k]) gfx::ring(pX, y0, R * fabsf(hitAt[1] - hitAt[k]) / 0.2f, R * fabsf(hitAt[1] - hitAt[k]) / 0.2f + 5, UI_WHITE, 40);
     }
     gfx::circle(pX + 30, lineY - 28, 13, UI_TEAL, 18);
     gfx::roundRect(pX + 22, lineY - 16, 16, 44, 6, rgba(0x26, 0x32, 0x58));
@@ -396,14 +395,15 @@ void PalaHowTo::drawSweet(float cx, float cy) {
     float w = 220, by2 = cy + 92;
     gfx::roundRect(cx - w / 2 - 70, by2 - 22, w + 140, 44, 16, rgba(0x10, 0x30, 0x48, 150));
     gfx::roundRect(cx - w / 2, by2 - 4, w, 8, 4, rgba(255, 255, 255, 130));
-    gfx::roundRect(cx - w * 0.11f, by2 - 4, w * 0.22f, 8, 4, UI_GREEN);
+    const Color bars[4] = {rgba(0x9C, 0x3C, 0xF0), rgba(0x2C, 0xD0, 0x48), rgba(0xFF, 0xD0, 0x18), rgba(0xF0, 0x30, 0x30)};
+    for (int z = 3; z >= 0; z--) gfx::roundRect(cx - w * tuning::ZONE_T[z] / 2, by2 - 5, w * tuning::ZONE_T[z], 10, 5, bars[z]);
     font::plain(txt::LATE, cx - w / 2 - 8, by2 - 9, 15, UI_WHITE, ALIGN_RIGHT);
     font::plain(txt::EARLY, cx + w / 2 + 8, by2 - 9, 15, UI_WHITE, ALIGN_LEFT);
     if (hitNow) {
-        const float mark[3] = {0.75f, 0.0f, -0.75f};
-        gfx::circle(cx + mark[k] * w / 2, by2, 8, UI_GOLD, 14);
+        const float mark[3] = {0.55f, 0.0f, -0.55f};
+        gfx::circle(cx + mark[k] * w / 2, by2, 8, UI_WHITE, 14);
         const char* lab = k == 0 ? txt::EARLY : k == 1 ? txt::GREAT : txt::LATE;
-        font::draw(lab, pX, lineY - 100, 30, k == 1 ? UI_GOLD : UI_WHITE, rgba(0x60, 0x40, 0x10), ALIGN_CENTER);
+        font::draw(lab, pX, lineY - 100, 30, k == 1 ? bars[0] : UI_WHITE, k == 1 ? UI_WHITE : rgba(0x60, 0x40, 0x10), ALIGN_CENTER);
     }
 }
 

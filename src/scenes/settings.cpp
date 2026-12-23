@@ -87,7 +87,7 @@ public:
         if (r == -2) {
             s_sel = 0;
             saveIfChanged();
-            scenes::go(makeMainMenu(3));
+            scenes::go(makeMainMenu(2));
         }
     }
 
@@ -106,39 +106,46 @@ public:
         char buf[160];
         gfx::begin2D();
         ui::background(t_);
-        ui::header(txt::SETTINGS);
+        ui::header(txt::SETTINGS, ui::ICON_SETTINGS);
         const Settings& st = save::data().settings;
         const char* labels[R_COUNT] = {txt::SET_RUMBLE, txt::SET_LANDING, txt::SET_AIZKO_SENS, txt::SET_AIZKO_LR,
                                        txt::SET_AIZKO_UD, txt::SET_TEST};
         const char* sens[3] = {txt::SENS_SOFT, txt::SENS_NORMAL, txt::SENS_HARD};
-        float pw = fminf(640.0f, W - 60), px = W / 2 - pw / 2;
+        float pw = fminf(660.0f, W - 56), px = W / 2 - pw / 2;
         for (int i = 0; i < R_COUNT; i++) {
-            float y = 92 + i * 46, a = menu_.anim[i];
-            menu_.place(i, px, y, pw, 40);
-            ui::row(px, y, pw, 40, a);
-            font::plain(labels[i], px + 26, y + 8, 24, UI_TEXT);
+            float y = 78 + i * 48, a = menu_.anim[i];
+            menu_.place(i, px, y, pw, 42);
+            ui::row(px, y, pw, 42, a);
+            font::plain(labels[i], px + 26, y + 9, 23, mixColor(UI_TEXT, UI_BLUE_DARK, a));
             const char* v = nullptr;
+            bool isBool = false, boolVal = false;
             switch (i) {
-                case R_RUMBLE: v = st.rumbleOff ? txt::NO : txt::YES; break;
-                case R_LANDING: v = st.hideLanding ? txt::NO : txt::YES; break;
+                case R_RUMBLE: isBool = true; boolVal = !st.rumbleOff; v = boolVal ? txt::YES : txt::NO; break;
+                case R_LANDING: isBool = true; boolVal = !st.hideLanding; v = boolVal ? txt::YES : txt::NO; break;
                 case R_SENS: v = sens[st.sensitivity % 3]; break;
-                case R_LR: v = st.tiltInverted ? txt::YES : txt::NO; break;
-                case R_UD: v = st.raiseInverted ? txt::YES : txt::NO; break;
+                case R_LR: isBool = true; boolVal = st.tiltInverted; v = boolVal ? txt::YES : txt::NO; break;
+                case R_UD: isBool = true; boolVal = st.raiseInverted; v = boolVal ? txt::YES : txt::NO; break;
                 case R_TEST: v = sport(s_testSport).name; break;
             }
-            float vx = px + pw - 110, s = 1.0f + 0.15f * flash_[i];
-            float vs = i == R_TEST ? 20.0f : 26.0f;  // "Aizkolaritza" no cabe entre las flechas a 26
-            font::draw(v, vx, y + 6 + (26 - vs) * 0.4f - 2 * flash_[i], vs * s, UI_TEAL, UI_WHITE, ALIGN_CENTER);
-            if (a > 0.5f) {
-                gfx::triangle(vx - 80, y + 20, vx - 68, y + 11, vx - 68, y + 29, UI_TEAL);
-                gfx::triangle(vx + 80, y + 20, vx + 68, y + 11, vx + 68, y + 29, UI_TEAL);
+            float vx = px + pw - 116, s = 1.0f + 0.12f * flash_[i];
+            // Pastilla de valor estilo Wii (verde para Bai, gris suave para Ez, azul para valores)
+            Color pillCol = isBool ? (boolVal ? UI_GREEN : rgba(0x96, 0xA2, 0xB0)) : UI_BLUE;
+            float pillW = i == R_TEST ? 132.0f : 114.0f;
+            gfx::roundRect(vx - pillW / 2, y + 6, pillW, 30, 15, pillCol);
+            gfx::roundRectGrad(vx - pillW / 2 + 2, y + 7, pillW - 4, 12, 6, rgba(255, 255, 255, 85), rgba(255, 255, 255, 0));
+            float vs = i == R_TEST ? 18.0f : 22.0f;
+            font::draw(v, vx, y + 8 + (24 - vs) * 0.4f - 2 * flash_[i], vs * s, UI_WHITE, shade(pillCol, 0.55f),
+                       ALIGN_CENTER);
+            if (a > 0.35f) {
+                ui::circleArrow(vx - 82, y + 21, 13, false, a);
+                ui::circleArrow(vx + 82, y + 21, 13, true, a);
             }
         }
         if (save::available()) snprintf(buf, sizeof(buf), txt::SAVE_WHERE, save::location());
         else snprintf(buf, sizeof(buf), "%s", txt::NO_SAVE);
-        float tw = font::width(buf, 17) + 36;
-        gfx::roundRect(W / 2 - tw / 2, 370, tw, 28, 14, rgba(255, 255, 255, 200));
-        font::plain(buf, W / 2, 374, 17, save::available() ? UI_TEXT_LIGHT : UI_RED, ALIGN_CENTER);
+        float tw = font::width(buf, 16) + 34;
+        gfx::roundRect(W / 2 - tw / 2, 376, tw, 26, 13, rgba(255, 255, 255, 220));
+        font::plain(buf, W / 2, 379, 16, save::available() ? UI_TEXT_LIGHT : UI_RED, ALIGN_CENTER);
         ui::hints(menu_.sel == R_TEST ? txt::OPEN : txt::EDIT, txt::BACK);
     }
 

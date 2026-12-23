@@ -15,12 +15,16 @@ Estado: **Aizkolaritza terminado** y **Pala** implementada (banaka/binaka, pendi
 | compilar, probar en Dolphin, mandar a la Wii, telemetría | `docs/HARNESS.md` (+ skills `probar-en-dolphin`, `mandar-a-wii`) |
 | algo raro con la Wii, la red, Dolphin o Windows | `docs/WII-NOTAS.md` |
 | qué es el juego (specs) | `docs/SPEC.md` |
+| **cualquier cosa que se vea** (gráficos, UI, cámara, animación) | `docs/CALIDAD.md` (+ skill `pulir`) |
 
 ## Reglas de trabajo
 - El usuario habla **castellano**; los textos del juego van en **euskera** y todos en `src/game/text.h`.
-- Tareas medianas: implementar → compilar → probar en Dolphin (con captura revisada) → si hace falta, Wii real con
+- **Lo visual no está hecho hasta verlo**: `scripts/review.ps1` antes y después, abrir las láminas y pasar la lista de
+  `docs/CALIDAD.md`. Que compile o que "debería verse bien" no cuenta. Decir también lo que ha quedado mal.
+- Tareas medianas: implementar → compilar → revisar con `review.ps1` → si hace falta, Wii real con
   `scripts/deploy.ps1` → commit + push. Comprobar siempre también la CPU (escenas 6 y 7 en aizkolaritza; 11 y 13 en pala).
 - Todo lo que afecta al tacto (gestos, tiempos) se decide **con datos reales** (telemetría + réplica), no a ojo.
+- Rendimiento: lo mide la Wii (`# perf` en la telemetría), no Dolphin. Presupuesto en `docs/CALIDAD.md`.
 - Constantes ajustables en `src/engine/tuning.h`; nada de números mágicos sueltos.
 - El repo es **público**: solo assets propios o CC0/OFL (apuntarlos en `ASSETS.md`). Nada de Nintendo ni ISOs.
 - No pedir al usuario usar la SD (no tiene lector). Instalar con USB o mandar por WiFi.
@@ -39,17 +43,21 @@ Estado: **Aizkolaritza terminado** y **Pala** implementada (banaka/binaka, pendi
 - Proyecto en `D:\PROYECTOS\herri-kirolak`; devkitPro en `C:\devkitPro` (C: casi lleno: todo lo demás en D:).
 - Dolphin portable en `D:\Tools\Dolphin\Dolphin-x64`.
 - Wii en la WiFi de casa (MAC 78-a2-a0-91-11-36; `deploy.ps1` la encuentra). Torre por cable: 192.168.1.129.
-- Blender con addon MCP disponible (no se usa: la geometría es procedural).
+- Blender: hay un servidor MCP configurado, pero el 23/12/2026 no respondía ni se encontró instalado. Comprobarlo antes de contar con él.
+- D: también va justo de espacio (6,8 GB libres el 23/12/2026): no dejar vídeos ni volcados en `build/`.
 
 ## Comandos rápidos
 ```
 scripts/build.ps1                             # build/boot.dol
 scripts/build.ps1 -Test -Scene 6              # build-test/boot.dol, escena directa + golpes con botones
 scripts/build.ps1 -Scene 8 -OutDir build-rec  # escena directa sin DEBUG_INPUT (para grabar en la Wii)
+scripts/review.ps1 -Scenes "6:20,11:25" -Name despues -Compare antes   # láminas de varias escenas de una vez
 scripts/run.ps1 [-Dol ruta] [-Wait]           # Dolphin (-Wait espera a que aparezca la ventana)
 scripts/screenshot.ps1 -Name x                # build/screenshots/x.png
 scripts/keys.ps1 X,DOWN,X                     # teclas en Dolphin
+scripts/build.ps1 -Wii                        # build-wii/boot.dol: con los Miis dentro, para la Wii (no repartir)
 scripts/deploy.ps1 [-Dol ruta]                # a la Wii (en caliente o wiiload)
 scripts/install-usb.ps1 -Drive F              # instalar en el USB de la Wii
+scripts/install-wifi.ps1                      # instalar en la SD de la Wii por WiFi (Homebrew Channel abierto)
 python tools/replay_detector.py tuning-data/*.csv
 ```

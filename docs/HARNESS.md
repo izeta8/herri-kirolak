@@ -15,21 +15,52 @@ editar código ─► compilar ─► probar en Dolphin (capturas + teclas) ─�
 | `scripts/build.ps1` | `build/boot.dol`: versión para jugar (arranca en el título) |
 | `scripts/build.ps1 -Test -Scene N` | `build-test/boot.dol`: arranca en la escena N y activa `DEBUG_INPUT` (1/2/− = golpes simulados) |
 | `scripts/build.ps1 -Test -Scene N -Extra "-DDEMO_POINTER"` | además, defines extra; `DEMO_POINTER`: el puntero del mando 1 se pasea solo por la pantalla (para probar menús y grabar vídeos: en Dolphin el ratón no siempre llega) |
-| `scripts/build.ps1 -Test -Scene 12 -Extra "-DDEMO_DPAD"` | pala: el mando 1 mueve la mira solo con la cruceta (toques, mantenida a la pared y vuelta), para probarla sin teclas (Dolphin sin el foco) |
+| `scripts/build.ps1 -Test -Scene 12 -Extra "-DDEMO_DPAD"` | pala: el mando 1 mueve la mira solo con la cruceta (siete toques a cada lado), para probarla sin teclas (Dolphin sin el foco) |
+| `scripts/review.ps1 -Scenes "1:12" -Shots 12 -Extra "-DHOME_DEMO"` | menú HOME: principal, mandos y reconectar |
+| `scripts/review.ps1 -Scenes "10:36" -Shots 36 -Extra "-DDEMO_SERVE"` | pala: el mando 1 saca solo (normal, dejada, largo, pronto y lado malo; `DEMO_SERVE=4` empieza por el último) |
+| `scripts/review.ps1 -Scenes "10:20" -Shots 40 -Extra "-DDEMO_SERVE=5 -DDEMO_RALLY"` | pala: además se coloca y golpea solo: lado bueno, dudoso (rojo), bueno y contrario (no le da) |
+| `scripts/review.ps1 -Scenes "24:45" -Shots 3 -Extra "-DSIM_SHOTS=4000"` | pala: 4000 golpes al azar juzgados con las reglas; en pantalla, `txarto` tiene que ser 0. `eskuinetik` = fuera por la derecha (por la mira); `arrisku` = golpes arriesgados que salen fuera (casi todos). Repetirlo al tocar la física o los golpes |
+| `scripts/review.ps1 -Scenes "10:34" -Shots 60 -Extra "-DDEMO_SERVE=5 -DDEMO_RALLY -DDEMO_SECOND"` | pala: deja pasar la primera diana y le da en la segunda (pared de atrás): la racha tiene que subir |
+| `scripts/review.ps1 -Scenes "20:9" -Extra "-DALL_HUMAN=4"` | pala con 2, 3 o 4 personas sin mandos: cada indicador con un golpe distinto |
 | `scripts/build.ps1 -Scene 8 -OutDir build-rec` | `build-rec/boot.dol`: escena N **sin** `DEBUG_INPUT` (para mandar a la Wii; también vale `make OUTDIR=build-rec DEFS='-DSTART_SCENE=8'` en MSYS2) |
 
-`START_SCENE` (en `main.cpp`): 0 título · 1 menú · 2 preparar partida · 3 jugadores · 4 récords · 5 entrenamiento ·
+`START_SCENE` (en `src/scenes/dev.cpp`): 0 título · 1 menú · 2 preparar partida · 3 elegir Mii (`-Extra "-DMII_PLAYERS=N"`, empieza en el jugador N) · 4 récords · 5 entrenamiento ·
 6 lehiaketa 4 CPU a la vez · 7 entrenamiento con la CPU · 8 Kolpe proba · 9 galería de Miis (de cerca; el zoom cambia
 solo cada 4 s) · **pala**: 10 entrenamiento · 11 CPU contra CPU · 12 jugador contra la CPU · 13 entrenamiento de la CPU ·
 14 kolpe proba de la pala (latigazo, grabación guiada S/F/B) · 15 CPU Zaila contra CPU Zaila a 2 tantos (para ver
 el final, los resultados y las biparetas) · 16 animaciones del pelotari de cerca · 17 Aukerak (ajustes) · 18 la CPU hace de jugador 1 contra la CPU, con
 su guía del suelo a la vista y la cámara encuadrándolo (para grabar cómo se juega) · **pala binaka**: 19 cuatro CPU a 2 tantos (final y
-resultados binaka) · 20 jugador 1 con una CPU contra dos CPU · 21 Posizioak (`-Extra "-DPOS_PLAYERS=N"`, 1-4 jugadores). La escena 10 empieza con el tutorial
+resultados binaka) · 20 jugador 1 con una CPU contra dos CPU · 21 Posizioak (`-Extra "-DPOS_PLAYERS=N"`, 1-4 jugadores) · 24 pala: la CPU imita a una persona y cuenta golpes, a 8× (`-Extra "-DSIM_ASSIST=0"` = sin ayudas, para comparar; `-DSIM_SERVES=1` = solo saques; `-DSIM_LATE_S=0.12f` = golpes tardíos) · **escenarios sin interfaz**: 22 plaza y 23 frontón (una vista cada 2 s; 12 s = todas). La escena 10 empieza con el tutorial
 animado (sin tocar nada avanza solo).
 Sin teclas (Dolphin sin el foco): `-Scene 2 -Extra "-DSETUP_PREVIEW=PJ"` abre "preparar partida" de la pala directamente en
-el paso P (`enum Step` de `setup.cpp`: 0 kirola, 1 modua, 2 jokalariak, 3 tantoak, 4 maila, 5 pelotaria, 6 banaka/binaka)
+el paso P (`enum Step` de `setup.cpp`: 0 kirola, 1 modua, 2 jokalariak, 3 tantoak, 4 maila, 5 elegir Mii, 6 Posizioak)
 con J jugadores; p. ej. `21` = cuántos jugadores. Posizioak es otra escena: la 21.
-Con `-Test`, en la pala 1 = latigazo suave y 2 = fuerte; el saque con A (X en Dolphin) y el stick del Nunchuk con WASD. **Al crear algo nuevo, añadir su número.**
+Con `-Test`, en la pala 1 = latigazo desde la derecha y 2 = desde la izquierda; abajo/arriba = dejada/largo; el saque con A (X en Dolphin) y el stick del Nunchuk con WASD. **Al crear algo nuevo, añadir su número.**
+
+Solo se recompila todo si cambian los defines de esa carpeta (`<carpeta>/defs.txt`); si no, solo lo editado.
+
+## 1b. Revisión visual — `scripts/review.ps1` (lo primero que hay que usar)
+**Una compilación y un arranque** recorren varias escenas; sale una lámina por escena. 8 escenas (94 s de juego) ≈ 55 s.
+```
+scripts/review.ps1 -Name antes                                        # las 8 escenas principales
+scripts/review.ps1 -Scenes "6:20,11:25" -Name despues -Compare antes  # escena:segundos, comparado con "antes"
+```
+- Deja en `build/review/<Name>/`: `NN-lamina.png` (6 momentos), `NN-MM.png` (cada uno a tamaño nativo de la Wii),
+  `NN-antes-despues.png` y `datos.json`. **Abrir las láminas**: los números no dicen si algo queda feo.
+- Números: `quemado` (% de blanco puro), `negro`, `color` (saturación media), `kvert` (miles de vértices de `drawMesh`,
+  sin las piezas de los Miis). Sirven para detectar cambios entre dos revisiones, no como nota.
+- Cómo va: `-DSCENE_TOUR=esc,seg,…` (`src/scenes/dev.cpp`) cambia de escena solo, con paso fijo y la misma semilla, y pinta
+  una marca de cuadros arriba a la izquierda que lee `tools/review_sheet.py`. Con la misma lista
+  `-Scenes` las jugadas salen **idénticas** (comprobado: diferencia 0); si cambia la lista, los peloteos cambian. Para
+  comparar, repetir la misma lista.
+- No toca la configuración de Dolphin (`-C`), no necesita el foco y borra su vídeo (`-KeepVideo` lo guarda). Se niega a
+  empezar si Dolphin ya está abierto.
+- No pulsa botones: para lo que dependa de pulsar, `keys.ps1`, o una escena de prueba nueva en `dev.cpp`.
+
+## 1c. Rendimiento
+- En la Wii: con `tools/telemetry.py` conectado sale cada 2 s `perf cpu … gpu … max … perdidos … vert …` (ms). También en
+  pantalla con `-Extra "-DSHOW_PERF"`. `cpu + gpu` tiene que quedar por debajo de 16,7 ms.
+- En Dolphin esos tiempos **no valen**; `kvert` sí.
 
 ## 2. Probar en Dolphin
 - `scripts/run.ps1 [-Dol ruta] [-Wait]` cierra Dolphin si estaba abierto y arranca el .dol (`-Wait` espera a que aparezca la ventana).
@@ -50,7 +81,7 @@ Con `-Test`, en la pala 1 = latigazo suave y 2 = fuerte; el saque con A (X en Do
   el último fotograma suele quedar cortado (Dolphin se cierra a la fuerza): dejarlo fuera con `-frames:v`.
 - **Puntero en Dolphin** (ratón): solo con la ventana de Dolphin con el foco (p. ej. tras `keys.ps1`) y moviendo el
   ratón poco a poco (`SetCursorPos` a saltos no llega).
-- En este PC Dolphin tarda **~40 s** en abrir la ventana: esperar con un bucle, no darlo por colgado a los 15 s.
+- Dolphin tarda entre 8 s (medido el 23/12) y 40 s en abrir la ventana: esperar con un bucle, no darlo por colgado.
 
 ## 2b. Miis de verdad en Dolphin — `scripts/pull-miis.ps1`
 Con el juego abierto en la Wii (versión con "HKPL"), copia `RFL_Res.dat` y `RFL_DB.dat` de la consola a la NAND de
@@ -70,11 +101,15 @@ consola del usuario: **nunca al repositorio**.
   `tools/brres_tex0.py x.brres carpeta` vuelca sus texturas en PNG.
 
 ## 3. Mandar a la Wii — `scripts/deploy.ps1 [-Dol ruta]`
+0. Compilar antes con `scripts/build.ps1 -Wii` (`build-wii/boot.dol`, lo que manda `deploy.ps1` por defecto): lleva dentro
+   las piezas y los cuerpos de los Miis (`game/mii/embedded`), así salen sin USB. No repartirla nunca.
 1. Si el juego está abierto: **actualización en caliente** (TCP 4301). La Wii muestra "Eguneratzen…" y salta a la
    versión nueva sin pasar por el Homebrew Channel.
 2. Si no: **wiiload** al Homebrew Channel (TCP 4299; el HBC tiene que estar abierto).
 3. Busca la Wii por su MAC si la IP guardada (`build/wii-ip.txt`) no responde.
 - Instalarla para jugar sin PC: `scripts/install-usb.ps1 -Drive F` (USB `ESD-USB`; conserva `save.dat`).
+- Lo mismo **por WiFi**, en la SD que la Wii tiene puesta: `scripts/build.ps1 -Wii` y `scripts/install-wifi.ps1` con el Homebrew Channel abierto
+  (manda un ZIP; en la tele hay que aceptar). `deploy.ps1` no instala: solo arranca la versión nueva. El ZIP tampoco se reparte.
 
 ## 4. Telemetría (datos reales del mando)
 - El juego envía cada lectura del Wii Remote por TCP 4300 (y notas `# …` de depuración, p. ej. del actualizador).
@@ -87,6 +122,7 @@ consola del usuario: **nunca al repositorio**.
 ## 5. Analizar y calibrar (`tools/`)
 | Script | Para qué |
 |---|---|
+| `replay_whip.py [--variantes] [--lado] [csv…]` | Réplica del latigazo (`stepWhip`): golpes fuertes detectados y retraso. **Mantener idéntica a input.cpp** |
 | `replay_detector.py <csv…>` | Réplica del detector de `input.cpp`: aciertos por gesto etiquetado. **Mantener idéntica a input.cpp** |
 | `analyze_gestures.py <csv> [paso]` | Ver gesto a gesto las lecturas (marcados con +/−) |
 | `compare_sides.py <csv>` | Rasgos de los gestos ← frente a → |
@@ -100,4 +136,6 @@ validación dejando uno fuera → poner pesos en `tuning.h` → comprobar con `r
 - Cargador de la actualización en caliente: `sh tools/booter/build.sh` (en el bash de devkitPro) → `data/booter.bin`
 
 ## Skills del proyecto (`.claude/skills/`, cargadas en Antigravity vía `.agents/skills.json`)
-`probar-en-dolphin`, `mandar-a-wii`, `calibrar-gesto`, `nuevo-juego`: procedimientos paso a paso de lo anterior.
+`pulir`, `probar-en-dolphin`, `mandar-a-wii`, `calibrar-gesto`, `nuevo-juego`: procedimientos paso a paso de lo anterior.
+
+Telemetría de pala: `# pala …` = cada golpe (`diana=1` si fue en la segunda ocasión); `# pala lado malo …` = por el lado contrario, no le dio; `# tanto: motivo x z pierde golpeo` = cómo acabó cada tanto.

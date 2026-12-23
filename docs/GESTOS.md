@@ -50,26 +50,43 @@ resuelve 11–58 ms después del pico.
   (se notaba: "el hacha toca la madera antes que yo"). Ahora la animación espera justo encima y entra en el pico.
 - Sin pausa en el impacto ni temblor, el golpe "no pesa".
 
-## El latigazo (pala) — sin calibrar
+## El latigazo (pala) — sin calibrar con gestos de pala
 Golpe de pala: un latigazo con el Wii Remote, **sin subirlo antes** (independiente del hachazo, en `stepWhip`).
-Decide el **momento** (el pico es el instante del golpe) y la **fuerza**; el lado (derecha/revés) lo pone el juego.
-Mientras se hace el latigazo, el botón pulsado decide el tipo de golpe (B = dejada, nada = media, A = largo): con B
-(gatillo) o A (pulgar) apretados la muñeca se mueve igual; comprobarlo con la grabación guiada.
+Decide el **momento** (el pico es el instante del golpe), la **fuerza** y el **lado**: tiene que venir del lado de la
+pelota (derecha o revés). El tipo de golpe va con las flechas arriba/abajo, no con el gesto.
 
 | Fase | Cómo se detecta | Constantes (`tuning.h`) |
 |---|---|---|
 | Empieza | \|a\| > `WHIP_START_G` (2,2 g) → evento `whipStart` (para animar) | `WHIP_START_G` |
-| Resolver | en el pico (\|a\| < 0,85 × pico) si el pico ≥ `WHIP_MIN_G` (2,6 g) → evento `whip` | `WHIP_MIN_G`, `PEAK_DROP` |
+| Resolver | en el pico (\|a\| < 0,85 × pico, o 50 ms sin subir 0,3 g más: dando fuerte el mando satura en 7-8 g y se queda plano) si el pico ≥ `WHIP_MIN_G` (2,6 g) → evento `whip` | `WHIP_MIN_G`, `PEAK_DROP`, `WHIP_PLATEAU`, `WHIP_RISE_G` |
+| Lado | media de la aceleración X sin gravedad en las 4 primeras lecturas: de derecha sube primero (> 0,5 g), de revés cae desde el principio (< −0,5 g); entre medias, o si cae y luego sube de 1 g (la mano atrás), no está claro (en juego, rojo) → `whip.side` | `WHIP_SIDE_*` |
+| Rearmar | 0,12 s después y \|a\| < 2,2 g: echar la mano atrás no se come el golpe | `WHIP_COOLDOWN`, `WHIP_REARM_G` |
 | Fuerza | (pico − 2,6) / (7,5 − 2,6) → 0..1 | `WHIP_FULL_G` |
 
 Pantalla de prueba: Aukerak → Kolpe proba (Pala) (`games/pala/whiptest.cpp`, escena 14): gráfica de los 3 ejes y de
 \|a\| con las líneas de inicio y de golpe mínimo, fuerza y pico del último latigazo. **Botón 1 = grabación guiada**:
 pide por turnos LEUN eskuinetik / GOGOR eskuinetik / EZKERRETIK (revés) y etiqueta las lecturas con `S` / `F` / `B`.
 
+**23/12/2026** (el usuario: "le daba y el personaje no le daba"), con los hachazos de `tuning-data/` como aproximación y
+`tools/replay_whip.py`: golpes de ≥ 5 g detectados cerca de su pico 35/88 → **66/88**; retraso medio 83 → **45 ms**. En la
+partida, a las personas se les perdona más (`ASSIST_HUMAN` en `tuning.h`; la CPU sigue con `ASSIST_CPU`): 0,30 s pronto /
+0,25 s tarde, alcance 2 m, y un golpe mejor sustituye al que está en camino. Con la escena 24 (la CPU imita a una persona,
+con errores supuestos) le da al 64 % → 86 % de las pelotas y el desvío de la mira baja de 0,30 a 0,06 (medio frontis = 1).
+Cada golpe de una persona sale en la telemetría: `# pala tau=… dist=… f=… q=… mira=… va=…`.
+
+**Lado, precisión** (23/12, `replay_whip.py --lado`, `tuning-data/pala/`): grabación guiada (17 golpes) 15 bien, 1 mal, 1 en duda;
+partidas (44 golpes, lado real = dónde estaba la pelota) 33 bien, 5 mal, 6 en duda. Casi todos los "mal" de partida tienen la
+forma clara del otro lado: probablemente dio de verdad por el lado contrario. Son golpes de una sola persona (diestra, por
+cómo se mueve): falta probar con otros jugadores y con zurdos. Picos: suaves 6,4-8,5 g, fuertes 8,7-8,8 g (el mando satura).
+**Regla en juego**: del lado contrario claro (y pico ≥ `WHIP_SIDE_CLEAR_G`) no le da; dudoso o flojo, rojo; en el saque no se mira.
+Con el detector completo sobre esas partidas (46 golpes): 29 bien, 10 dudosos, 5 no le habría dado, 2 sin emparejar; guiada 15 / 1 / 1.
+Ojo al analizar telemetría: el reloj vuelve a cero en cada arranque; separar por sesión antes de comparar tiempos.
+**Diana**: morado / verde / amarillo / rojo = hasta 0,06 / 0,12 / 0,20 / 0,30 s antes (tarde, × 0,83): `ZONE_T`, `ZONE_Q`.
+
 Valores puestos a ojo a partir del hachazo: **falta grabar latigazos reales** (suaves, normales, fuertes; de derecha
 y de revés) y ajustar con datos. También: comprobar el retraso entre el golpe real y el evento.
-- La **guía del suelo** de la pala se cierra `GUIDE_LEAD` (30 ms, a ojo) antes del contacto porque el evento `whip`
-  llega cuando |a| baja del 85 % del pico (≈ 30 ms tras él, como en el hachazo). **A calibrar**: con telemetría en la
+- La **guía del suelo** de la pala se cierra `GUIDE_LEAD` (45 ms) antes del contacto porque el evento `whip`
+  llega ≈ 45 ms después de que el golpe llegue arriba (medido con los hachazos). **A calibrar**: con telemetría en la
   Wii, mirar el `tau` de los golpes hechos "al cerrarse el anillo" y llevar `GUIDE_LEAD` a que la media sea ≈ 0.
 
 ### Datos (`tuning-data/`)

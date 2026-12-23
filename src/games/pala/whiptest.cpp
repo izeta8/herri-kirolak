@@ -162,6 +162,9 @@ public:
             font::draw(buf, px + 140, 150, 44, UI_WHITE, UI_BLUE_DARK, ALIGN_CENTER);
             snprintf(buf, sizeof(buf), "%s %.1fg", txt::PEAK, last_.peakG);
             font::plain(buf, px + 140, 214, 20, UI_TEXT, ALIGN_CENTER);
+            // De qué lado ha venido (? = no está claro)
+            const char* from = last_.side >= 1 ? txt::RIGHT : last_.side <= -1 ? txt::LEFT : "?";
+            font::draw(from, px + 140, 248, 26, UI_WHITE, UI_BLUE_DARK, ALIGN_CENTER);
         } else {
             font::plain(txt::DO_A_STROKE, px + 105, 200, 18, UI_TEXT_LIGHT, ALIGN_CENTER);
         }

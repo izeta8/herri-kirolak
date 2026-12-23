@@ -73,7 +73,7 @@ static int writable(s32 s) {
 
 volatile u32 g_netBeat = 0;  // latido del hilo de red (para ver si se ha colgado)
 
-static char s_notes[8][80];
+static char s_notes[8][128];
 static volatile int s_noteHead = 0, s_noteTail = 0;
 void note(const char* text) {
     int next = (s_noteHead + 1) % 8;
