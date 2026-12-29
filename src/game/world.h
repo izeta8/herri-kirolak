@@ -15,15 +15,17 @@ public:
     // Con la cámara lejos (competición), ocultar el público entre la cámara y la plaza
     void setCameraHide(const Vec3& camEye, bool on) { hideCam_ = camEye; hideOn_ = on; }
     void cheer(float seconds);       // el público salta y aplaude
+    void party(bool on);             // la fiesta del final: todos bailan (las gradas, juntándose alrededor de PARTY_Z)
     void clapLight(float seconds);   // aplauso suave (solo manos)
     void drawShadow(const Vec3& pos, float rx, float rz, float alpha = 1.0f);
 
+    static constexpr float PARTY_Z = -5.5f;  // delante de las gradas, lejos de los troncos
     static constexpr Color HORIZON = rgba(0xC4, 0xEA, 0xFC);
-    static constexpr int MAX_SPECTATORS = 32;
+    static constexpr int MAX_SPECTATORS = 72;
 
 private:
     struct Spectator {
-        Vec3 pos;
+        Vec3 pos, home;
         float yaw, phase, jump, jumpV;
         Appearance look;
         CharacterModel* model;
@@ -33,6 +35,6 @@ private:
     int numSpectators_ = 0;
     float time_ = 0, cheerT_ = 0, clapT_ = 0;
     Vec3 hideCam_;
-    bool hideOn_ = false;
+    bool hideOn_ = false, party_ = false;
     bool hidden(const Spectator& s) const;
 };

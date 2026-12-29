@@ -13,12 +13,16 @@
 // 16 pala: animaciones del pelotari de cerca, 17 Aukerak (ajustes), 18 pala: la CPU hace de jugador 1 contra la CPU,
 // 19 pala binaka: cuatro CPU a 2 tantos, 20 pala binaka: jugador 1 con una CPU contra dos CPU, 21 Posizioak,
 // 22 panorama de la plaza y 23 del frontón (sin interfaz, una vista cada 2 s),
-// 24 pala: la CPU imita a una persona (echa la pala atrás, da fuerte y no es exacta) y se cuentan los golpes, a cámara rápida
+// 24 pala: la CPU imita a una persona (echa la pala atrás, da fuerte y no es exacta) y se cuentan los golpes, a cámara rápida,
+// 25 pantalla de victoria de la pala, 26 de la pala binaka y 27 de aizkolaritza (VICTORY_PLAYERS), 28 todos los bailes
 #ifndef START_SCENE
 #define START_SCENE 0
 #endif
 #ifndef MII_PLAYERS
 #define MII_PLAYERS 4
+#endif
+#ifndef VICTORY_PLAYERS
+#define VICTORY_PLAYERS 4
 #endif
 #ifndef POS_PLAYERS
 #define POS_PLAYERS 2
@@ -80,11 +84,27 @@ static Scene* make(int id) {
             cfg.doubles = ALL_HUMAN > 2;
 #endif
             return makePalaScene(cfg);
+        case 25:
+        case 26:
+            cfg.sport = 1;
+            cfg.training = false;
+            cfg.numPlayers = id == 25 ? 2 : 4;
+            cfg.doubles = id == 26;
+            for (bool& b : cfg.bot) b = true;
+            cfg.toVictory = true;
+            return makePalaScene(cfg);
+        case 27:
+            cfg.training = false;
+            cfg.numPlayers = VICTORY_PLAYERS;
+            for (bool& b : cfg.bot) b = true;
+            cfg.toVictory = true;
+            return makeAizkoScene(cfg);
         case 21:
             cfg.sport = 1;
             cfg.training = false;
             cfg.numPlayers = POS_PLAYERS;
             return makePositionsScene(cfg);
+        case 28: return makeDancesScene();
         case 22:
         case 23: return makePanoramaScene(id == 23);
         default: return makeTitleScene();

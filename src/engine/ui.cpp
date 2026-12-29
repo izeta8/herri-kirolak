@@ -417,7 +417,7 @@ void banner(const char* title, const char* sub, float cy, float alpha, float sca
     float bh = h * scale;
     float y = cy - bh * 0.5f;
     // Cinta translúcida de lado a lado con bordes brillantes estilo Wii Sports
-    gfx::rectGradH(0, y, W, bh, withAlpha(accent, 0.0f), withAlpha(accent, 0.55f * alpha));
+    gfx::rectGradH(0, y, W * 0.5f, bh, withAlpha(accent, 0.0f), withAlpha(accent, 0.55f * alpha));
     gfx::rectGradH(W * 0.5f, y, W * 0.5f, bh, withAlpha(accent, 0.55f * alpha), withAlpha(accent, 0.0f));
     gfx::rect(0, y, W, 3, withAlpha(UI_WHITE, 0.85f * alpha));
     gfx::rect(0, y + bh - 3, W, 3, withAlpha(UI_WHITE, 0.85f * alpha));

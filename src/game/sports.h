@@ -19,6 +19,7 @@ struct MatchConfig {
     // Posizioak (deportes por equipos): hueco de cada jugador humano. 0 = 1. taldea aurrean, 1 = 1. taldea atzean,
     // 2 = 2. taldea aurrean, 3 = 2. taldea atzean (banaka solo 0 y 2). −1 = en orden. La CPU va en los huecos libres.
     int slot[MAX_PLAYERS] = {-1, -1, -1, -1};
+    bool toVictory = false;  // prueba: empieza en la pantalla de victoria (escenas 25-27)
     bool demo = false;       // de fondo en el título: sin HUD, sin intro ni final, sin pausa
 };
 

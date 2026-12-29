@@ -12,6 +12,7 @@
 #include "engine/tuning.h"
 #include "engine/ui.h"
 #include "game/palette.h"
+#include "game/party.h"
 #include "game/text.h"
 #include "game/world.h"
 #include "games/aizkolaritza/aizkolari.h"
@@ -24,11 +25,12 @@ using namespace tuning;
 
 namespace {
 
-enum State { ST_INTRO, ST_COUNTDOWN, ST_PLAY, ST_FINISH, ST_RESULTS };
+enum State { ST_INTRO, ST_COUNTDOWN, ST_PLAY, ST_FINISH, ST_VICTORY, ST_RESULTS };
 enum PState { P_PLAY, P_SPLIT, P_NEXTLOG, P_DONE };
 enum SideHit { HIT_LEFT, HIT_RIGHT, HIT_STRAIGHT, HIT_NONE };
 
 const int MAXP = 4;
+const float FINISH_T = 1.8f;  // s viendo caer el último tronco antes de la fiesta
 const float SPACING = 2.1f;  // distancia entre troncos en la competición
 
 struct FloatLabel {
@@ -84,7 +86,12 @@ public:
         if (showHowTo_) howTo_.start();
         camEye_ = Vec3(6, 3.5f, 9);
         camTarget_ = Vec3(0, 0.9f, 0);
+        if (cfg_.toVictory) {
+            for (int i = 0; i < n_; i++) pl_[i].timeMs = 26940 + (i * 5 % 4) * 1310;
+            startVictory();
+        }
     }
+    ~AizkoScene() override { sharedWorld().party(false); }
 
     void update(float dt) override;
     void draw() override;
@@ -98,6 +105,8 @@ private:
     void updateBot(Player& p, float dt);
     void addLabel(const char* t, const Vec3& pos, Color c);
     void enterResults();
+    void startVictory();
+    void sortPlayers();  // order_: del más rápido al más lento
     void closeHowTo() {
         showHowTo_ = false;
         if (!save::data().settings.seenHowTo[0]) {
@@ -133,6 +142,7 @@ private:
     ui::Confirm sure_;
     int order_[MAXP] = {0, 1, 2, 3};
     float resultsT_ = 0;
+    Victory victory_;  // solo en la lehiaketa
     bool showHowTo_ = false;
     HowTo howTo_;
     float howToT_ = 0;
@@ -337,14 +347,31 @@ void AizkoScene::updatePlayer(Player& p, float dt, u32 downAll) {
     p.needle = approach(p.needle, p.needleTarget, 18, dt);
 }
 
-void AizkoScene::enterResults() {
-    state_ = ST_RESULTS;
-    stateT_ = 0;
-    resultsT_ = 0;
+void AizkoScene::sortPlayers() {
     for (int i = 0; i < MAXP; i++) order_[i] = i;
     for (int i = 0; i < n_; i++)
         for (int j = i + 1; j < n_; j++)
             if (pl_[order_[j]].timeMs < pl_[order_[i]].timeMs) std::swap(order_[i], order_[j]);
+}
+
+// La fiesta (game/party): delante de las gradas. Se entra con la pantalla en negro
+void AizkoScene::startVictory() {
+    state_ = ST_VICTORY;
+    stateT_ = 0;
+    numLabels_ = 0;
+    sortPlayers();
+    victory_.begin(Vec3(-4.3f, 0, World::PARTY_Z), PI / 2);
+    for (int i = 0; i < n_; i++) victory_.add(Appearance::from(*pl_[order_[i]].prof), i == 0);
+    victory_.start();
+    sharedWorld().party(true);
+}
+
+void AizkoScene::enterResults() {
+    state_ = ST_RESULTS;
+    stateT_ = 0;
+    resultsT_ = 0;
+    sortPlayers();
+    victory_.showResults();
     int slot = cfg_.training ? REC_TRAINING : (REC_COMP_1 + clampv(cfg_.rounds, 1, 3) - 1);
     Record& rec = save::data().records[slot];
     Player& best = pl_[order_[0]];
@@ -407,6 +434,7 @@ void AizkoScene::update(float dt) {
     }
 
     stateT_ += dt;
+    victory_.update(dt);
     switch (state_) {
         case ST_INTRO:
             if (showHowTo_) {
@@ -438,7 +466,14 @@ void AizkoScene::update(float dt) {
             }
             break;
         case ST_FINISH:
-            if (stateT_ > 3.0f || (stateT_ > 1.0f && (downAll & WPAD_BUTTON_A))) enterResults();
+            if (!cfg_.training) {
+                if (stateT_ > FINISH_T) startVictory();
+            } else if (stateT_ > 3.0f || (stateT_ > 1.0f && (downAll & WPAD_BUTTON_A))) {
+                enterResults();
+            }
+            break;
+        case ST_VICTORY:
+            if (stateT_ > PARTY_TIME || (stateT_ > 1.2f && (downAll & WPAD_BUTTON_A))) enterResults();
             break;
         case ST_RESULTS:
             resultsT_ += dt;
@@ -509,9 +544,30 @@ void AizkoScene::draw() {
     Vec3 jitter(frand(-1, 1) * shake_, frand(-1, 1) * shake_, frand(-1, 1) * shake_);
     cam.eye = camEye_ + jitter;
     cam.target = camTarget_ + jitter * 0.5f;
+    if (victory_.active()) victory_.camera(cam);
     gfx::begin3D(cam);
-    world.setCameraHide(cam.eye, multi());
+    world.setCameraHide(cam.eye, multi() && !victory_.active());
     world.draw();
+    if (victory_.active()) {
+        victory_.draw(world);
+        gfx::begin2D();
+        victory_.drawConfetti();
+        char buf[64];
+        if (state_ == ST_RESULTS) {
+            drawResults();
+        } else {
+            snprintf(buf, sizeof(buf), "%s: %s!", txt::WINNER, pl_[order_[0]].prof->name);
+            victory_.drawTitle(buf);
+            if (paused_) drawPause();
+            if (paused_) sure_.draw(sure_.action == 2 ? txt::SURE_RESTART : txt::SURE_QUIT);
+            if (int m = missing()) {
+                snprintf(buf, sizeof(buf), txt::CONNECT_REMOTE, m);
+                drawConnectOverlay(buf, txt::REMOTE_LOST);
+            }
+        }
+        ui::fade(victory_.cut());
+        return;
+    }
     for (int i = 0; i < n_; i++) world.drawShadow(pl_[i].log.pos, LOG_LENGTH * 0.55f, LOG_RADIUS * 1.6f);
     for (int i = 0; i < n_; i++) {
         pl_[i].log.draw();
@@ -530,6 +586,7 @@ void AizkoScene::draw() {
         else drawTrainingHud();
     }
     if (state_ == ST_RESULTS) drawResults();
+    if (state_ == ST_FINISH && !cfg_.training) ui::fade(smooth01((stateT_ - (FINISH_T - 0.25f)) / 0.2f));  // corte a la fiesta
     if (paused_) drawPause();
     if (paused_) sure_.draw(sure_.action == 2 ? txt::SURE_RESTART : txt::SURE_QUIT);
     if (int m = missing()) {
@@ -756,14 +813,15 @@ void AizkoScene::drawResults() {
     const float W = gfx::screenW();
     char buf[64];
     float a = smooth01(resultsT_ / 0.4f);
-    ui::fade(0.32f * a);
+    const bool party = victory_.active();  // lehiaketa: el panel a la derecha y la fiesta a la izquierda
+    if (!party) ui::fade(0.32f * a);
     const float rowH = n_ > 2 ? 48 : 58;
-    float pw = 576, ph = 82 + n_ * rowH + (n_ > 1 ? 54 : 20);
-    float px = W / 2 - pw / 2, py = 36 + (1 - easeOutCubic(clampv(resultsT_ / 0.5f, 0.0f, 1.0f))) * 60;
+    const float pw = party ? fminf(440.0f, W * 0.6f) : 576, ph = 82 + n_ * rowH + (party ? 0 : 20);
+    const float px = party ? W - pw - 22 + (1 - easeOutCubic(clampv((resultsT_ - PARTY_PANEL_WAIT) / 0.5f, 0.0f, 1.0f))) * 480 : W / 2 - pw / 2, cx = px + pw / 2, py = (party ? 72 : 36) + (1 - easeOutCubic(clampv(resultsT_ / 0.5f, 0.0f, 1.0f))) * (party ? 0 : 60);
     ui::panel(px, py, pw, ph);
     // Cinta azul superior dentro del panel de resultados
     gfx::roundRectGradH(px + 14, py + 12, pw - 28, 44, 14, UI_SKY_L, UI_SKY_R);
-    font::draw(txt::RESULTS, W / 2, py + 17, 30, UI_WHITE, UI_BLUE_DARK, ALIGN_CENTER);
+    font::draw(txt::RESULTS, cx, py + 17, 30, UI_WHITE, UI_BLUE_DARK, ALIGN_CENTER);
     for (int i = 0; i < n_; i++) {
         const Player& p = pl_[order_[i]];
         float y = py + 70 + i * rowH;
@@ -776,17 +834,14 @@ void AizkoScene::drawResults() {
         }
         ui::medal(px + 44, y + (rowH - 12) * 0.5f, n_ > 2 ? 15 : 17, i + 1);
         ui::colorDot(px + 86, y + (rowH - 12) * 0.5f, 9, FAV_COLORS[p.prof->color % NUM_COLORS]);
-        font::plain(p.prof->name, px + 108, y + (rowH > 50 ? 8 : 4), 28, UI_TEXT);
+        font::plain(p.prof->name, px + 108, y + (rowH > 50 ? 8 : 4), font::fit(p.prof->name, 28, pw - 108 - 130), UI_TEXT);
         ui::formatTime(p.timeMs, buf, sizeof(buf));
         font::draw(buf, px + pw - 32, y + (rowH > 50 ? 8 : 4), 28, UI_BLUE_DARK, UI_WHITE, ALIGN_RIGHT);
     }
-    if (n_ > 1) {
-        snprintf(buf, sizeof(buf), "%s: %s!", txt::WINNER, pl_[order_[0]].prof->name);
-        font::draw(buf, W / 2, py + ph - 48, 30, UI_GOLD, rgba(0x80, 0x30, 0x10), ALIGN_CENTER, a);
-    }
     float by = fminf(422.0f, py + ph + 42);
-    ui::menuButton(resultsMenu_, 0, W / 2 - 152, by, 268, 58, txt::PLAY_AGAIN);
-    ui::menuButton(resultsMenu_, 1, W / 2 + 152, by, 268, 58, txt::TO_MENU);
+    const float bw = party ? (pw - 16) / 2 : 268, bx = party ? (pw - bw) / 2 : 152;
+    ui::menuButton(resultsMenu_, 0, cx - bx, by, bw, 58, txt::PLAY_AGAIN);
+    ui::menuButton(resultsMenu_, 1, cx + bx, by, bw, 58, txt::TO_MENU);
 }
 
 void AizkoScene::drawPause() {

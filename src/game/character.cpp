@@ -147,7 +147,7 @@ static void buildFace(MeshBuilder& b, const Appearance& a, bool blink) {
         for (int k = 0; k < 4; k++) {
             float t = k / 3.0f;
             bx[k * 2] = ex + s * (-0.036f + 0.072f * t);
-            bx[k * 2 + 1] = EY + 0.042f + 0.022f * t - 0.004f * t * t;
+            bx[k * 2 + 1] = a.mood == 2 ? EY + 0.066f - 0.024f * t : EY + 0.042f + 0.022f * t - 0.004f * t * t;
             bw[k] = 0.0085f - 0.004f * t;
         }
         decalStroke(b, bx, bw, 4, 0.002f, brow);
@@ -166,7 +166,10 @@ static void buildFace(MeshBuilder& b, const Appearance& a, bool blink) {
     }
     // Boca: sonrisa amable estilo Wii Sports / Wii Party
     {
-        const float mouth[] = {-0.042f, -0.128f, -0.020f, -0.138f, 0.0f, -0.141f, 0.020f, -0.138f, 0.042f, -0.128f};
+        float mouth[] = {-0.042f, -0.128f, -0.020f, -0.138f, 0.0f, -0.141f, 0.020f, -0.138f, 0.042f, -0.128f};
+        if (a.mood == 2)
+            for (int k = 0; k < 5; k++) mouth[k * 2 + 1] = -0.268f - mouth[k * 2 + 1];  // al revés: triste
+        if (a.mood == 1) decalEllipse(b, 0, -0.136f, 0.034f, 0.016f, 0.0015f, rgba(0x8C, 0x24, 0x28), 12);  // riéndose
         const float mw[] = {0.0026f, 0.0034f, 0.0038f, 0.0034f, 0.0026f};
         decalStroke(b, mouth, mw, 5, 0.002f, INK);
     }
@@ -265,7 +268,7 @@ static void lathe(MeshBuilder& b, const float* ys, const float* rs, const Color*
 
 // Mii para un aspecto del juego. Jugadores: un invitado de la Wii con su piel, pelo y color. Público: Miis
 // aleatorios hechos con las piezas oficiales (siempre los mismos para el mismo aspecto).
-static MiiInfo miiFor(const Appearance& a) {
+static MiiInfo miiBase(const Appearance& a) {
     static const u8 SKIN_TO_MII[NUM_SKINS] = {0, 1, 2, 4};
     static const u8 HAIR_TO_MII[NUM_HAIRS] = {0, 1, 7, 2, 4};
     static const u8 STYLE_TO_MII[NUM_HAIR_STYLES] = {33, 55, 12, 24};
@@ -284,6 +287,17 @@ static MiiInfo miiFor(const Appearance& a) {
     m.hairColor = HAIR_TO_MII[a.hair % NUM_HAIRS];
     m.browColor = m.hairColor;
     m.favColor = a.color % 12;
+    return m;
+}
+
+// El mismo Mii con la cara de contento o de triste
+static MiiInfo miiFor(const Appearance& a) {
+    MiiInfo m = miiBase(a);
+    if (a.mood == 1) m.mouthType = 22;  // risa abierta
+    if (a.mood == 2) {                  // puchero y las cejas caídas por fuera
+        m.mouthType = 10;
+        m.browRotate = m.browRotate > 5 ? m.browRotate - 5 : 0;
+    }
     return m;
 }
 
@@ -460,7 +474,7 @@ void drawCharacter(const CharacterModel& m, const CharacterPose& p) {
 // ------------------------------------------------------------------ caché
 // Se desaloja el que lleva más tiempo sin pedirse: quien dibuja un personaje lo pide en cada frame, así que un modelo
 // en uso nunca se reutiliza para otro (en rueda, el espectador 33 pisaba al primer aizkolari)
-static const int CACHE_SIZE = 56;  // la intro: 32 de la plaza, 18 del frontón y los 3 protagonistas
+static const int CACHE_SIZE = 56;  // CROWD_LOOKS del público (los mismos en los dos escenarios), los jugadores y sus caras de la fiesta
 static CharacterModel s_cache[CACHE_SIZE];
 static u32 s_tick = 0;
 

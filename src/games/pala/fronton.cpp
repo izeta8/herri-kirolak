@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include "engine/font.h"
 #include "engine/tuning.h"
-#include "game/mii/mii.h"
+#include "game/party.h"
 #include "game/palette.h"
 
 using namespace tuning;
@@ -422,22 +422,24 @@ void Fronton::build() {
 
     // ---------------------------------------------------------------- público en las gradas
     numFans_ = 0;
+    party_ = false;
+    const int PER_TIER = MAX_CROWD / TIERS;
     for (int k = 0; k < MAX_CROWD; k++) {
         Fan& s = fans_[numFans_++];
-        int row = k % 3;
-        float z = 3.2f + (k / 3) * 4.9f + (row & 1) * 2.3f + frand(-0.4f, 0.4f);
-        if (z > 15.2f && z < 17.2f) z += 2.2f;  // la escalerita
-        s.pos = Vec3(XK + (row + 1) * TIER_D + 0.3f, (row + 1) * TIER_H + 0.06f, fminf(z, GZ1 - 0.5f));
+        const int row = k % TIERS;
+        const float step = (GZ1 - 4.0f) / PER_TIER;
+        float z = 3.2f + (k / TIERS + (row & 1) * 0.5f) * step + frand(-0.3f, 0.3f) * step;
+        if (z > court::STAIR_Z0 - 0.3f && z < court::STAIR_Z1 + 0.3f) z += z < (court::STAIR_Z0 + court::STAIR_Z1) / 2 ? -0.9f : 0.9f;  // la escalerita
+        s.pos = Vec3(XK + row * TIER_D + 0.3f, (row + 1) * TIER_H + 0.06f, fminf(z, GZ1 - 0.5f));
         s.phase = frand(0, 6.28f);
         s.jump = s.jumpV = s.away = s.awayTo = 0;
-        s.look.color = (u8)((k * 5 + 2) % NUM_COLORS);
-        s.look.skin = (u8)(k % 3);
-        s.look.hair = (u8)((k * 3) % NUM_HAIRS);
-        s.look.style = (u8)((k * 7) % NUM_HAIR_STYLES);
-        s.look.txapela = (k % 4) == 1;
-        s.look.casual = 1;
-        if (mii::userCount() > 0) s.look.user = (s8)((k * 7 + 5) % mii::userCount());
+        s.look = party::crowdLook(k / TIERS + row * 7);  // (cada grada, descolocada: los que se repiten no quedan en columna)
     }
+}
+
+void Fronton::party(float z) {
+    party_ = true;
+    for (int i = 0; i < numFans_; i++) fans_[i].pos.z = clampv(z + (fans_[i].pos.z - z) * tuning::PARTY_GATHER, 2.8f, BACK);
 }
 
 void Fronton::dodge(const Vec3& p) {
@@ -509,9 +511,15 @@ void Fronton::draw() {
     const float yaw = -PI / 2;  // mirando a la cancha (-X)
     for (int i = 0; i < numFans_; i++) {
         Fan& s = fans_[i];
+        if (!party::onScreen(s.pos + Vec3(0, 0, s.away))) continue;
         CharacterModel* m = characterCache(s.look);  // en cada frame (ver characterCache)
         if (!m) continue;
         CharacterPose p;
+        if (party_) {
+            party::fan(i * 7 / 3, time_, s.phase, s.pos, yaw, p);
+            drawCharacter(*m, p);
+            continue;
+        }
         p.pos = s.pos + Vec3(0, s.jump, s.away);
         p.yaw = yaw + sinf(time_ * 0.9f + s.phase) * 0.14f;
         p.lean = sinf(time_ * 1.7f + s.phase) * 0.05f;

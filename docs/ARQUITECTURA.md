@@ -52,11 +52,16 @@ nueva → `scenes::frame(dt)` (actualiza y dibuja la escena, fundidos y diálogo
   superficie (`decalStroke`/`decalEllipse`: ojos, cejas, nariz de gancho, boca de raya), pelo de casco con flequillo en
   picos (4 peinados, `Profile::hairStyle`), cuerpo estrecho con brazos de manga larga y manos de bola, txapela.
   `Appearance::casual` = público (pantalón gris, menos polígonos). Con el cuerpo de Resort, `CharacterPose` también
-  mueve las piernas (`legL/legR` muslo hacia delante, `kneeL/kneeR` rodilla; huesos `leg_l1/leg_l2/...`). `characterCache(Appearance)` (32 huecos),
+  mueve las piernas (`legL/legR` muslo hacia delante, `kneeL/kneeR` rodilla; huesos `leg_l1/leg_l2/...`). `Appearance::mood` = cara contenta o triste. `characterCache(Appearance)` (56 huecos),
   `drawCharacter(model, CharacterPose)`. Mira hacia +Z con yaw 0.
 - **`world`** — escenario de aizkolaritza: **el probaleku de Usurbil** (empedrado, muros de cantos con albardilla, gradas
   con toldo, porterías, iglesia de San Salvador con la torre, frontón cubierto, casas de Etxebeste e Irazu, montes;
-  29 espectadores con 10 aspectos). −Z = sur (iglesia), +X = oeste (Etxebeste); la plataforma a y = 0, calles a −1.
+  72 espectadores con `CROWD_LOOKS` aspectos). −Z = sur (iglesia), +X = oeste (Etxebeste); la plataforma a y = 0, calles a −1.
+- **`party`** — la fiesta al ganar, común a todos los deportes. `party::dance/lament/fan`: posturas en función del tiempo, todas al compás de
+  `PARTY_BEAT`. `Victory`: `begin(sitio, hacia dónde miran)`, `add(aspecto, ¿gana?)`, `start()` con la pantalla en negro; mientras `active()`, la
+  escena usa su `camera()`, `draw()`, `drawConfetti()`, `drawTitle()` y `cut()`; `showResults()` deja sitio al panel. `World::party` y
+  `Fronton::party` ponen a bailar al público y lo juntan. `crowdLook(k)`: aspectos del público, los mismos en los dos escenarios (comparten
+  caché); `onScreen` evita dibujar a los que no se ven. Constantes `PARTY_*`.
 - **`mii/`** — **Miis de verdad**: piezas (modelos y texturas) de `RFL_Res.dat`: primero la NAND
   (`/shared2/FaceLib/`, así está en Dolphin) y si no, `RFL_Res.dat` en la carpeta del juego del USB/SD (`save::directory()`;
   en la Wii real no está en la NAND). Miis del Canal Mii de `/shared2/menu/FaceLib/RFL_DB.dat` con `engine/nand`. `MiiHead` monta la cabeza como
@@ -131,7 +136,7 @@ Pala, dar a la pelota (`pala_scene.cpp`): `tryHit` usa `Player::assist` (`ASSIST
   sello, en malla aparte que solo se dibuja de cerca, `MARKS_MIN_PX`). Piernas con los huesos del cuerpo
   de Resort (`CharacterPose::legL/legR/kneeL/kneeR`): espera flexionado, carrera, plantado (ya no se usa en la partida), paso al golpear.
   `swing(lado, altura, contactoEn, fuerza)` hace que la pala llegue a la pelota justo en el impacto (se reajusta si ya
-  iba). Celebración y lamento (`setMood`). `palaTip()/palaCenter()` para la estela.
+  iba). Celebración y lamento tras cada tanto (`setMood`); al ganar el partido, `Victory`. `palaTip()/palaCenter()` para la estela.
 - `pala_scene` — la partida. **Equipos**: banaka huecos 0 contra 1; binaka 0-1 contra 2-3 (`team()`, `member()`); cada
   humano va en el hueco que eligió en Posizioak (`teamSlots`) y el resto es CPU. El tanto, el saque y
   el turno son **del equipo** (`teamScore_`, `mustTeam_`): cualquiera de los dos puede golpear. `pickHitter()` decide tras

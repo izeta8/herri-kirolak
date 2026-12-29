@@ -26,7 +26,7 @@ Cada una se enseña al usuario (lámina de `review.ps1` o vídeo) y no se pasa a
    lo arregla: volver a la puerta 1.
 3. **Arte**: escenario y animación con el presupuesto de `docs/CALIDAD.md`. La cámara ya no cambia, así que solo se detalla
    lo que ella ve.
-4. **Remate**: menús, tutorial, resultados, récords, 1-4 jugadores, y rendimiento medido en la Wii.
+4. **Remate**: menús, tutorial, pantalla de victoria (`game/party`, `Victory`), resultados, récords, 1-4 jugadores, y rendimiento medido en la Wii.
 
 ## 1. Código
 ```

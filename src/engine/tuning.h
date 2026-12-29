@@ -103,6 +103,7 @@ constexpr float SERVE_HIT_T = 0.64f;    // s desde que la suelta hasta lo más a
 constexpr float SERVE_RUN_D = SERVE_RUN_V * (SERVE_RUN_T - 0.125f + SERVE_HIT_T / 2);  // m que avanza en total (~4,4)
 constexpr float SERVE_BALL_VZ = SERVE_RUN_V * SERVE_HIT_T / 2 / 0.569f;  // para que la pelota avance lo mismo que él
 constexpr float RECEIVE_Z = 23.0f;      // donde espera el que resta
+constexpr float POINT_T = 2.2f;         // s de pausa tras cada tanto
 constexpr float PALA_INTRO_T = 4.0f;    // s de presentación del frontón al empezar la partida
 
 // --- Palas: pelota ---
@@ -218,7 +219,6 @@ constexpr float DOUBLES_MID_Z = 18.5f;     // m: un humano más atrás que esto 
 constexpr float DOUBLES_HUMAN_PREF = 4.0f; // m: ventaja de la persona sobre su CPU al decidir quién va a por la pelota (entre personas, el más cerca)
 constexpr float CLAIM_MIN_T = 0.3f;        // s: con Z se pide la pelota si aún se le puede dar dentro de esto o más
 constexpr float CLAIM_EARLY_T = 0.6f;      // s: pedirla un poco antes de que golpee el rival también vale
-constexpr float FINISH_MATE_X = 1.3f;      // m: al ganar, el compañero se pone a este lado del ganador
 // Que la pelota y su caída se vean desde el sofá: tamaños mínimos en píxeles (pantalla de 480 líneas)
 constexpr float BALL_MIN_PX = 6.5f;        // radio de la pelota
 constexpr float LAND_R = 0.25f;            // m: radio de la marca de bote…
@@ -315,5 +315,21 @@ constexpr MiiLight MII_LIGHTS[] = {
     {1, 1, -50000, 100000, -30000, 6, 0.34f, 255, 255, 255}, // reflejo especular superior
     {1, 1, 15000, -15000, 20000, 5, 0.12f, 240, 248, 255},   // rebote celeste inferior
 };
+
+// --- Fiesta al ganar (game/party) ---
+constexpr float PARTY_BEAT = 2.1f;          // tiempos por segundo (126 por minuto): bailan jugadores y grada
+constexpr float PARTY_WIN_GAP = 1.15f;       // m entre los dos ganadores (binaka)
+constexpr float PARTY_BACK = 1.5f;          // m: los que pierden, detrás
+constexpr float PARTY_FOV = 40.0f;
+constexpr float PARTY_CAM_NEAR = 2.4f, PARTY_CAM_FAR = 4.3f;  // m de la cámara a los ganadores: al empezar y al abrirse
+constexpr float PARTY_OPEN_T = 2.6f;        // s que tarda en abrirse
+constexpr float PARTY_PANEL_SHIFT = 2.45f, PARTY_PANEL_BACK = 1.9f;  // m: hacia dónde se va la cámara para dejar sitio al panel
+constexpr float PARTY_PANEL_WAIT = 0.3f;    // s: el panel sale cuando la cámara ya se ha apartado
+constexpr float PARTY_TIME = 6.5f;          // s de fiesta antes de los resultados (A los adelanta)
+constexpr float PARTY_CLAP_EVERY = 2.6f;    // s entre aplausos
+constexpr float PARTY_CONFETTI_T = 14.0f;   // s de confeti
+constexpr int PARTY_CONFETTI = 70;
+constexpr float PARTY_GATHER = 0.42f;       // la grada se arrima al sitio de la fiesta: distancias × esto
+constexpr int CROWD_LOOKS = 24;             // espectadores distintos (se repiten; cada uno ocupa un hueco de la caché)
 
 }  // namespace tuning

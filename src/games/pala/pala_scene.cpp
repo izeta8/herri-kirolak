@@ -25,6 +25,7 @@
 #include "engine/tuning.h"
 #include "engine/ui.h"
 #include "game/palette.h"
+#include "game/party.h"
 #include "game/text.h"
 #include "game/world.h"
 #include "games/pala/ball.h"
@@ -255,6 +256,11 @@ public:
         if (cfg_.demo) state_ = ST_SERVE;
         camTarget_ = Vec3(0, 1, 16);
         camDist_ = 34;
+        if (cfg_.toVictory) {
+            teamScore_[0] = target_;
+            teamScore_[1] = target_ - 3;
+            startVictory();
+        }
     }
 
     void update(float dt) override {
@@ -280,6 +286,7 @@ private:
     int teamSize() const { return doubles_ ? 2 : 1; }
     int member(int t, int k) const { return doubles_ ? t * 2 + k : t; }
     int otherTeam(int t) const { return cfg_.training ? t : 1 - t; }
+    bool matchOver() const { return !cfg_.training && (teamScore_[0] >= target_ || teamScore_[1] >= target_); }
     int leader() const { return teamScore_[0] >= teamScore_[1] ? 0 : 1; }
     void teamName(int t, char* buf, int len) const;
     int pickHitter(int t) const;
@@ -323,6 +330,7 @@ private:
     void addLabel(const char* t, const Vec3& pos, Color c, float size = 1);
     void addFx(int kind, const Vec3& pos, Color c, float size);
     void enterResults();
+    void startVictory();
     void updateCamera(float dt);
     bool inView(const Vec3& eye, const Vec3& q, float margin = CAM_MARGIN) const;
     void drawEffects2D();
@@ -393,6 +401,7 @@ private:
     ui::ListMenu pauseMenu_, resultsMenu_;
     ui::Confirm sure_;
     float resultsT_ = 0;
+    Victory victory_;
     bool showHowTo_ = false;
     PalaHowTo howTo_;
 };
@@ -1694,22 +1703,6 @@ void PalaScene::updatePlayer(int i, float dt) {
         else readHuman(i, dt);
     } else {
         p.ctl = Ctl();
-        // Al acabar, banaka el perdedor se aparta (detrás del ganador, hacia la derecha de la pantalla) para no taparlo;
-        // binaka el compañero del ganador se pone a su lado
-        if ((state_ == ST_FINISH || state_ == ST_RESULTS) && !cfg_.training) {
-            int w = member(leader(), 0);
-            bool mate = team(i) == leader();
-            if (i != w && (mate || !doubles_)) {
-                Vec3 d = pl_[w].pel.pos + (mate ? Vec3(FINISH_MATE_X, 0, 0) : Vec3(-1.5f, 0, 1.8f)) - pel.pos;
-                d.y = 0;
-                float len = length(d);
-                if (len > 0.1f) {
-                    float k = fminf(len * 2.0f, 2.5f) / len;
-                    p.ctl.mx = d.x * k / PLAYER_SPEED;
-                    p.ctl.my = -d.z * k / PLAYER_SPEED;
-                }
-            }
-        }
     }
     const Ctl& c = p.ctl;
 
@@ -1802,6 +1795,19 @@ void PalaScene::updatePlayer(int i, float dt) {
     }
 }
 
+// La fiesta (game/party): delante de la grada, que se ve llena detrás. Se entra con la pantalla en negro
+void PalaScene::startVictory() {
+    state_ = ST_FINISH;
+    stateT_ = 0;
+    ball_.live = false;
+    numLabels_ = 0;
+    const float z = COURT_LEN * 0.36f;
+    victory_.begin(Vec3(XR + SIDE_W - 2.9f, 0, z), -PI / 2);
+    for (int i = 0; i < n_; i++) victory_.add(Appearance::from(*pl_[i].prof), team(i) == leader());
+    victory_.start();
+    fronton_.party(z);
+}
+
 void PalaScene::enterResults() {
     state_ = ST_RESULTS;
     stateT_ = 0;
@@ -1809,8 +1815,8 @@ void PalaScene::enterResults() {
     resultsMenu_ = ui::ListMenu();
     resultsMenu_.count = 2;
     resultsMenu_.horizontal = true;
-    audio::play(SFX_CHEER, 0.6f);
-    fronton_.cheer(3.0f);
+    victory_.showResults();
+    audio::play(SFX_CHEER, 0.4f);
 }
 
 void PalaScene::tick(float dt) {
@@ -1879,6 +1885,7 @@ void PalaScene::tick(float dt) {
     }
 
     stateT_ += dt;
+    victory_.update(dt);
     switch (state_) {
         case ST_INTRO:
             if (stateT_ > PALA_INTRO_T || (stateT_ > 0.6f && (downAll & WPAD_BUTTON_A))) {
@@ -1891,16 +1898,9 @@ void PalaScene::tick(float dt) {
         case ST_RALLY:
             break;
         case ST_POINT:
-            if (stateT_ > 2.2f) {
-                bool over = !cfg_.training && (teamScore_[0] >= target_ || teamScore_[1] >= target_);
-                if (over) {
-                    state_ = ST_FINISH;
-                    stateT_ = 0;
-                    audio::play(SFX_BELL, 0.7f);
-                    audio::play(SFX_CHEER, 0.6f);
-                    fronton_.cheer(3.0f);
-                    for (int i = 0; i < n_; i++)
-                        pl_[i].pel.setMood(team(i) == leader() ? Pelotari::MOOD_HAPPY : Pelotari::MOOD_SAD);
+            if (stateT_ > POINT_T) {
+                if (matchOver()) {
+                    startVictory();
                 } else {
                     resetPositions();
                     state_ = ST_SERVE;
@@ -1909,7 +1909,7 @@ void PalaScene::tick(float dt) {
             }
             break;
         case ST_FINISH:
-            if (stateT_ > 3.0f || (stateT_ > 1.0f && (downAll & WPAD_BUTTON_A))) enterResults();
+            if (stateT_ > PARTY_TIME || (stateT_ > 1.2f && (downAll & WPAD_BUTTON_A))) enterResults();
             break;
         case ST_RESULTS:
             resultsT_ += dt;
@@ -2087,14 +2087,10 @@ void PalaScene::updateCamera(float dt) {
         camDist_ = dist;
         camFov_ = fov;
         return;
-    } else if (state_ == ST_FINISH || state_ == ST_RESULTS) {
-        dist = CAM_DIST_NEAR + 2.0f;
-        fov = CAM_FOV;
-        target = pl_[member(leader(), 0)].pel.pos + Vec3(0, 0.9f, 0);
     }
     camTarget_ = approachv(camTarget_, target, CAM_RATE, dt);
     camDist_ = approach(camDist_, dist, CAM_RATE * 0.8f, dt);
-    camFov_ = approach(camFov_, state_ == ST_INTRO || state_ == ST_FINISH || state_ == ST_RESULTS ? CAM_FOV : fov, CAM_RATE, dt);
+    camFov_ = approach(camFov_, state_ == ST_INTRO ? CAM_FOV : fov, CAM_RATE, dt);
 }
 
 void PalaScene::draw() {
@@ -2107,19 +2103,7 @@ void PalaScene::draw() {
     cam.eye = camTarget_ + dir * camDist_ + jitter;
     cam.target = camTarget_ + Vec3(0, CAM_LOOK_UP, 0) + jitter * 0.5f;
     cam.fov = camFov_;
-    if (state_ == ST_FINISH || state_ == ST_RESULTS) {
-        // Final (estilo Resort): de frente al ganador, desde el frontis; en los resultados, a la izquierda del panel
-        // Binaka, entre los dos ganadores (el compañero se pone a su lado) y un poco más lejos
-        Vec3 w = pl_[member(leader(), 0)].pel.pos;
-        if (doubles_) w = w + Vec3(FINISH_MATE_X * 0.5f, 0, 0);
-        float back = doubles_ ? 4.8f : 3.6f;
-        float k = smooth01((state_ == ST_FINISH ? stateT_ : 3.0f + resultsT_) / 1.2f);
-        float side = state_ == ST_RESULTS ? smooth01(resultsT_ / 0.6f) : 0;
-        Vec3 e(w.x + 0.8f, w.y + 1.5f, w.z - back), t = w + Vec3((doubles_ ? -1.9f : -1.1f) * side, 0.85f, 0);  // mirando a +Z: la derecha es −X
-        cam.eye = lerpv(cam.eye, e, k);
-        cam.target = lerpv(cam.target, t, k);
-        cam.fov = lerpf(camFov_, 40.0f, k);
-    }
+    if (victory_.active()) victory_.camera(cam);
     if (state_ == ST_INTRO && !cfg_.demo) {
         // Presentación (estilo Resort): el frontón de Urteta desde lo alto de las gradas, junto a las columnas, mirando
         // al frontis con el tejado de madera encima; de ahí baja a la cancha
@@ -2139,6 +2123,30 @@ void PalaScene::draw() {
     fronton_.drawColumns(cam.eye);
     gfx::setFog(false);
     world.drawClouds();  // sin niebla: están más lejos de donde se cierra
+
+    if (victory_.active()) {
+        victory_.draw(world);
+        gfx::begin2D();
+        victory_.drawConfetti();
+        if (state_ == ST_RESULTS) {
+            drawResults();
+        } else {
+            char name[48], buf[64];
+            teamName(leader(), name, sizeof(name));
+            snprintf(buf, sizeof(buf), "%s: %s!", doubles_ ? txt::WINNERS : txt::WINNER, name);
+            victory_.drawTitle(buf);
+            if (paused_) drawPause();
+            if (paused_) sure_.draw(sure_.action == 2 ? txt::SURE_RESTART : txt::SURE_QUIT);
+            if (int m = missing()) {
+                snprintf(buf, sizeof(buf), txt::CONNECT_REMOTE, m);
+                drawConnectOverlay(buf, txt::REMOTE_LOST);
+            } else if (needsNunchuk()) {
+                drawConnectOverlay(txt::CONNECT_NUNCHUK, txt::NUNCHUK_NEEDED);
+            }
+        }
+        ui::fade(victory_.cut());
+        return;
+    }
 
     for (int i = 0; i < n_; i++) world.drawShadow(Vec3(pl_[i].pel.pos.x, court::floorY(pl_[i].pel.pos.x, pl_[i].pel.pos.z), pl_[i].pel.pos.z), 0.36f, 0.36f);
     if (ball_.live) {
@@ -2182,7 +2190,7 @@ void PalaScene::draw() {
     drawEffects2D();
     if (cfg_.demo) return;
     drawHud();
-    if (state_ == ST_RESULTS) drawResults();
+    if (state_ == ST_POINT && matchOver()) ui::fade(smooth01((stateT_ - (POINT_T - 0.25f)) / 0.2f));  // corte a la fiesta
     if (paused_) drawPause();
     if (paused_) sure_.draw(sure_.action == 2 ? txt::SURE_RESTART : txt::SURE_QUIT);
 }
@@ -2600,7 +2608,6 @@ void PalaScene::drawHud() {
         float a = 1.0f - smooth01((l.t - 0.9f) / 0.4f);
         font::draw(l.text, sx, sy - 30 - l.t * 26, 38 * l.size * pop + 2, l.color, rgba(0x30, 0x30, 0x38), ALIGN_CENTER, a);
     }
-    if (state_ == ST_RESULTS) return;
 
     // Marcador (estilo Wii Sports Resort: cápsula perla abombada con los dos nombres y los tantos grandes)
     if (cfg_.training) {
@@ -2726,12 +2733,6 @@ void PalaScene::drawHud() {
         float pw = font::width(txt::PALA_PLACE, 23) + 42;
         gfx::roundRect(W / 2 - pw / 2, 396, pw, 36, 18, withAlpha(UI_WHITE, 0.85f * a));
         font::plain(txt::PALA_PLACE, W / 2, 401, 23, withAlpha(UI_BLUE_DARK, a), ALIGN_CENTER);
-    } else if (state_ == ST_FINISH) {
-        float s = easeOutBack(clampv(stateT_ / 0.3f, 0.0f, 1.0f));
-        char name[48];
-        teamName(leader(), name, sizeof(name));
-        snprintf(buf, sizeof(buf), "%s: %s!", txt::WINNER, name);
-        ui::banner(buf, nullptr, 168, 1.0f, doubles_ ? s * 0.85f : s, UI_GOLD);
     }
 
     if (int m = missing()) {
@@ -2745,13 +2746,11 @@ void PalaScene::drawHud() {
 // Tarjeta "Nola jo" del entrenamiento: los controles de la pala
 
 void PalaScene::drawResults() {
-    // Panel a la derecha: a la izquierda, el ganador celebrándolo (la cámara lo pone ahí)
+    // Panel a la derecha: a la izquierda sigue la fiesta (Victory::showResults)
     const float W = gfx::screenW();
     char buf[64];
-    float a = smooth01(resultsT_ / 0.4f);
-    ui::fade(0.22f * a);
-    float pw = fminf(510.0f, W * 0.6f), ph = 82 + 2 * 68 + 86;
-    float px = W - pw - 22 + (1 - easeOutCubic(clampv(resultsT_ / 0.5f, 0.0f, 1.0f))) * 80, py = 40;
+    const float pw = fminf(440.0f, W * 0.6f), ph = 82 + 2 * 68 + 36;
+    float px = W - pw - 22 + (1 - easeOutCubic(clampv((resultsT_ - PARTY_PANEL_WAIT) / 0.5f, 0.0f, 1.0f))) * 480, py = 72;
     ui::panel(px, py, pw, ph);
     gfx::roundRectGradH(px + 14, py + 12, pw - 28, 44, 14, UI_SKY_L, UI_SKY_R);
     font::draw(txt::RESULTS, px + pw / 2, py + 17, 29, UI_WHITE, UI_BLUE_DARK, ALIGN_CENTER);
@@ -2778,17 +2777,14 @@ void PalaScene::drawResults() {
             biparetas += p.biparetas;
         }
         teamName(t, name, sizeof(name));
-        font::plain(name, px + 98, y + 4 + (doubles_ ? 3 : 0), doubles_ ? 23 : 27, UI_TEXT);
+        font::plain(name, px + 98, y + 4 + (doubles_ ? 3 : 0), font::fit(name, doubles_ ? 23 : 27, pw - 98 - 76), UI_TEXT);
         snprintf(buf, sizeof(buf), "%d", teamScore_[t]);
         font::draw(buf, px + pw - 28, y + 4, 30, UI_BLUE_DARK, UI_WHITE, ALIGN_RIGHT);
         snprintf(buf, sizeof(buf), txt::STATS_LINE, greats, biparetas);
         font::plain(buf, px + 98, y + 36, 16, UI_TEXT_LIGHT);
     }
     snprintf(buf, sizeof(buf), txt::LONGEST_RALLY, longestRally_);
-    font::plain(buf, px + pw / 2, py + ph - 78, 18, UI_TEXT_LIGHT, ALIGN_CENTER);
-    teamName(first, name, sizeof(name));
-    snprintf(buf, sizeof(buf), "%s: %s!", txt::WINNER, name);
-    font::draw(buf, px + pw / 2, py + ph - 48, doubles_ ? 25 : 30, UI_GOLD, rgba(0x80, 0x30, 0x10), ALIGN_CENTER, a);
+    font::plain(buf, px + pw / 2, py + ph - 34, 18, UI_TEXT_LIGHT, ALIGN_CENTER);
     float bw = (pw - 16) / 2, by = py + ph + 42;
     ui::menuButton(resultsMenu_, 0, px + bw / 2, by, bw, 56, txt::PLAY_AGAIN);
     ui::menuButton(resultsMenu_, 1, px + pw - bw / 2, by, bw, 56, txt::TO_MENU);

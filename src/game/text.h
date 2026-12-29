@@ -134,6 +134,7 @@ constexpr const char* NEXT = "Orain:";
 
 constexpr const char* RESULTS = "Emaitzak";
 constexpr const char* WINNER = "Irabazlea";
+constexpr const char* WINNERS = "Irabazleak";  // bikotea
 constexpr const char* PLAY_AGAIN = "Berriro jokatu";
 constexpr const char* TO_MENU = "Menura itzuli";
 constexpr const char* YOUR_TIME = "Zure denbora";

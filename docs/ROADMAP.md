@@ -31,6 +31,10 @@
 - [ ] Intro: verla en la Wii (que no se pare la imagen ni el sonido, el volumen `MUSIC_VOL`, `# perf`) y si el corte cae a tiempo en la tele
 - [x] Música en los menús: 15 canciones del usuario (quitó dos), con los comienzos que eligió él, en la SD, aleatorias, enviadas por WiFi (29/12/2026)
 - [ ] Música de los menús: en la Wii, mirar cuánto tarda el envío (78 MB), que no haya cortes al leer la SD, y el volumen (`MENU_MUSIC_VOL`)
+- [x] Pantalla de victoria en los dos deportes: ganadores bailando cada uno a su estilo, perdedores tristes detrás, grada de fiesta, confeti y
+  resultados a un lado; más público: frontón 18 → 64, plaza 29 → 72 (29/12/2026)
+- [ ] **Medir en la Wii** (`# perf`) el público nuevo, jugando y en la fiesta: `kvert` no cuenta las piezas de los Miis. Si va justo, bajar
+  `MAX_CROWD` / `MAX_SPECTATORS`
 - [ ] El azar del juego empieza igual en cada arranque (`srand` en `World::build`): decidir si se cambia
 - [ ] Pala: cuando la pelota pasa por encima de la grada, la cámara la sigue hasta los árboles y tapan media pantalla (visto en vídeo el 29/12/2026)
 - [ ] Pala, binaka: probar la Z en la Wii con dos personas y ver si 4 m de ventaja (`DOUBLES_HUMAN_PREF`) es mucho o poco; falta contarla en "Nola jokatu"

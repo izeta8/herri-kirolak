@@ -18,6 +18,7 @@ Scene* makeAizkoScene(const MatchConfig& cfg);
 Scene* makePalaScene(const MatchConfig& cfg);
 Scene* makeWhipTestScene();  // pala: prueba del latigazo
 Scene* makePanoramaScene(bool fronton);
+Scene* makeDancesScene();       // prueba: los bailes y los lamentos de la victoria
 Scene* makePelotariShowcase();  // prueba: animaciones del pelotari de cerca
 
 // Escenario compartido (se construye una vez)

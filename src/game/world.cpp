@@ -1,5 +1,6 @@
 #include "game/world.h"
-#include "game/mii/mii.h"
+#include "engine/tuning.h"
+#include "game/party.h"
 #include "game/palette.h"
 #include "engine/gfx.h"
 
@@ -538,26 +539,27 @@ void World::build(unsigned seed) {
         s.phase = frand(0, 6.28f);
         s.jump = 0;
         s.jumpV = 0;
-        // 10 aspectos distintos repartidos (para no llenar la caché de modelos)
-        k = k % 10;
-        s.look.color = (u8)((k * 5 + 1) % NUM_COLORS);
-        s.look.skin = (u8)(k % 3);
-        s.look.hair = (u8)((k * 3) % NUM_HAIRS);
-        s.look.style = (u8)((k * 7) % NUM_HAIR_STYLES);
-        s.look.txapela = (k % 4) == 0;
-        s.look.casual = 1;
-        // Con Miis en la consola, el público son esos Miis (repetidos si hay pocos)
-        if (mii::userCount() > 0) s.look.user = (s8)((numSpectators_ * 7 + 3) % mii::userCount());
+        s.home = p;
+        s.look = party::crowdLook(k);
         s.model = nullptr;
     };
     int k = 0;
-    for (int row = 0; row < 3; row++)
-        for (int i = 0; i < 6; i++) add(Vec3(-7.6f - row * 1.24f, 0.36f + row * 0.76f, -9.0f + i * 3.4f + row * 1.1f + frand(-0.3f, 0.3f)), k++);
-    for (int i = 0; i < 6; i++) add(Vec3(7.9f + frand(-0.3f, 0.3f), 0, -10.0f + i * 3.6f + frand(-0.5f, 0.5f)), k++);
-    for (int i = 0; i < 5; i++) add(Vec3(-4.4f + i * 2.2f + frand(-0.3f, 0.3f), 0, -18.6f + frand(-0.3f, 0.3f)), k++);
+    for (int row = 0; row < 5; row++, k += 5)  // las gradas, llenas (k += 5: los que se repiten no quedan en columna)
+        for (int i = 0; i < 9; i++) add(Vec3(-7.6f - row * 0.62f, 0.36f + row * 0.38f, -11.8f + i * 2.55f + (row & 1) * 1.2f + frand(-0.35f, 0.35f)), k++);
+    for (int i = 0; i < 13; i++) add(Vec3(7.9f + (i & 1) * 0.7f + frand(-0.2f, 0.2f), 0, -11.0f + i * 1.75f + frand(-0.3f, 0.3f)), k++);
+    for (int i = 0; i < 14; i++) add(Vec3(-6.2f + i * 0.95f + frand(-0.2f, 0.2f), 0, -18.6f - (i & 1) * 0.8f + frand(-0.2f, 0.2f)), k++);
 }
 
 void World::cheer(float seconds) { cheerT_ = fmaxf(cheerT_, seconds); }
+void World::party(bool on) {
+    if (on == party_) return;
+    party_ = on;
+    for (int i = 0; i < numSpectators_; i++) {
+        Spectator& s = spectators_[i];
+        s.pos = s.home;
+        if (on && s.home.y > 0.1f) s.pos.z = clampv(PARTY_Z + (s.home.z - PARTY_Z) * tuning::PARTY_GATHER, -12.6f, 10.6f);
+    }
+}
 void World::clapLight(float seconds) { clapT_ = fmaxf(clapT_, seconds); }
 
 void World::update(float dt) {
@@ -625,14 +627,19 @@ void World::draw() {
 
     for (int i = 0; i < numSpectators_; i++) {
         Spectator& s = spectators_[i];
-        s.model = characterCache(s.look);  // en cada frame: así la caché sabe que está en uso
-        if (hidden(s)) continue;
+        s.model = hidden(s) || !party::onScreen(s.pos) ? nullptr : characterCache(s.look);  // en cada frame: así la caché sabe que está en uso
+        if (!s.model) continue;
         drawShadow(s.pos, 0.3f, 0.3f);
     }
     for (int i = 0; i < numSpectators_; i++) {
         Spectator& s = spectators_[i];
-        if (hidden(s)) continue;
+        if (!s.model) continue;
         CharacterPose p;
+        if (party_) {
+            party::fan(i * 7 / 3, time_, s.phase, s.pos, s.home.y > 0.1f ? PI / 2 : s.yaw, p);
+            drawCharacter(*s.model, p);
+            continue;
+        }
         p.pos = s.pos + Vec3(0, s.jump, 0);
         p.yaw = s.yaw + sinf(time_ * 0.9f + s.phase) * 0.14f;
         p.lean = sinf(time_ * 1.7f + s.phase) * 0.05f;

@@ -29,7 +29,10 @@ public:
     void dodge(const Vec3& p);  // un pelotari en la grada: los que tiene al lado se apartan
     void clap(float seconds) { clapT_ = fmaxf(clapT_, seconds); }
 
-    static constexpr int MAX_CROWD = 18;
+    // La fiesta del final: la grada se junta alrededor de z y baila (hasta el final de la partida)
+    void party(float z);
+
+    static constexpr int MAX_CROWD = 64;
 
 private:
     struct Fan {
@@ -41,4 +44,5 @@ private:
     Fan fans_[MAX_CROWD];
     int numFans_ = 0;
     float time_ = 0, cheerT_ = 0, clapT_ = 0;
+    bool party_ = false;
 };
