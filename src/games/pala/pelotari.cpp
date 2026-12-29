@@ -1,11 +1,15 @@
 #include "games/pala/pelotari.h"
 #include "engine/tuning.h"
 
-static Mesh s_pala;
+static Mesh s_pala, s_palaMarks;
 
-static const float BLADE_LEN = 0.36f;     // pala de madera: hoja de 36 cm…
-static const float BLADE_W = 0.095f;      // …por 9,5 de ancho
-static const float BLADE_Y = 0.09f;       // donde empieza la hoja (desde la mano)
+// Paleta de madera de la foto del usuario (m, desde la mano hacia la punta): mango con talón, cuello que se va abriendo y
+// cabeza redonda con agujeros
+static const float PALA_END = -0.11f, PALA_TIP = 0.47f;
+static const float PALA_MID = 0.34f;      // centro de la cabeza
+static const float PALA_HEAD_R = 0.086f;
+static const float PALA_T = 0.012f;       // medio grueso
+static const float MARKS_MIN_PX = 90.0f;  // píxeles por metro (portada: ~115): más lejos, agujeros y sello serían de ~1 px y parpadearían
 static const float FOLLOW_TIME = 0.32f;   // del impacto al final del golpe
 static const float THETA_BACK = -1.45f;   // pala atrás (preparada)
 static const float THETA_CONTACT = 0.1f;  // a la altura de la pelota, un poco por delante
@@ -19,20 +23,80 @@ static const float THIGH = 2.13f * tuning::MII_BODY_UNIT, SHIN = 1.75f * tuning:
 static void buildPala() {
     if (s_pala.valid()) return;
     MeshBuilder b;
-    const Color wood = rgba(0xE4, 0xB8, 0x78), edge = rgba(0xB0, 0x7C, 0x44), grip = rgba(0xF4, 0xF2, 0xEC);
-    const Color tape = rgba(0xD8, 0x30, 0x28);
-    // Mango con cinta a lo largo de +Y desde la mano; hoja plana en el plano XY que golpea con la cara +Z
-    b.cylinder(Vec3(0, -0.07f, 0), 0.018f, 0.018f, 0.16f, grip, grip, 10, true);
-    b.cylinder(Vec3(0, -0.075f, 0), 0.021f, 0.021f, 0.02f, tape, tape, 10, true);
-    b.box(Vec3(0, BLADE_Y + BLADE_LEN / 2, 0), Vec3(BLADE_W / 2, BLADE_LEN / 2, 0.012f), wood);
-    // canto más oscuro y punta redondeada
-    b.box(Vec3(BLADE_W / 2, BLADE_Y + BLADE_LEN / 2, 0), Vec3(0.004f, BLADE_LEN / 2, 0.0125f), edge);
-    b.box(Vec3(-BLADE_W / 2, BLADE_Y + BLADE_LEN / 2, 0), Vec3(0.004f, BLADE_LEN / 2, 0.0125f), edge);
-    b.xf = Xf().translate(Vec3(0, BLADE_Y + BLADE_LEN, 0)).rotateX(PI / 2);
-    b.cylinder(Vec3(0, -0.012f, 0), BLADE_W / 2, BLADE_W / 2, 0.024f, edge, wood, 16, true);
-    b.xf = Xf();
-    b.box(Vec3(0, BLADE_Y + 0.015f, 0), Vec3(BLADE_W / 2 - 0.018f, 0.02f, 0.014f), edge);
+    const Color wood = rgba(0xF2, 0xC8, 0x8A), edge = rgba(0xCC, 0x86, 0x54);
+    // Contorno por filas: y, borde izquierdo y derecho. La cara plana (plano XY) golpea con +Z
+    struct Row { float y, l, r; };
+    static const Row LOW[] = {
+        {PALA_END, -0.022f, 0.048f},        {PALA_END + 0.012f, -0.024f, 0.056f}, {PALA_END + 0.028f, -0.024f, 0.052f},
+        {PALA_END + 0.042f, -0.023f, 0.034f}, {PALA_END + 0.058f, -0.022f, 0.024f}, {0.02f, -0.022f, 0.022f},
+        {0.09f, -0.025f, 0.025f},           {0.16f, -0.033f, 0.033f},             {0.22f, -0.047f, 0.047f},
+        {0.27f, -0.064f, 0.064f},           {0.32f, -0.079f, 0.079f},             {0.355f, -0.085f, 0.085f}};
+    std::vector<Row> rows(LOW, LOW + sizeof(LOW) / sizeof(LOW[0]));
+    const float cy = PALA_TIP - PALA_HEAD_R;
+    for (int i = 0; i <= 7; i++) {  // la punta, media circunferencia
+        const float a = i * PI / 14;
+        const float w = fmaxf(PALA_HEAD_R * cosf(a), 0.001f);
+        rows.push_back({cy + PALA_HEAD_R * sinf(a), -w, w});
+    }
+    // Contorno cerrado: sube por la derecha y baja por la izquierda
+    std::vector<Vec3> out;
+    for (size_t i = 0; i < rows.size(); i++) out.push_back(Vec3(rows[i].r, rows[i].y, 0));
+    for (size_t i = rows.size(); i-- > 0;) out.push_back(Vec3(rows[i].l, rows[i].y, 0));
+    const int N = (int)out.size();
+    std::vector<Vec3> in(N), dirs(N);
+    for (int i = 0; i < N; i++) {
+        const Vec3 d = normalize(out[(i + 1) % N] - out[(i + N - 1) % N]);
+        dirs[i] = Vec3(d.y, -d.x, 0);  // hacia fuera
+        in[i] = out[i] - dirs[i] * 0.005f;
+    }
+    const int R = (int)rows.size();
+    for (int side = -1; side <= 1; side += 2) {
+        const Vec3 n(0, 0, side), z(0, 0, side * PALA_T), zb(0, 0, side * PALA_T * 0.55f);
+        for (int i = 0; i + 1 < R; i++)
+            b.quad(in[N - 1 - i] + z, in[i] + z, in[i + 1] + z, in[N - 2 - i] + z, wood, n);
+        for (int i = 0; i < N; i++) {  // canto redondeado
+            const int j = (i + 1) % N;
+            b.quad(in[i] + z, in[j] + z, out[j] + zb, out[i] + zb, mixColor(wood, edge, 0.45f), dirs[i] + dirs[j] + n);
+        }
+    }
+    const Vec3 e(0, 0, PALA_T * 0.55f);
+    for (int i = 0; i < N; i++) {
+        const int j = (i + 1) % N;
+        b.quad(out[i] - e, out[j] - e, out[j] + e, out[i] + e, edge, dirs[i] + dirs[j]);
+    }
     b.build(s_pala);
+
+    // Agujeros y sello verde (dibujo propio, sin la marca de la foto), por las dos caras
+    MeshBuilder m;
+    const Color hole = rgba(0x8E, 0x5C, 0x38), green = rgba(0x1E, 0x9A, 0x74);
+    static const float HOLES[][2] = {{-0.022f, 0.062f}, {0.022f, 0.062f}, {-0.05f, 0.03f}, {0, 0.032f},  {0.05f, 0.03f},   {-0.025f, 0.002f},
+                                     {0.025f, 0.002f},  {-0.052f, -0.026f}, {0, -0.028f}, {0.052f, -0.026f}, {-0.026f, -0.056f}, {0.026f, -0.056f}};
+    for (int side = -1; side <= 1; side += 2) {
+        const Vec3 n(0, 0, side);
+        const float z = side * (PALA_T + 0.0012f);
+        auto oval = [&](float y, float rx, float ry, float inner, Color c) {
+            const int K = 14;
+            for (int k = 0; k < K; k++) {
+                const float a0 = k * 2 * PI / K, a1 = (k + 1) * 2 * PI / K;
+                const Vec3 o0(cosf(a0) * rx, y + sinf(a0) * ry, z), o1(cosf(a1) * rx, y + sinf(a1) * ry, z);
+                const Vec3 i0(cosf(a0) * rx * inner, y + sinf(a0) * ry * inner, z), i1(cosf(a1) * rx * inner, y + sinf(a1) * ry * inner, z);
+                b.quad(i0, o0, o1, i1, c, n);
+            }
+        };
+        b.clear();
+        oval(0.225f, 0.03f, 0.021f, 0.8f, green);
+        oval(0.231f, 0.008f, 0.009f, 0.0f, green);
+        b.box(Vec3(0, 0.217f, z), Vec3(0.0025f, 0.009f, 0.0003f), green);
+        m.v.insert(m.v.end(), b.v.begin(), b.v.end());
+        for (const float* h : HOLES) {
+            const Vec3 c(h[0], cy + h[1] - 0.012f, z);
+            for (int k = 0; k < 8; k++) {
+                const float a0 = k * PI / 4, a1 = (k + 1) * PI / 4;
+                m.tri(c, c + Vec3(cosf(a0), sinf(a0), 0) * 0.0078f, c + Vec3(cosf(a1), sinf(a1), 0) * 0.0078f, hole, n);
+            }
+        }
+    }
+    m.build(s_palaMarks);
 }
 
 void Pelotari::setup(const Appearance& look) {
@@ -181,8 +245,8 @@ void Pelotari::computePose(CharacterPose& pose, Xf& palaXf) {
     Vec3 normal = normalize(tangent - axis * dot(tangent, axis));
     palaXf = root * Xf::fromBasis(hand, cross(axis, normal), axis, normal);
     pose.handR = root.apply(hand);
-    tip_ = palaXf.apply(Vec3(0, BLADE_Y + BLADE_LEN, 0));
-    mid_ = palaXf.apply(Vec3(0, BLADE_Y + BLADE_LEN * 0.55f, 0));
+    tip_ = palaXf.apply(Vec3(0, PALA_TIP, 0));
+    mid_ = palaXf.apply(Vec3(0, PALA_MID, 0));
 
     // Mano izquierda: suelta la pelota en el saque; corriendo, braceo; si no, por delante del cuerpo
     Vec3 handL(0.24f, 0.78f + 0.06f * s * run_, 0.16f + 0.12f * s * run_);
@@ -203,4 +267,6 @@ void Pelotari::draw() {
     computePose(pose, palaXf);
     drawCharacter(*model, pose);
     gfx::drawMesh(s_pala, palaXf);
+    float x0, y0, x1, y1;
+    if (gfx::project(pos, x0, y0) && gfx::project(pos + Vec3(0, 1, 0), x1, y1) && y0 - y1 > MARKS_MIN_PX) gfx::drawMesh(s_palaMarks, palaXf);
 }

@@ -125,7 +125,8 @@ Pala, dar a la pelota (`pala_scene.cpp`): `tryHit` usa `Player::assist` (`ASSIST
 - `ball` — `Ball`: física con subpasos (suelo, frontis, pared izquierda, rebote) y estado de la jugada (`needFrontis`,
   `bounces`, `drop` = saque botado). `step()` devuelve eventos con el estado de ese instante; las reglas las aplica la
   escena. `BallPath::predict()` simula hacia delante (con botes y tiempo desde el bote: volea / bote pronto).
-- `pelotari` — `Pelotari`: Mii mirando al frontis (−Z) con la pala en la mano derecha. Piernas con los huesos del cuerpo
+- `pelotari` — `Pelotari`: Mii mirando al frontis (−Z) con la pala en la mano derecha (`buildPala`: contorno por filas; agujeros y
+  sello, en malla aparte que solo se dibuja de cerca, `MARKS_MIN_PX`). Piernas con los huesos del cuerpo
   de Resort (`CharacterPose::legL/legR/kneeL/kneeR`): espera flexionado, carrera, plantado (ya no se usa en la partida), paso al golpear.
   `swing(lado, altura, contactoEn, fuerza)` hace que la pala llegue a la pelota justo en el impacto (se reajusta si ya
   iba). Celebración y lamento (`setMood`). `palaTip()/palaCenter()` para la estela.
