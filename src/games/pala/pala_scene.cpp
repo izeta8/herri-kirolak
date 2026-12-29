@@ -747,7 +747,7 @@ int PalaScene::secondContact(const Player& p, int first) const {
     return best;
 }
 
-// La CPU que no falla: el primer punto cómodo tras el bote al que llega (también tras la pared de atrás o en la grada); si no
+// La CPU lista: el primer punto cómodo tras el bote al que llega (también tras la pared de atrás o en la grada); si no
 // llega a ninguno, de volea; y si tampoco, el que menos se le escapa. −1 si no hay
 int PalaScene::sureContact(const Player& p, float speed) const {
     int best = -1;
@@ -1108,7 +1108,7 @@ void PalaScene::doHit(int i, const HitInfo& h) {
     const bool safe = p.helped() && !serve;
     const bool wild = safe && h.type == SHOT_LONG && h.zone == ZONES - 1 && !h.unsure && h.strength >= RISK_STRENGTH && frand() < RISK_OUT;
     const bool in = p.helped() && h.zone == 0;  // morado: siempre dentro
-    const bool sure = !p.helped() && levelOf(i).sure;  // la CPU que no falla, también
+    const bool sure = !p.helped() && frand() < levelOf(i).sure;  // la CPU, según su nivel
     Vec3 v = sure ? Vec3() : in ? inShot(P, u, vh, depth, serve) : wild ? wildShot(P, u) : safe ? safeShot(P, u, vh, depth) : solveShot(P, aimPoint(u, 0), vh, depth, p.helped());
 #ifdef DEMO_VIDEO
     // Vídeo: cuando el rival puede, le manda una que hay que ir a buscar a la grada
@@ -1540,7 +1540,7 @@ void PalaScene::updateBot(int i, float dt) {
             int pick = ball_.drop ? plannedContact() : -1;
             bool tryBp = !ball_.drop && frand() < lv.risk * 0.25f;
             bool tryVolley = !ball_.drop && !tryBp && frand() < lv.risk * 0.2f;
-            if (lv.sure && !ball_.drop) pick = sureContact(p, lv.speed), tryBp = tryVolley = false;
+            if (!ball_.drop && frand() < lv.smart) pick = sureContact(p, lv.speed), tryBp = tryVolley = false;
             for (int k = 0; k < path_.n && pick < 0; k++) {
                 if (!path_.ok[k] || path_.p[k].z > COURT_LEN - 0.3f || path_.p[k].z < 3.0f) continue;
                 float y = overFloor(path_.p[k]);

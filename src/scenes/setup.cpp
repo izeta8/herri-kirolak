@@ -311,12 +311,12 @@ void SetupScene::draw() {
         case STEP_LEVEL: {
             ui::header(txt::COMPETITION, spIcon);
             font::draw(txt::CPU_LEVEL, W / 2, 104, 34, UI_TEXT, UI_WHITE, ALIGN_CENTER);
-            const Color lc[tuning::NUM_LEVELS] = {UI_GREEN, UI_BLUE, UI_RED, UI_GOLD};
-            const float step = fminf(166.0f, (W - 24) / tuning::NUM_LEVELS);
+            const Color lc[tuning::NUM_LEVELS] = {UI_GREEN, UI_BLUE, UI_RED};
+            const float step = 204.0f;
             for (int i = 0; i < tuning::NUM_LEVELS; i++) {
                 float x = W / 2 + (i - (tuning::NUM_LEVELS - 1) * 0.5f) * step + slide;
-                ui::menuButton(menu_, i, x, 252, step - 14, 114, txt::LEVELS[i]);
-                // De 1 a 4 estrellas doradas debajo del botón
+                ui::menuButton(menu_, i, x, 252, step - 20, 114, txt::LEVELS[i]);
+                // 1, 2 o 3 estrellas doradas debajo del botón
                 for (int s = 0; s <= i; s++) {
                     float sx = x + (s - i * 0.5f) * 26.0f;
                     ui::drawIcon(ui::ICON_STAR, sx, 336, 22, lc[i]);

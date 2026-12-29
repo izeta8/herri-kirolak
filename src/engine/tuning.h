@@ -207,7 +207,7 @@ constexpr float RALLY_GAIN_SOFT = 0.7f, RALLY_GAIN_STRONG = 1.3f;  // × lo que 
 constexpr float RALLY_RED_KEEP = 0.5f;     // un golpe en rojo se queda con esta parte de lo acumulado
 constexpr float RALLY_FULL_S = 0.5f;       // fuerza desde la que el golpe lleva toda la velocidad acumulada; más flojo, menos: la amortigua
 constexpr float RALLY_MAX = 0.8f;          // tope: +80 %
-constexpr float RALLY_CPU[4] = {0.3f, 0.6f, 1.0f, 1.0f};  // × lo que suma la CPU: en Erraza no acelera apenas a quien empieza
+constexpr float RALLY_CPU[3] = {0.3f, 0.6f, 1.0f};  // × lo que suma la CPU: en Erraza no acelera apenas a quien empieza
 constexpr float PLAYER_SPEED = 6.5f;       // m/s corriendo con el stick
 constexpr float PLAYER_ACCEL = 14.0f;      // suavizado de la carrera
 constexpr float PLAYER_GAP = 0.8f;         // m: los dos pelotaris no se acercan más que esto
@@ -229,24 +229,24 @@ constexpr int ARC_DOTS = 14;               // puntos como mucho
 constexpr float ARC_R = 0.06f;            // m: radio de cada punto…
 constexpr float ARC_MIN_PX = 3.4f;         // …y su mínimo en pantalla
 constexpr bool SHOW_LANDING = true;        // marca dónde va a botar la pelota (ayuda; se puede quitar en Aukerak)
-// CPU por niveles (0 erraza, 1 normala, 2 zaila, 3 txapelduna)
+// CPU por niveles (0 erraza, 1 normala, 2 zaila: casi nunca falla)
 struct BotLevel {
     float timingNoise;  // s de error en el momento del golpe
     float distNoise;    // m de error al colocarse
     float speed;        // × PLAYER_SPEED
     float mistake;      // probabilidad de un golpe muy a destiempo
     float risk;         // 0..1: cuánto busca la pared, el ancho y las dejadas
-    bool sure;          // no falla: sus golpes siempre botan dentro y elige la ocasión a la que llega
+    float sure;         // probabilidad de que un golpe suyo vaya seguro dentro (el resto, con todo su error)
+    float smart;        // probabilidad de elegir la ocasión a la que llega (tras la pared de atrás, en la grada…), no la primera
 };
-constexpr int NUM_LEVELS = 4;
+constexpr int NUM_LEVELS = 3;
 constexpr BotLevel BOT_LEVELS[NUM_LEVELS] = {
-    {0.07f, 0.35f, 0.75f, 0.14f, 0.15f, false},
-    {0.045f, 0.2f, 0.88f, 0.07f, 0.45f, false},
-    {0.025f, 0.1f, 1.0f, 0.03f, 0.8f, false},
-    {0.012f, 0.05f, 1.0f, 0.0f, 0.8f, true},
+    {0.07f, 0.35f, 0.75f, 0.14f, 0.15f, 0.0f, 0.0f},
+    {0.05f, 0.2f, 0.85f, 0.08f, 0.45f, 0.65f, 0.8f},
+    {0.012f, 0.05f, 1.0f, 0.0f, 0.8f, 1.0f, 1.0f},
 };
 constexpr float BOT_MISTAKE_NOISE = 0.13f;
-constexpr float BOT_SURE_MARGIN = 0.2f;   // s de sobra con los que quiere llegar la CPU que no falla
+constexpr float BOT_SURE_MARGIN = 0.2f;   // s de sobra con los que quiere llegar la CPU lista
 // Cámara isométrica (desde atrás a la derecha, en alto) con zoom según la distancia de la pelota al frontis
 constexpr float CAM_DIR_X = 0.3f, CAM_DIR_Y = 0.38f, CAM_DIR_Z = 0.8f;  // del objetivo a la cámara (se normaliza)
 constexpr float CAM_FOV = 30.0f;

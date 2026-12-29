@@ -148,7 +148,7 @@ tiene una ventana más corta, pero la pelota sale más rápida y el rival tiene 
 el amarillo la deja igual, el rojo la baja a la mitad. Un golpe flojo no lleva toda la velocidad acumulada: la amortigua;
 en el tanto siguiente vuelve a la base.
 
-**6. CPU por niveles.** Erraza / Normala / Zaila / Txapelduna, que casi nunca falla (se elige al preparar el partido). El nivel cambia su error de tiempo,
+**6. CPU por niveles.** Erraza / Normala / Zaila, que casi nunca falla (se elige al preparar el partido). El nivel cambia su error de tiempo,
 su velocidad, lo que arriesga (chapa, pared) y lo bien que se coloca. La difícil busca la pared y la chapa.
 
 **7. Cámara isométrica, mucho más cerca (16/10).** Fija en diagonal desde **atrás y a la derecha** (lado de la grada),
