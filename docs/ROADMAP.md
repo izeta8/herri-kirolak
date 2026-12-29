@@ -25,6 +25,8 @@
   gusta la segunda diana (`GUIDE_GHOST_A`) y la cámara más abierta que necesita
 - [x] Pala: la grada tiene suelo; se sube a saltos y la pelota bota en ella (29/12/2026)
 - [ ] Pala: probar en la Wii subir a la grada (sale sobre todo con biparetas fuertes; ~2,5 % de los golpes al azar) y mirar `# perf`
+- [x] Pala, binaka: pedir la pelota con Z ("Nirea!") y más preferencia de la persona sobre su CPU (29/12/2026)
+- [ ] Pala, binaka: probar la Z en la Wii con dos personas y ver si 4 m de ventaja (`DOUBLES_HUMAN_PREF`) es mucho o poco; falta contarla en "Nola jokatu"
 - [ ] Pala: validar en la Wii la contracancha ancha (jugar pelotas que se van a la derecha tras botar)
 - [ ] Pala: ver en la tele, desde el sofá, si la marca de bote y la diana no se confunden
 - [ ] Pala: grabar golpes de derecha y de revés (Aukerak → Kolpe proba) y ajustar `WHIP_SIDE_*`

@@ -194,6 +194,7 @@ constexpr const char* FALTA = "Falta!";
 constexpr const char* PASA = "Pasa!";
 constexpr const char* SHORT = "Motz!";
 constexpr const char* MISS = "Huts!";
+constexpr const char* MINE = "Nirea!";  // binaka: pide la pelota con Z
 constexpr const char* POINT_FOR = "Tantoa: %s";
 constexpr const char* SERVE = "Sakea";
 constexpr const char* SERVE_HOW = "Sakatu A eta jo";

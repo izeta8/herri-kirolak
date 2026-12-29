@@ -103,6 +103,9 @@ del Wii Remote · derecha/revés automático según el lado de la pelota · saqu
 - Calidad alta → la pelota va a donde se apunta, rápida y baja. Calidad baja → sale floja, alta y desviada; muy baja →
   chapa o fuera. Se ve con el color de la zona (chispa y anillo) y, si es excelente, *Bikain!*
 
+**Binaka, a quién le toca (29/12, del usuario).** Al más cerca, con 4 m de ventaja para la persona sobre su CPU. Con **Z** se pide la del compañero
+("Nirea!"): la diana pasa a ser suya. Al que puede pedirla le sale una Z al lado.
+
 **2. Apuntar con las flechas izquierda/derecha (20/12, del usuario; antes puntero + Z, y antes Z + stick).** El
 Nunchuk **solo mueve** al pelotari por la cancha (tiene que estar físicamente bien colocado para llegar a la pelota).
 Las **flechas izquierda/derecha** de la cruceta mueven una **mira sobre las paredes**, por un recorrido continuo que va

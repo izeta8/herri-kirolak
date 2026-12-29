@@ -6,7 +6,8 @@
 //    golpear (teamHitter_) y si no, se queda en su sitio: delante o atrás, al revés que su compañero.
 // Controles (los mismos para el mando y la CPU, en Ctl):
 //  - stick del Nunchuk (obligatorio): moverse. Hay que colocarse para que la pelota pase a la distancia de la pala.
-//    El Nunchuk solo sirve para moverse. Una guía en el suelo (humanos) marca dónde ponerse y, cerrándose, cuándo
+//  - Z del Nunchuk (binaka): "nirea!", pedir la pelota que le tocaba al compañero (claim).
+//    Una guía en el suelo (humanos) marca dónde ponerse y, cerrándose, cuándo
 //    golpear (updateGuide / drawGuides).
 //  - flechas izquierda/derecha del Wii Remote: mueven la mira por el frontis y la pared izquierda (biparetas); se
 //    queda donde se deja. Se ven las miras de todos, también la de la CPU.
@@ -57,6 +58,7 @@ struct Ctl {
     float aimMove = 0;     // mira: velocidad con la flecha mantenida (u/s)
     int type = SHOT_MID;   // tipo de golpe
     bool aDown = false;    // A: sacar
+    bool claim = false;    // Z: pedir la pelota (binaka)
     bool whipStart = false, whip = false;
     float strength = 0;
     float peakG = 0;  // pico del latigazo (g)
@@ -143,6 +145,7 @@ struct Player {
     int greats = 0, biparetas = 0;
     float vy = 0;            // saltando los escalones de la grada
     bool onStand = false;    // ya ha subido en este tanto (el público lo celebra una vez)
+    float claimT = 0;    // s que sigue valiendo haberla pedido antes de que golpee el rival
     float wrongT = 0;    // s que queda del aviso "dale por el otro lado"
     // estela de la pala
     Vec3 swTip[SWOOSH_N], swMid[SWOOSH_N];
@@ -258,6 +261,8 @@ private:
     int leader() const { return teamScore_[0] >= teamScore_[1] ? 0 : 1; }
     void teamName(int t, char* buf, int len) const;
     int pickHitter(int t) const;
+    bool canClaim(int i) const;
+    void claim(int i);
     Vec3 rolePos(int i) const;
     bool isFront(int i) const;
     bool needsNunchuk() const;
@@ -412,12 +417,52 @@ int PalaScene::pickHitter(int t) const {
     for (int k = 0; k < 2; k++) {
         int m = member(t, k);
         float d = length(Vec3(at.x - pl_[m].pel.pos.x, 0, at.z - pl_[m].pel.pos.z)) - (pl_[m].bot ? 0 : DOUBLES_HUMAN_PREF);
+        if (pl_[m].claimT > 0) d -= 100;  // la ha pedido
+#ifdef DEMO_CLAIM
+        if (m != 0) d -= 50;  // prueba: siempre le toca al compañero del mando 1
+#endif
         if (d < bestD) {
             bestD = d;
             best = m;
         }
     }
     return best;
+}
+
+// Binaka: ¿puede pedir i la pelota que le toca a su compañero? No si el otro ya le está dando, si se va fuera o si no queda tiempo
+bool PalaScene::canClaim(int i) const {
+    if (!doubles_ || pl_[i].bot || state_ != ST_RALLY || !rally_ || !ball_.live || ball_.drop || mustTeam_ != team(i) || teamHitter_ == i) return false;
+    const Player& mate = pl_[teamHitter_];
+    if (mate.pending || mate.pel.beforeContact()) return false;
+    if (path_.landing >= 0 && path_.land.x > XR) return false;
+    for (int k = path_.n - 1; k >= 0 && (k + 1) * BallPath::DT >= CLAIM_MIN_T; k--)
+        if (path_.ok[k]) return true;
+    return false;
+}
+
+// "Nirea!": la pelota pasa a ser suya; la diana del compañero se apaga y sale la de quien la pide
+void PalaScene::claim(int i) {
+    if (!canClaim(i)) {
+        if (doubles_ && rally_ && mustTeam_ != team(i)) pl_[i].claimT = CLAIM_EARLY_T;  // aún no ha golpeado el rival: se le guarda
+        return;
+    }
+    Player& p = pl_[i];
+    Player& mate = pl_[teamHitter_];
+    path_.predict(ball_, 4.5f, sinceBounce_);
+    p.nCh = p.guideTry = 0;
+    p.firstGone = p.guideDone = false;
+    planGuide(i);
+    if (p.nCh == 0 || p.ch[p.nCh - 1].at - ballT_ < CLAIM_MIN_T) {
+        p.nCh = 0;
+        return;
+    }
+    mate.nCh = mate.guideTry = 0;
+    mate.firstGone = mate.guideDone = false;
+    mate.botPlanned = mate.botStarted = mate.botDone = false;
+    teamHitter_ = i;
+    addLabel(txt::MINE, p.pel.pos + Vec3(0, 2.7f, 0), WII_P_COLORS[p.pad]);
+    audio::play(SFX_MOVE, 0.6f, 1.5f);
+    telemetry::note("pala nirea");
 }
 
 bool PalaScene::needsNunchuk() const {
@@ -444,6 +489,7 @@ void PalaScene::resetPositions() {
         p.pending = false;
         p.vy = 0;
         p.onStand = false;
+        p.claimT = 0;
         p.nCh = 0;
         p.botPlanned = p.botStarted = p.botDone = false;
         p.botWait = frand(0.9f, 1.5f);
@@ -1066,6 +1112,8 @@ void PalaScene::doHit(int i, const HitInfo& h) {
     teamHitter_ = pickHitter(mustTeam_);
     p.flashAt = p.guideAt;
     if (teamHitter_ == i) p.guideA = p.ghostA = 0;  // entrenamiento: la siguiente también es suya y sale en otro sitio
+    if (pl_[teamHitter_].claimT > 0) addLabel(txt::MINE, pl_[teamHitter_].pel.pos + Vec3(0, 2.7f, 0), WII_P_COLORS[pl_[teamHitter_].pad]);
+    for (int k = 0; k < n_; k++) pl_[k].claimT = 0;
     planGuide(teamHitter_);
     if (simHuman() && pl_[teamHitter_].nCh > 0) {
         const Player& q = pl_[teamHitter_];
@@ -1275,11 +1323,21 @@ void PalaScene::readHuman(int i, float dt) {
     if (state_ == ST_SERVE && stateT_ < 0.5f) c.type = p.pad % 3;  // cada uno con un golpe distinto elegido: cada indicador tiene que enseñar el suyo
 #endif
     c.aDown = (in.down & WPAD_BUTTON_A) != 0;
+    c.claim = (in.down & WPAD_NUNCHUK_BUTTON_Z) != 0;
     c.whipStart = in.whipStart;
     c.whip = in.whip.happened;
     c.strength = in.whip.strength;
     c.peakG = in.whip.peakG > 0 ? in.whip.peakG : WHIP_FULL_G;  // (los golpes de prueba con botones no traen pico)
     c.side = in.whip.side;
+#ifdef DEMO_CLAIM
+    // Prueba sin teclas: cada persona pide todas las pelotas que le tocan a su compañero, un momento después de que salgan
+    {
+        static float wait[MAXP] = {};
+        float& w = wait[i];
+        w = canClaim(i) ? w + 1.0f / 60 : 0;
+        if (w > 0.5f) c.claim = true, w = 0;
+    }
+#endif
 #ifdef DEMO_SERVE
     // Prueba sin teclas: el mando 1 saca una y otra vez: normal, dejada, largo, golpe pronto y por el lado malo
     if (p.pad == 0) {
@@ -1561,6 +1619,7 @@ void PalaScene::updatePlayer(int i, float dt) {
             pel.swing(side, ball_.pos.y, p.bot ? 0.09f : WHIP_TO_HIT, fmaxf(c.strength, 0.5f));  // la pala ya va hacia la pelota
             audio::play(SFX_WHOOSH, 0.3f, frand(1.15f, 1.3f), clampv(pel.pos.x / 6.0f, -1.0f, 1.0f));
         }
+        if (c.claim) claim(i);
         if (c.whip) tryHit(i);
     }
 
@@ -1602,6 +1661,7 @@ void PalaScene::updatePlayer(int i, float dt) {
     }
     pel.update(dt);
     p.wrongT = fmaxf(0.0f, p.wrongT - dt);
+    p.claimT = fmaxf(0.0f, p.claimT - dt);
 
     // Estela de la pala mientras golpea (posiciones del frame anterior, en el mundo)
     if (pel.swinging()) {
@@ -2509,6 +2569,11 @@ void PalaScene::drawHud() {
         float sx, sy;
         if (gfx::project(pl_[server_].pel.pos + Vec3(-0.9f, 1.0f, 0), sx, sy)) ui::buttonIcon(sx, sy + 3 * sinf(time_ * 6), "A", 20);
         if (!served_) font::draw(txt::SERVE_HOW, W * 0.74f, nh > 1 || n_ == 1 ? 372 : 418, 28, UI_WHITE, rgba(0x20, 0x30, 0x40), ALIGN_CENTER);
+    }
+    // Binaka: la pelota es del compañero, pero se puede pedir con Z
+    for (int i = 0; i < n_; i++) {
+        float sx, sy;
+        if (canClaim(i) && gfx::project(pl_[i].pel.pos + Vec3(-0.9f, 1.0f, 0), sx, sy)) ui::buttonIcon(sx, sy, "Z", 16, WII_P_COLORS[pl_[i].pad]);
     }
     if (state_ == ST_POINT && !cfg_.training && lastWinner_ >= 0 && stateT_ > 1.1f) {
         float a = smooth01((stateT_ - 1.1f) / 0.2f);
