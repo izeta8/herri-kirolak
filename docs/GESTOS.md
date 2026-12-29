@@ -61,7 +61,7 @@ pelota (derecha o revés). El tipo de golpe va con las flechas arriba/abajo, no 
 | Resolver | en el pico (\|a\| < 0,85 × pico, o 50 ms sin subir 0,3 g más: dando fuerte el mando satura en 7-8 g y se queda plano) si el pico ≥ `WHIP_MIN_G` (2,6 g) → evento `whip` | `WHIP_MIN_G`, `PEAK_DROP`, `WHIP_PLATEAU`, `WHIP_RISE_G` |
 | Lado | media de la aceleración X sin gravedad en las 4 primeras lecturas: de derecha sube primero (> 0,5 g), de revés cae desde el principio (< −0,5 g); entre medias, o si cae y luego sube de 1 g (la mano atrás), no está claro (en juego, rojo) → `whip.side` | `WHIP_SIDE_*` |
 | Rearmar | 0,12 s después y \|a\| < 2,2 g: echar la mano atrás no se come el golpe | `WHIP_COOLDOWN`, `WHIP_REARM_G` |
-| Fuerza | (pico − 2,6) / (7,5 − 2,6) → 0..1 | `WHIP_FULL_G` |
+| Fuerza | (pico − 6) / (7,5 − 6) → 0..1: normales y fuertes, a tope; solo baja lo suave | `WHIP_SOFT_G`, `WHIP_FULL_G` |
 
 Pantalla de prueba: Aukerak → Kolpe proba (Pala) (`games/pala/whiptest.cpp`, escena 14): gráfica de los 3 ejes y de
 \|a\| con las líneas de inicio y de golpe mínimo, fuerza y pico del último latigazo. **Botón 1 = grabación guiada**:
@@ -81,6 +81,9 @@ cómo se mueve): falta probar con otros jugadores y con zurdos. Picos: suaves 6,
 **Regla en juego**: del lado contrario claro (y pico ≥ `WHIP_SIDE_CLEAR_G`) no le da; dudoso o flojo, rojo; en el saque no se mira.
 Con el detector completo sobre esas partidas (46 golpes): 29 bien, 10 dudosos, 5 no le habría dado, 2 sin emparejar; guiada 15 / 1 / 1.
 Ojo al analizar telemetría: el reloj vuelve a cero en cada arranque; separar por sesión antes de comparar tiempos.
+**Fuerza** (29/12, mismos datos): antes iba de 2,6 a 7,5 g y los suaves salían con 0,78-1. Picos: suaves (7 golpes) 6,4-8,0 g, fuertes (5) 8,6-8,9;
+partidas (122) mediana 7,85. Con 6 → 7,5 g: suaves 0,28 · 0,5 · 0,5 · 0,64 · 0,93 · 1 · 1, fuertes 1; en partida, los 77 de 122 que iban a tope siguen igual.
+Si los suaves siguen saliendo rápidos, subir los dos (6 → 8,8 separa del todo suave y fuerte, pero frena también los normales).
 **Diana**: morado / verde / amarillo / rojo = hasta 0,06 / 0,12 / 0,20 / 0,30 s antes (tarde, × 0,83): `ZONE_T`, `ZONE_Q`.
 
 Valores puestos a ojo a partir del hachazo: **falta grabar latigazos reales** (suaves, normales, fuertes; de derecha

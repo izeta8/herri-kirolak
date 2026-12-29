@@ -189,7 +189,8 @@ Pendiente:
 - [x] 23/12: lado contrario claro = no le da; los golpes fuertes ya no se van al fondo (el cálculo no contaba el rebote en la pared de atrás)
 - [x] 23/12: la mira manda (puede ser fuera), largo fuerte en rojo arriesgado, sin aviso de récord, segunda diana tras la pared de atrás
 - [ ] Grabación guiada: pedir también revés suave y fuerte por separado (lo echó en falta el usuario)
-- [ ] La fuerza satura casi siempre (golpes reales de 7-8,8 g y `WHIP_FULL_G` 7,5)
+- [x] La fuerza salía casi siempre a tope: la escala empieza ahora en 6 g (29/12/2026)
+- [ ] Probar en la Wii si las dejadas suaves salen lentas (`f=` en la telemetría); si no, subir `WHIP_SOFT_G` / `WHIP_FULL_G`
 - [ ] Sin USB en la Wii no se guardan récords ni ajustes
 - [x] Portada nueva (23/12)
 - [ ] pantalla previa al partido lenta (420 mil vértices)

@@ -61,6 +61,9 @@ constexpr float SIDE_MAX = 1.3f;             // profundidad máxima por lado (×
 // tools/replay_whip.py; calibrar con telemetría) ---
 constexpr float WHIP_START_G = 2.2f;    // |a| que inicia el latigazo
 constexpr float WHIP_MIN_G = 2.6f;      // pico mínimo para que sea golpe
+// Fuerza 0..1 según el pico. Medido (tuning-data/pala, 23/12): suaves 6,4-8,0 g, fuertes 8,6-8,9; la mitad de los de partida, más de 7,85.
+// De WHIP_FULL_G para arriba (normales y fuertes) es todo lo mismo; por debajo baja deprisa, para poder hacer dejadas lentas
+constexpr float WHIP_SOFT_G = 6.0f;     // pico que da fuerza 0
 constexpr float WHIP_FULL_G = 7.5f;     // pico que da fuerza máxima
 constexpr float WHIP_COOLDOWN = 0.12f;  // s entre latigazos: corto, para que echar la mano atrás no se coma el golpe
 constexpr float WHIP_REARM_G = 2.2f;    // |a| por debajo del cual puede empezar otro

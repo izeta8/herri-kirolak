@@ -42,6 +42,7 @@ Añadir una línea cada vez que decida algo (aunque sea pequeño).
 ## Palas
 | Fecha | Decisión | Motivo / detalle |
 |---|---|---|
+| 2026-12-29 | Pala: **golpe normal y fuerte, la misma velocidad; el suave, lento** (para poder hacer dejadas lentas, que botan más cerca del frontis) | Del usuario, con poco cambio: "la última vez que jugamos era un juego jugable". Lo decidió Claude: solo cambia dónde empieza la escala (`WHIP_SOFT_G` 6 g); lo que ya iba a tope sigue igual |
 | 2026-12-29 | Pala: **la grada se pisa**: el jugador sube corriendo, sin frenarse, a saltos de escalón en escalón, y la pelota bota en ella | Del usuario: "queda más épico". Lo decidió Claude: el segundo bote sigue acabando el tanto aunque sea en la grada; el público se aparta y anima al que sube; si la pelota da en el canto sin haber botado dentro, es fuera |
 | 2026-12-29 | Pala: **la velocidad la pone la fuerza del mando; el tipo de golpe (arriba/abajo) solo dice si bota cerca o lejos**. Una dejada con todo sale igual de rápida que un largo | Del usuario: desde delante, en morado y fuerte, la dejada salía muy lenta; "así es mejor para hacer biparetas". Lo decidió Claude: un golpe flojo no lleva la velocidad acumulada |
 | 2026-12-29 | Pala: **en morado la pelota siempre cae dentro**, también en el saque. Matiza "la mira manda, puede ser fuera" (23/12), que sigue para los demás colores | Del usuario. Lo decidió Claude: se corrige la mira lo mínimo, sin quitar fuerza |

@@ -59,6 +59,7 @@ struct Ctl {
     bool aDown = false;    // A: sacar
     bool whipStart = false, whip = false;
     float strength = 0;
+    float peakG = 0;  // pico del latigazo (g)
     float side = 0;  // lado del que viene el golpe (input::Whip::side); 0 = no se sabe
 };
 
@@ -596,7 +597,7 @@ void PalaScene::tryHit(int i) {
     const float dx = ct.at.x - p.pel.pos.x;
     hit.ballSide = dx;
     if (WHIP_SIDE_COUNTS && !p.bot && !ball_.drop && fabsf(dx) > SIDE_NEUTRAL && c.side * dx < fabsf(dx)) {
-        if (c.side * dx <= -fabsf(dx) && c.strength >= (WHIP_SIDE_CLEAR_G - WHIP_MIN_G) / (WHIP_FULL_G - WHIP_MIN_G)) {
+        if (c.side * dx <= -fabsf(dx) && c.peakG >= WHIP_SIDE_CLEAR_G) {
             // Claramente por el otro lado: como de verdad, no le da a la pelota. La flecha roja enseña el lado bueno
             if (p.pending) return;
             p.last.wrong = dx > 0 ? 1 : -1;
@@ -1277,6 +1278,7 @@ void PalaScene::readHuman(int i, float dt) {
     c.whipStart = in.whipStart;
     c.whip = in.whip.happened;
     c.strength = in.whip.strength;
+    c.peakG = in.whip.peakG > 0 ? in.whip.peakG : WHIP_FULL_G;  // (los golpes de prueba con botones no traen pico)
     c.side = in.whip.side;
 #ifdef DEMO_SERVE
     // Prueba sin teclas: el mando 1 saca una y otra vez: normal, dejada, largo, golpe pronto y por el lado malo
@@ -2148,7 +2150,7 @@ void PalaScene::drawEffects2D() {
     static int nStand = 0, nLegal = 0;  // golpes buenos y cuántas de sus dianas no caben antes de la grada
     for (int m = 0; m < 6 && nShots < SIM_SHOTS; m++, nShots++) {
         const int type = rand() % 3;
-        const float st = frand(0.3f, 1.0f);
+        const float st = frand(0.0f, 1.0f);
         const Vec3 P(frand(-4.6f, 4.9f), frand(0.25f, 2.2f), frand(1.5f, 33.0f));
         const float u0 = -2.0f + 0.5f * (rand() % 7);
         float u = u0;

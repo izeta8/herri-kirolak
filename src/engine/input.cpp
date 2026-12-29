@@ -121,7 +121,7 @@ static void stepWhip(Pad& p, float m, float dt) {
                     p.whip.side = p.whipAgo < WHIP_SIDE_AGAIN && side * p.whipSide < 0 ? 0 : side;
                     p.whipSide = side;
                     p.whipAgo = 0;
-                    p.whip.strength = clampv((p.whipPeak - WHIP_MIN_G) / (WHIP_FULL_G - WHIP_MIN_G), 0.0f, 1.0f);
+                    p.whip.strength = clampv((p.whipPeak - WHIP_SOFT_G) / (WHIP_FULL_G - WHIP_SOFT_G), 0.0f, 1.0f);
                 }
                 p.whipSt = 2;
                 p.whipT = WHIP_COOLDOWN;
