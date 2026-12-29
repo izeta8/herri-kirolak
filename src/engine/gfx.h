@@ -38,6 +38,11 @@ namespace gfx {
 
 constexpr float SCREEN_H = 480.0f;
 
+// Producto de matrices. La guMtxConcat de libogc está rota: lee su constante (0, 1) con un desplazamiento de 12 bits al que el enlazador
+// mete 16, y coge lo que haya en otra dirección. Con ceros funciona por casualidad; con otra cosa salen NaN (docs/WII-NOTAS.md)
+inline void mtxConcat(const Mtx a, const Mtx b, Mtx ab) { c_guMtxConcat(a, b, ab); }
+#undef guMtxConcat  // que no compile si alguien la usa
+
 void init();
 bool widescreen();
 float screenW();  // ancho virtual 2D: 854 en 16:9, 640 en 4:3

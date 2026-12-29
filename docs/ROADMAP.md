@@ -27,7 +27,8 @@
 - [ ] Pala: probar en la Wii subir a la grada (sale sobre todo con biparetas fuertes; ~2,5 % de los golpes al azar) y mirar `# perf`
 - [x] Pala, binaka: pedir la pelota con Z ("Nirea!") y más preferencia de la persona sobre su CPU (29/12/2026)
 - [x] Pala: los 3 niveles de CPU reajustados: Zaila casi nunca falla, Normala a veces, Erraza bastante (29/12/2026). Falta probarlos en la Wii
-- [ ] Intro con música: un plano de cámara cada 2 compases de guitarra y, en el "drop", la portada con todos. La canción la baja el usuario y NO va al repo (tiene derechos): solo dentro de `build-wii`
+- [x] Intro con música: un plano por vuelta de guitarra y la portada en el "drop"; A la salta (29/12/2026). La canción no va al repo
+- [ ] Intro: verla en la Wii (que no se pare la imagen ni el sonido, el volumen `MUSIC_VOL`, `# perf`) y si el corte cae a tiempo en la tele
 - [ ] Pala: cuando la pelota pasa por encima de la grada, la cámara la sigue hasta los árboles y tapan media pantalla (visto en vídeo el 29/12/2026)
 - [ ] Pala, binaka: probar la Z en la Wii con dos personas y ver si 4 m de ventaja (`DOUBLES_HUMAN_PREF`) es mucho o poco; falta contarla en "Nola jokatu"
 - [ ] Pala: validar en la Wii la contracancha ancha (jugar pelotas que se van a la derecha tras botar)

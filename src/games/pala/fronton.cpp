@@ -498,6 +498,10 @@ void Fronton::drawColumns(const Vec3& eye) {
     }
 }
 
+void Fronton::warm() {
+    for (int i = 0; i < numFans_; i++) characterCache(fans_[i].look);
+}
+
 void Fronton::draw() {
     gfx::drawMesh(far_, Xf());
     gfx::drawMesh(mesh_, Xf());

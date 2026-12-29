@@ -6,6 +6,7 @@
 | `data/logo.bin` (logo de la portada) | Propio, `tools/gen_logo.py`, con letras Nunito | Propio (Nunito: OFL 1.1) |
 | `hbc/herri-kirolak/icon.png` (icono del Homebrew Channel) | Propio, `tools/gen_icon.py`, con letras Nunito | Propio (Nunito: OFL 1.1) |
 | `data/sfx_*.bin` | Sintetizados por `tools/gen_sfx.py` | Propios (MIT) |
+| Canción de la intro ("Ongi etorri lagun", Betagarri) | La pone cada uno; `tools/make_music.py` la prepara en `musica/` | **Con derechos: ni en el repositorio ni en las versiones que se reparten** |
 | `assets/ui/hand_source.png` → `data/hand.bin` (mano del puntero) | Imagen que hizo y mandó el usuario; `tools/gen_hand.py` le quita la sombra y el "1" y la convierte | Del usuario (para este proyecto) |
 | `data/tex_*.bin` (texturas de los escenarios) | Pintadas por código en `tools/gen_textures.py` | Propias (MIT) |
 | Modelos 3D | Generados por código (`src/game`, `src/games`) | Propios (MIT) |

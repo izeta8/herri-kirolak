@@ -613,6 +613,10 @@ bool World::hidden(const Spectator& s) const {
     return length(c) > 4.5f && dot(p, normalize(c)) > 2.0f && fabsf(cross(normalize(c), p).y) < 2.5f;
 }
 
+void World::warm() {
+    for (int i = 0; i < numSpectators_; i++) characterCache(spectators_[i].look);
+}
+
 void World::draw() {
     gfx::setFog(true, 90.0f, 320.0f, HORIZON);
     gfx::drawMesh(scenery_, Xf());

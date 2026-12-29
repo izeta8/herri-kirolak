@@ -147,7 +147,7 @@ void bind(bool vertexAlpha) {
 void loadModelMtx(const Xf& model, float normalScale) {
     gfx::loadModelMtx(model, normalScale);
     Mtx mv, nrm;
-    guMtxConcat(gfx::viewMtx(), (MtxP)model.m, mv);
+    gfx::mtxConcat(gfx::viewMtx(), (MtxP)model.m, mv);
     guMtxInverse(mv, nrm);
     guMtxTranspose(nrm, nrm);
     nrm[0][3] = nrm[1][3] = nrm[2][3] = 0;

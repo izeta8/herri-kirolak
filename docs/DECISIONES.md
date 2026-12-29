@@ -11,7 +11,7 @@ Añadir una línea cada vez que decida algo (aunque sea pequeño).
 | 2026-10-13 | Textos del juego en **euskera**; el usuario habla en castellano | — |
 | 2026-10-13 | Primer deporte: **Aizkolaritza**, como en la vida real (encima del tronco, V por delante, buelta, V por detrás) | Luego, uno a uno, el resto |
 | 2026-10-13 | Personajes tipo Mii propios; **Miis reales más adelante** | — |
-| 2026-10-13 | Sin música de momento (se añadirá) | — |
+| 2026-10-13 | Sin música de momento (se añadirá) → desde el 29/12/2026, música en la intro y la portada | — |
 | 2026-10-13 | **Menús con cruceta Y puntero IR**: de momento solo cruceta; el puntero se añadirá | El usuario quiere ambos, no "sin puntero" |
 | 2026-10-13 | **Sin MotionPlus** | No tiene para 4 mandos |
 | 2026-10-13 | **Lehiaketa siempre a la vez**: cada jugador con su mando, su aizkolari y su tronco en la plaza | No por turnos |
@@ -126,3 +126,4 @@ Añadir una línea cada vez que decida algo (aunque sea pequeño).
 | 2026-10-15 | Jugadores **con piernas** (A6/B6) y público **sin piernas** (C1), las dos categorías de Wii Sports | "Te has acercado mucho"; confirmado al ver la galería |
 | 2026-10-15 | Jugadores con **ropa tradicional vasca** en vez de la tropical de Resort (hombre: chaqueta azul marino, camisa blanca, pañuelo, gerriko rojo, pantalón a rayas, abarkas; mujer: chal con flecos, delantal blanco, falda/medias negras, alpargatas). El público, colores lisos. El color del jugador va en el pañuelo y en el dibujo del chal; el gerriko va pintado bajo la chaqueta (como en la foto), sin el gerriko 3D | Mandó fotos de los dos trajes: "son clavados a Wii Sports" |
 | 2026-10-15 | **Sin proporciones por altura/complexión**, como Resort (su ejecutable no lee esos campos) | Pidió la selección por altura y complexión; el análisis mostró que Resort no la hace |
+| 2026-12-29 | **Intro con "Ongi etorri lagun" (Betagarri)**: cada parte de guitarra (2 compases) es un cambio de cámara y en el "drop" entra la portada con todos; se salta con A | Idea del usuario, que baja la canción. Tiene derechos: solo en `build-wii`, nunca en el repo ni en la versión pública (sin ella, la portada de siempre). Solo sale al arrancar |

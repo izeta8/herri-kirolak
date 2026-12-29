@@ -10,6 +10,7 @@ public:
     void update(float dt);
     void drawSky();                  // 2D: llamar antes de begin3D
     void draw();                     // 3D: escenario + público
+    void warm();                     // construye ya los modelos del público (si no, al dibujarlos por primera vez: un parón)
     void drawClouds();               // 3D: solo las nubes (después de lo opaco)
     // Con la cámara lejos (competición), ocultar el público entre la cámara y la plaza
     void setCameraHide(const Vec3& camEye, bool on) { hideCam_ = camEye; hideOn_ = on; }

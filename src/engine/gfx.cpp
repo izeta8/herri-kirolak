@@ -7,26 +7,27 @@
 #define FIFO_SIZE (512 * 1024)
 
 // ------------------------------------------------------------------ Xf
+using gfx::mtxConcat;
 Xf::Xf() { guMtxIdentity(m); }
 
 Xf& Xf::translate(const Vec3& t) {
     Mtx tm;
     guMtxTrans(tm, t.x, t.y, t.z);
-    guMtxConcat(m, tm, m);
+    mtxConcat(m, tm, m);
     return *this;
 }
-Xf& Xf::rotateX(float rad) { Mtx r; guMtxRotRad(r, 'x', rad); guMtxConcat(m, r, m); return *this; }
-Xf& Xf::rotateY(float rad) { Mtx r; guMtxRotRad(r, 'y', rad); guMtxConcat(m, r, m); return *this; }
-Xf& Xf::rotateZ(float rad) { Mtx r; guMtxRotRad(r, 'z', rad); guMtxConcat(m, r, m); return *this; }
+Xf& Xf::rotateX(float rad) { Mtx r; guMtxRotRad(r, 'x', rad); mtxConcat(m, r, m); return *this; }
+Xf& Xf::rotateY(float rad) { Mtx r; guMtxRotRad(r, 'y', rad); mtxConcat(m, r, m); return *this; }
+Xf& Xf::rotateZ(float rad) { Mtx r; guMtxRotRad(r, 'z', rad); mtxConcat(m, r, m); return *this; }
 Xf& Xf::rotateAxis(const Vec3& axis, float rad) {
     Mtx r;
     guVector a = {axis.x, axis.y, axis.z};
     guMtxRotAxisRad(r, &a, rad);
-    guMtxConcat(m, r, m);
+    mtxConcat(m, r, m);
     return *this;
 }
-Xf& Xf::scale(const Vec3& s) { Mtx sm; guMtxScale(sm, s.x, s.y, s.z); guMtxConcat(m, sm, m); return *this; }
-Xf Xf::operator*(const Xf& o) const { Xf r; guMtxConcat((MtxP)m, (MtxP)o.m, r.m); return r; }
+Xf& Xf::scale(const Vec3& s) { Mtx sm; guMtxScale(sm, s.x, s.y, s.z); mtxConcat(m, sm, m); return *this; }
+Xf Xf::operator*(const Xf& o) const { Xf r; mtxConcat((MtxP)m, (MtxP)o.m, r.m); return r; }
 Xf Xf::fromBasis(const Vec3& o, const Vec3& x, const Vec3& y, const Vec3& z) {
     Xf r;
     r.m[0][0] = x.x; r.m[0][1] = y.x; r.m[0][2] = z.x; r.m[0][3] = o.x;
@@ -310,7 +311,7 @@ void drawMesh(const Mesh& mesh, const Xf& model) {
     if (!mesh.valid()) return;
     use3DFormat();
     Mtx mv, nrm;
-    guMtxConcat(s_view, (MtxP)model.m, mv);
+    mtxConcat(s_view, (MtxP)model.m, mv);
     GX_LoadPosMtxImm(mv, GX_PNMTX0);
     guMtxInverse(mv, nrm);
     guMtxTranspose(nrm, nrm);
@@ -335,7 +336,7 @@ void setTint(Color c) {
 
 void loadModelMtx(const Xf& model, float normalScale) {
     Mtx mv, nrm;
-    guMtxConcat(s_view, (MtxP)model.m, mv);
+    mtxConcat(s_view, (MtxP)model.m, mv);
     GX_LoadPosMtxImm(mv, GX_PNMTX0);
     guMtxInverse(mv, nrm);
     guMtxTranspose(nrm, nrm);

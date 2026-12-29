@@ -138,3 +138,12 @@ está encima de la ventana: para vídeos de menús usar `-Extra "-DDEMO_POINTER"
   otro número. `WPAD_Search()` suelta todos, vacía los huecos y los numera según se pulsa 1+2 (vale para mandos sin vincular, hasta
   apagar); mientras busca no se conectan pulsando otro botón: cerrar siempre con `WPAD_StopSearch()`.
 - Las teclas de `keys.ps1` no llegan a Dolphin si Windows no le da el foco (sesión sin nadie delante): usar `DEMO_*` y `review.ps1`.
+
+## `guMtxConcat` de libogc está rota (2026-12-29)
+- `ps_guMtxConcat` (libogc 3.1.0) carga su constante (0, 1) con `psq_l f31,Unit01@sdarel(r13)`. `psq_l` solo tiene 12 bits de desplazamiento y el
+  enlazador mete 16: lee **otra dirección** (hacia `_SDA_BASE_` + 0xB0, en mitad del .bss). Si ahí hay ceros sale bien, por casualidad; al añadir la música cayeron
+  ahí las muestras y las matrices salían con NaN: mallas desaparecidas a ratos, con el cielo y los textos bien.
+- Se usa `gfx::mtxConcat` (la versión en C) y `gfx.h` quita `guMtxConcat` para que no compile. Es la única función afectada (`objdump -d boot.elf | grep "psq_l.*(r13)"`).
+- **Cómo se encontró**: congelar el juego en el fotograma roto (`for(;;)`), leer la RAM emulada del proceso de Dolphin desde Python, decodificar la cola de GX
+  y comparar un fotograma bueno con uno malo. Mucho más rápido que probar causas; el servidor GDB de Dolphin va lentísimo con puntos de parada.
+- Dolphin al que se mata deja la cabecera de los WAV sin cerrar: contar las muestras por el tamaño del fichero.

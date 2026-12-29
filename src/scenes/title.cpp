@@ -1,10 +1,12 @@
 // Portada: el logo en el cielo y, debajo, los protagonistas mirando a cámara: un aizkolari cortando y un pelotari a cada
 // lado. La cámara baja del cielo, las letras caen una a una y la txapela se pone la última. Cuando el tronco se parte,
 // los tres lo celebran con confeti y empieza otro.
+// La primera vez, si está la canción, antes va la intro (scenes/intro) y la portada entra de golpe en el "drop". A la salta.
 #include "engine/audio.h"
 #include "engine/font.h"
 #include "engine/gfx.h"
 #include "engine/input.h"
+#include "engine/music.h"
 #include "engine/save.h"
 #include "engine/tuning.h"
 #include "engine/ui.h"
@@ -14,8 +16,12 @@
 #include "games/aizkolaritza/aizkolari.h"
 #include "games/aizkolaritza/log.h"
 #include "games/pala/pelotari.h"
+#include "scenes/intro.h"
 #include "scenes/scenes.h"
 #include "scenes/title_logo.h"
+
+using tuning::INTRO_DROP;
+using tuning::MUSIC_VOL;
 
 namespace {
 
@@ -34,6 +40,9 @@ struct Paper {
 class TitleScene : public Scene {
 public:
     TitleScene() {
+        static bool seen = false;
+        if (music::available() && !seen) intro_ = new Intro;
+        seen = true;
         chips_.init();
         log_.reset();
         const Profile* pr = save::data().profiles;
@@ -49,16 +58,32 @@ public:
         }
     }
 
+    ~TitleScene() override {
+        delete intro_;
+        if (started_) music::stop(0.4f);
+    }
+
     void update(float dt) override {
+        if (!started_) {  // (aquí y no al construirla: la portada anterior aún podría estar apagando la suya)
+            if (intro_ && ++warmFrames_ < 4) return;  // los primeros fotogramas pintan las caras de los Miis: que no corra la canción
+            started_ = true;
+            music::play(intro_ ? 0 : INTRO_DROP, MUSIC_VOL);
+        }
+        if (intro_) {
+            updateIntro(dt);
+            return;
+        }
         t_ += dt;
         if (t_ > 0.5f && (input::allDown() & (WPAD_BUTTON_A | WPAD_BUTTON_PLUS))) {
             audio::play(SFX_OK);
+            music::stop(0.4f);
             scenes::go(makeMainMenu());
         }
         if (t_ >= BERET_T + LETTER_DROP * 0.6f && !beretDown_) {
             beretDown_ = true;
             audio::play(SFX_BOTE, 0.5f, 0.9f);
         }
+        flash_ = fmaxf(0.0f, flash_ - dt * 3.5f);
         sharedWorld().update(dt);
         updateAizkolari(dt);
         for (int i = 0; i < 2; i++) {
@@ -94,11 +119,15 @@ public:
     }
 
     void draw() override {
+        if (intro_) {
+            intro_->draw();
+            return;
+        }
         World& world = sharedWorld();
         gfx::begin2D();
         world.drawSky();
         // Cámara baja y de frente: los protagonistas abajo y el cielo detrás del logo
-        const float down = easeOutCubic(clampv(t_ / CAM_DOWN_T, 0.0f, 1.0f));
+        const float down = easeOutCubic(clampv((t_ + camT_) / CAM_DOWN_T, 0.0f, 1.0f));
         Camera cam;
         cam.fov = 42;
         cam.eye = Vec3(sinf(t_ * 0.22f) * 0.9f, 0.9f, 6.3f);
@@ -122,10 +151,35 @@ public:
         drawConfetti();
         drawLogo();
         drawPress();
-        if (t_ < 0.35f) ui::fade(1 - t_ / 0.35f, UI_WHITE);
+        if (camT_ == 0 && t_ < 0.35f) ui::fade(1 - t_ / 0.35f, UI_WHITE);
+        if (flash_ > 0) ui::fade(flash_, UI_WHITE);
     }
 
 private:
+    void updateIntro(float dt) {
+        // Manda lo que suena; entre lectura y lectura, el reloj del juego
+        introT_ += dt;
+        const float m = music::time();
+        if (m >= 0) introT_ = fabsf(m - introT_) > 0.1f ? m : introT_ + (m - introT_) * 0.15f;
+        bool skip = (input::allDown() & (WPAD_BUTTON_A | WPAD_BUTTON_PLUS)) != 0;
+#ifdef DEMO_SKIP
+        skip |= introT_ > DEMO_SKIP;  // prueba: saltarla a los DEMO_SKIP segundos
+#endif
+        if (introT_ < INTRO_DROP && !skip) {
+            intro_->update(introT_, dt);
+            return;
+        }
+        delete intro_;
+        intro_ = nullptr;
+        if (skip) music::play(INTRO_DROP, MUSIC_VOL);
+        // La portada, ya con la cámara abajo y los tres a la vista; las letras empiezan a caer enseguida
+        t_ = LETTER_T0 - 0.1f;
+        camT_ = CAM_DOWN_T;
+        flash_ = 1;
+        throwConfetti();
+        sharedWorld().cheer(3.0f);
+    }
+
     void updateAizkolari(float dt) {
         if (log_.splitting()) {
             if (log_.splitTime() > 3.0f) {
@@ -223,6 +277,10 @@ private:
         ui::buttonIcon(W / 2 + w / 2 - 44, cy, "A", 16 + 1.5f * k, UI_BLUE);
     }
 
+    Intro* intro_ = nullptr;
+    bool started_ = false;
+    int warmFrames_ = 0;
+    float introT_ = 0, camT_ = 0, flash_ = 0;
     float t_ = 0, botT_ = 0.3f;
     int last_ = 0;
     bool beretDown_ = false;

@@ -8,6 +8,7 @@
 #include "engine/font.h"
 #include "engine/gfx.h"
 #include "engine/input.h"
+#include "engine/music.h"
 #include "engine/save.h"
 #include "engine/scene.h"
 #include "engine/telemetry.h"
@@ -73,6 +74,7 @@ int main(int argc, char** argv) {
             updater::launch();
         }
         if (dev::touring()) dt = 1.0f / 60.0f;  // paso fijo: el recorrido sale igual cada vez
+        music::update(dt);
         dev::update(dt);
         if (!scenes::frame(dt)) break;
     }

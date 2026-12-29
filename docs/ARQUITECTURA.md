@@ -32,6 +32,7 @@ nueva → `scenes::frame(dt)` (actualiza y dibuja la escena, fundidos y diálogo
 | `font` | Texto con contorno (Nunito OFL, atlas IA8, Latin-1: ñ, tildes) | `font::draw(txt, x, y, size, relleno, contorno, align, alpha)`, `font::plain(...)`, `font::width`, `font::fit(txt, size, maxW)` (tamaño con el que cabe: usarlo dentro de cajas) |
 | `input` | 4 Wii Remotes: botones, acelerómetro a ~100 lecturas/s, **detector de hachazo**, **latigazo** (pala) y **stick del Nunchuk** | `input::pad(i)` → `Pad` (`down`, `held`, `accel`, `grav`, `raise`, `state`, `chop`, `swingStart`, `swingTilt`, `whip`, `whipStart`, `nunchuk`, `stickX/Y`…); `allDown()`, `rumble(i, s)` |
 | `audio` | Efectos con ASND (PCM 16 bits BE 32 kHz) | `audio::play(SFX_x, volumen, tono, pan)` |
+| `music` | La canción de la intro: IMA ADPCM en memoria, en streaming por la voz 0 de ASND. Se descomprime en `update()`; la interrupción solo entrega búferes. Sin `MUSIC_EMBED` no hace nada | `music::play(desde, volumen)`, `time()` (segundo que suena), `stop(fundido)` |
 | `save` | `save.dat` junto al `boot.dol` (USB o SD), versión 4 con migración (v1–v3 se leen) | `save::data()` (`profiles`, `records` de aizkolaritza, `settings`, `pala`), `save::write()`, `save::directory()` |
 | `ui` | Elementos estilo Wii manejados con cruceta **y puntero IR** (mano por mando, vibración al pasar por un botón) | `background`, `header`, `panel`, `row`, `button`, `menuButton(ListMenu&, i, …)`, `buttonIcon`, `hints`, `fade`, `colorDot`, `battery`, `formatTime`, `ListMenu` (`place` para el puntero), `pointer()`, `usePointer()` |
 | `scene` | Escenas con fundido y diálogo de HOME global | `class Scene { update(dt); draw(); }`, `scenes::go(new X)`, `scenes::goMatch(make, cfg)` (la partida se construye con la pantalla en negro), `scenes::openExitDialog()` |
@@ -184,7 +185,7 @@ Pala, dar a la pelota (`pala_scene.cpp`): `tryHit` usa `Player::assist` (`ASSIST
   brillo arriba, destello al pulsar), `ui::buttonEx(…, appear, press)` (aparece con rebote y se aplasta al pulsar);
   `ListMenu` lleva `age` (entrada en cascada de `menuButton`) y `press[]`. La mano es la textura RGBA8 `data/hand.bin` (de
   `tools/gen_hand.py` desde `assets/ui/hand_source.png`; imprime la punta del índice y el número para `HAND_*` de `ui.cpp`); se suaviza, se levanta y crece
-  sobre un botón (`hovered()`), y A deja una onda. La portada es `scenes/title.cpp`; el logo, una textura (`TEX_LOGO`, `gfx::beginImage`) con una casilla por letra: `tools/gen_logo.py`.
+  sobre un botón (`hovered()`), y A deja una onda. La portada es `scenes/title.cpp`, y si hay canción antes va la intro (`scenes/intro.cpp`: planos en pulsos de la canción, `INTRO_*` en `tuning.h`; manda `music::time()`); el logo, una textura (`TEX_LOGO`, `gfx::beginImage`) con una casilla por letra: `tools/gen_logo.py`.
 - `ui::Confirm`: diálogo "¿Seguro?" (Bai/Ez, empieza en Ez) para acciones que tiran algo (pausa de la lehiaketa).
 - `Settings::seenHowTo[]`: el tutorial de cada deporte solo sale solo la primera vez; `ui::hints(a, b, plus)` admite
   una tercera pastilla (+ Saltatu).

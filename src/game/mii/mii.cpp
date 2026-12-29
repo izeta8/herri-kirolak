@@ -166,10 +166,10 @@ void drawQuad(GXTexObj* tex, float x, float y, float w, float h, float angleDeg,
     Mtx pos, rot;
     guMtxScale(pos, w, h, 1);
     guMtxRotRad(rot, 'z', angleDeg * (PI / 180.0f));
-    guMtxConcat(rot, pos, pos);
+    gfx::mtxConcat(rot, pos, pos);
     Mtx s;
     guMtxScale(s, TEX_SCALE_X, TEX_SCALE_Y, 1);
-    guMtxConcat(s, pos, pos);
+    gfx::mtxConcat(s, pos, pos);
     guMtxTransApply(pos, pos, x, y, 0);
     GX_LoadPosMtxImm(pos, GX_PNMTX0);
     GX_SetCurrentMtx(GX_PNMTX0);

@@ -460,7 +460,7 @@ void drawCharacter(const CharacterModel& m, const CharacterPose& p) {
 // ------------------------------------------------------------------ caché
 // Se desaloja el que lleva más tiempo sin pedirse: quien dibuja un personaje lo pide en cada frame, así que un modelo
 // en uso nunca se reutiliza para otro (en rueda, el espectador 33 pisaba al primer aizkolari)
-static const int CACHE_SIZE = 48;
+static const int CACHE_SIZE = 56;  // la intro: 32 de la plaza, 18 del frontón y los 3 protagonistas
 static CharacterModel s_cache[CACHE_SIZE];
 static u32 s_tick = 0;
 

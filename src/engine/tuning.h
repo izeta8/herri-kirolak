@@ -229,6 +229,12 @@ constexpr int ARC_DOTS = 14;               // puntos como mucho
 constexpr float ARC_R = 0.06f;            // m: radio de cada punto…
 constexpr float ARC_MIN_PX = 3.4f;         // …y su mínimo en pantalla
 constexpr bool SHOW_LANDING = true;        // marca dónde va a botar la pelota (ayuda; se puede quitar en Aukerak)
+// --- Intro con música (scenes/intro, tools/make_music.py). Medido en la canción ya recortada ---
+constexpr float INTRO_BEAT0 = 0.296f;      // s: entra la guitarra (pulso 0)
+constexpr float INTRO_BEAT = 0.4612f;      // s por pulso (130 por minuto)
+constexpr float INTRO_DROP_BEAT = 36;      // 4 vueltas de guitarra de 2 compases y 1 compás de redoble: entra la banda
+constexpr float INTRO_DROP = INTRO_BEAT0 + INTRO_DROP_BEAT * INTRO_BEAT;
+constexpr float MUSIC_VOL = 0.75f;
 // CPU por niveles (0 erraza, 1 normala, 2 zaila: casi nunca falla)
 struct BotLevel {
     float timingNoise;  // s de error en el momento del golpe

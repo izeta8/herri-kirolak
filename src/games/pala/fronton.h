@@ -21,6 +21,7 @@ public:
     void build();
     void update(float dt);
     void draw();
+    void warm();                     // construye ya los modelos del público (si no, al dibujarlos por primera vez: un parón)
     void drawColumns(const Vec3& eye);  // al final de lo opaco: las que tapan la vista se desvanecen
     // 2D, después de la escena: números de los postes de la pared izquierda y URTETA / 1997 en la pilastra
     void drawLabels();

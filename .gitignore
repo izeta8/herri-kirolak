@@ -25,3 +25,9 @@ RFL_Res.dat
 RFL_DB.dat
 hk_body.bin
 *.brres
+
+# La canción de la intro (tiene derechos)
+musica/
+*.m4a
+*.mp3
+*.adp
