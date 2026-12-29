@@ -123,7 +123,7 @@ tiene que venir de ese lado (derecha o revés); claramente del contrario, no le 
 Si la pelota da una segunda ocasión legal (pared de atrás, o bajando del mismo bote), se ve desde el principio a media opacidad y se puede
 elegir. Las dianas no se mueven.
 
-Solo se le puede dar **desde dentro de la diana**. En juego todos los colores son golpe válido (`safeShot`: ni a la chapa ni largo), con dos excepciones: si la mira la saca por la derecha, es fuera; y el largo fuerte en rojo se pasa ~1 de cada 3: del morado al rojo
+Solo se le puede dar **desde dentro de la diana**. En juego todos los colores son golpe válido (`safeShot`: ni a la chapa ni largo), con dos excepciones: si la mira la saca por la derecha, es fuera (en morado no: la mira se corrige lo justo para que bote dentro, `inShot`); y el largo fuerte en rojo se pasa ~1 de cada 3: del morado al rojo
 la pelota sale más lenta y se desvía más de la mira. En el saque, el rojo es falta.
 
 **2c. Dónde cae la pelota (23/12, del usuario: sutil, pero que se vea desde el sofá).** Marca blanca con borde oscuro en el
@@ -134,15 +134,15 @@ marca. Se quita en Aukerak ("Pala: botearen marka"). `LAND_*`, `ARC_*`, `BALL_MI
 - **Abajo: dejada** (bota cerca del frontis) · **normal: a media cancha** · **arriba: tiro largo** (al fondo). La misma flecha
   otra vez vuelve al normal. A solo para sacar; B no se usa.
 - En el saque: dejada = justo pasada la falta, normal = al medio, largo = cerca de la pasa (arriesgado).
-- La **fuerza** (pico de aceleración del latigazo) da la **velocidad**. Una dejada fuerte va baja y rápida: riesgo de
-  chapa. Un tiro largo flojo se queda corto. (En la CPU, cuanto más fuerte, más pequeño el punto dulce; en las personas no.)
+- La **fuerza** (pico de aceleración del latigazo) da la **velocidad**. El tipo solo dice
+  **dónde bota**: a tope, los tres salen a la misma velocidad (24 m/s) y una dejada fuerte va baja y rápida. Un tiro largo flojo va más alto. (En la CPU, cuanto más fuerte, más pequeño el punto dulce; en las personas no.)
 
 **4. Volea y bote pronto.** Darle **antes del bote** (volea) o **justo al botar** (bote pronto, <~80 ms tras el bote)
 tiene una ventana más corta, pero la pelota sale más rápida y el rival tiene menos tiempo. Se anuncia (*Bolea!*,
 *Bote pronto!*).
 
 **5. Peloteo que se acelera.** Cada golpe morado o verde sube la velocidad de la jugada y se acumula (`RALLY_GAIN`, tope `RALLY_MAX`);
-el amarillo la deja igual, el rojo la baja a la mitad y la dejada no la lleva;
+el amarillo la deja igual, el rojo la baja a la mitad. Un golpe flojo no lleva toda la velocidad acumulada: la amortigua;
 en el tanto siguiente vuelve a la base.
 
 **6. CPU por niveles.** Erraza / Normala / Zaila (se elige al preparar el partido). El nivel cambia su error de tiempo,

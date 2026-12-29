@@ -19,6 +19,8 @@
 - [x] Pala: paleta nueva según la foto del usuario, también en la portada y el icono (29/12/2026)
 - [x] Pala: contracancha de 5 m, la grada ya no se come la diana de la segunda ocasión (29/12/2026)
 - [x] Pala: el peloteo se acelera con los golpes buenos; dianas fijas y la segunda a media opacidad (29/12/2026)
+- [x] Pala: la fuerza manda en la velocidad (también en dejadas) y el morado siempre cae dentro (29/12/2026)
+- [ ] Pala: ver en la Wii si el golpe en morado da un tirón (`# perf`): `inShot` puede simular varios tiros
 - [ ] Pala: validar en la Wii, con dos jugadores buenos, la aceleración (`RALLY_GAIN`, `RALLY_MAX`; `vel=` en la telemetría) y si
   gusta la segunda diana (`GUIDE_GHOST_A`) y la cámara más abierta que necesita
 - [ ] Pala: validar en la Wii la contracancha ancha (jugar pelotas que se van a la derecha tras botar)

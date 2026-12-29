@@ -112,7 +112,8 @@ constexpr float DROP_Y = 1.0f;          // altura desde la que la suelta
 // --- Palas: golpe (diseño v2 de habilidad, SPEC §6) ---
 // Tipo de golpe según el botón pulsado al hacer el latigazo: 0 = B dejada, 1 = nada (media), 2 = A largo.
 // Velocidad horizontal hacia la mira (m/s) con la fuerza mínima y máxima, y dónde bota al volver (z)
-constexpr float SHOT_SPEED[3][2] = {{8.5f, 12.0f}, {13.0f, 19.0f}, {15.0f, 23.0f}};
+// La velocidad la pone la fuerza del golpe, no el tipo: a tope, los tres igual (el mínimo es el que hace falta para llegar a su sitio)
+constexpr float SHOT_SPEED[3][2] = {{8.5f, 24.0f}, {12.0f, 24.0f}, {15.0f, 24.0f}};
 constexpr float SHOT_DEPTH[3][2] = {{4.5f, 7.0f}, {13.0f, 17.5f}, {24.0f, 28.5f}};
 constexpr float SERVE_DEPTH[3] = {16.0f, 19.0f, 22.3f};  // saque: siempre entre falta y pasa (más o menos al límite)…
 constexpr float SERVE_BAD_DEPTH = 10.5f;   // …menos si se le da en rojo: no llega al 4 y es falta (solo hay un saque)
@@ -196,6 +197,7 @@ constexpr float WHIP_TO_HIT = 0.17f;       // s que tarda un golpe de verdad des
 constexpr float RALLY_GAIN[4] = {0.12f, 0.06f, 0.0f, 0.0f};  // morado, verde, amarillo, rojo
 constexpr float RALLY_GAIN_SOFT = 0.7f, RALLY_GAIN_STRONG = 1.3f;  // × lo que suma, según la fuerza del golpe
 constexpr float RALLY_RED_KEEP = 0.5f;     // un golpe en rojo se queda con esta parte de lo acumulado
+constexpr float RALLY_FULL_S = 0.5f;       // fuerza desde la que el golpe lleva toda la velocidad acumulada; más flojo, menos: la amortigua
 constexpr float RALLY_MAX = 0.8f;          // tope: +80 %
 constexpr float RALLY_CPU[3] = {0.3f, 0.6f, 1.0f};  // × lo que suma la CPU: en Erraza no acelera apenas a quien empieza
 constexpr float PLAYER_SPEED = 6.5f;       // m/s corriendo con el stick

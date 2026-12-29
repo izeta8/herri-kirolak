@@ -156,7 +156,8 @@ Pala, dar a la pelota (`pala_scene.cpp`): `tryHit` usa `Player::assist` (`ASSIST
   - **Tiro** (`doHit` + `solveShot`): la mira `u` (frontis −1..1, pared izquierda < −1) da el punto; el botón
     (B / nada / A) la profundidad; la fuerza la velocidad; `solveShot` prueba alturas simulando `Ball` y elige la que
     bota más cerca de la profundidad pedida (las biparetas salen solas de la física). La calidad mete error y quita
-    velocidad. El peloteo se acelera: `heat_` suma `RALLY_GAIN` según la zona del golpe y multiplica la velocidad (dejadas no).
+    velocidad. El peloteo se acelera: `heat_` suma `RALLY_GAIN` según la zona del golpe y multiplica la velocidad (entera desde fuerza `RALLY_FULL_S`). En morado, `inShot` busca
+    la mira más cercana con la que bota dentro (`landX`, sin simular) y lo comprueba simulando.
   - **CPU** por niveles (`tuning::BOT_LEVELS`, `MatchConfig::level`): elige dónde golpear en la trayectoria, se coloca a
     `SWEET_DIST`, lleva la mira con sus "flechas" (`aimMove`) adonde quiere, elige tipo de golpe según el rival y golpea con su error de tiempo.
   - **Cámara** (`updateCamera`): dirección fija desde atrás-derecha; objetivo entre el pelotari que golpea y la pelota;

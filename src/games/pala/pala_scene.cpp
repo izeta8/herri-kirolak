@@ -274,7 +274,8 @@ private:
     float serveLeft() const { return SERVE_RUN_T + SERVE_HIT_T - serveT_; }
     static float shotDepth(int type, float strength, bool serve);
     void doHit(int i, const HitInfo& h);
-    bool shotValid(const Vec3& P, const Vec3& v) const;
+    bool shotValid(const Vec3& P, const Vec3& v, Vec3* land = nullptr) const;
+    Vec3 inShot(const Vec3& P, float& u, float vh, float depth, bool serve, int* tries = nullptr) const;
     Vec3 solveShot(const Vec3& P, const Vec3& A, float vh, float depth, bool anySide = false) const;
     Vec3 safeShot(const Vec3& P, float& u, float vh, float depth) const;
     Vec3 wildShot(const Vec3& P, float u) const;
@@ -778,7 +779,7 @@ void PalaScene::updateGuide(int i, float dt) {
 // bote, de vuelta, lo más cerca posible de `depth`: prueba alturas en la pared simulando la pelota de verdad
 // ¿El golpe da en el frontis por encima de la chapa y no se va largo? El lado no se mira: si la mira lleva la pelota fuera
 // por la derecha, se va fuera
-bool PalaScene::shotValid(const Vec3& P, const Vec3& v) const {
+bool PalaScene::shotValid(const Vec3& P, const Vec3& v, Vec3* land) const {
     Ball b;
     b.live = b.needFrontis = true;
     b.pos = P;
@@ -790,6 +791,7 @@ bool PalaScene::shotValid(const Vec3& P, const Vec3& v) const {
             const BallEvent& E = ev[e];
             if (E.type == BE_FRONTIS && E.first && (E.at.y < CHAPA_H + 0.08f || E.at.y > TOP_LINE - 0.2f)) return false;
             if (E.type == BE_BACK) return false;  // al fondo por el aire es falta, aunque luego caiga dentro
+            if (E.type == BE_FLOOR && land) *land = E.at;
             if (E.type == BE_FLOOR) return !E.before && E.at.z < COURT_LEN - 0.2f;
         }
     }
@@ -858,6 +860,64 @@ Vec3 PalaScene::safeShot(const Vec3& P, float& u, float vh, float depth) const {
     return v;
 }
 
+// En qué x botaría un golpe a la mira u si bota a z = depth: de lado, la pelota va en línea recta y cada pared le cambia la
+// inclinación, así que no hace falta simularla
+static float landX(const Vec3& P, float u, float depth) {
+    const Vec3 A = aimPoint(u, 0);
+    float x, slope;  // al llegar al frontis; m de lado por m de fondo
+    if (u >= -1.0f) {
+        x = A.x;
+        slope = (A.x - P.x) / fmaxf(P.z - A.z, 0.3f);
+    } else {
+        slope = (P.x - A.x) / fmaxf(P.z - A.z, 0.3f) * WALL_E;
+        x = A.x + slope * A.z;
+    }
+    x += slope * FRONTIS_F / FRONTIS_E * depth;
+    return x < XL ? XL + (XL - x) * WALL_E : x;  // vuelve de la pared izquierda
+}
+
+// Un golpe en morado: siempre bota dentro. Si la mira lo sacaría por la derecha, va a la mira más cercana con la que entra
+// (de pared a pared si apuntaba a la pared: la bipareta sigue siendo bipareta), con la misma fuerza
+Vec3 PalaScene::inShot(const Vec3& P, float& u, float vh, float depth, bool serve, int* tries) const {
+    const float u0 = u;
+    auto shoot = [&](float& w, float k) { return serve ? solveShot(P, aimPoint(w, 0), vh, depth, true) : safeShot(P, w, vh * k, depth); };
+    auto good = [&](const Vec3& v, Vec3& l) { return shotValid(P, v, &l) && l.x <= XR - 0.1f && (!serve || (l.z > FALTA_Z + 0.2f && l.z < PASA_Z - 0.2f)); };
+    Vec3 land(0, 0, depth), v = shoot(u, 1);
+    if (good(v, land)) return v;
+    for (int t = 0; t < 6; t++) {
+        if (tries) (*tries)++;
+        const float edge = XR - 0.3f - 0.3f * t;
+        const bool wall = u0 < -1.0f;
+        float w = 0, best = 9;
+        for (float q = AIM_MIN; q <= AIM_MAX; q += 0.05f) {
+            const float d = fabsf(q - u0) + ((q < -1.0f) != wall ? 4.0f : 0.0f);
+            if (d < best && landX(P, q, land.z) <= edge) best = d, w = q;
+        }
+        if (best > 8) break;  // con ninguna mira entra a esa profundidad
+        u = w;
+        v = shoot(u, t < 4 ? 1.0f : 0.7f);
+        if (good(v, land)) return v;
+    }
+    // Sitios raros (pegado al frontis y por fuera de la raya): el primero que entre, lo más fuerte posible, aunque bote más cerca
+    // (recto al frontis vuelve por donde ha ido, bote donde bote)
+    const float straight = clampv((P.x - aimPoint(-1, 0).x) / (aimPoint(1, 0).x - aimPoint(-1, 0).x) * 2 - 1, -1.0f, 1.0f);
+    const float K[] = {1.0f, 0.8f, 0.6f, 0.45f, 0.3f, 1.5f, 2.2f}, W[] = {straight, 0.0f, 0.9f, -0.5f, 0.5f, -0.9f, -1.3f};
+    for (float z : {depth, 9.0f, 6.0f, 3.5f}) {
+        if (z > depth || (serve && z != depth)) continue;
+        for (float k : K)
+            for (float w : W) {
+                if (landX(P, w, z) > XR - 0.2f) continue;  // de lado no entra: ni probarlo
+                if (tries) (*tries)++;
+                const Vec3 q = solveShot(P, aimPoint(w, 0), vh * k, z, true);
+                if (good(q, land)) {
+                    u = w;
+                    return q;
+                }
+            }
+    }
+    return v;
+}
+
 // El golpe largo que se pasa: hacia la mira, a toda velocidad y botando más allá de la raya del fondo
 Vec3 PalaScene::wildShot(const Vec3& P, float u) const {
     // Desde el fondo hace falta más velocidad para pasarse: la justa
@@ -875,7 +935,7 @@ float PalaScene::shotDepth(int type, float strength, bool serve) {
 
 float PalaScene::shotSpeed(int type, float strength, float q, bool quick, bool serve) const {
     if (serve) return lerpf(SERVE_SPEED[type][0], SERVE_SPEED[type][1], strength);
-    const float rally = type == SHOT_DROP ? 1.0f : 1.0f + heat_;  // la dejada mata la pelota: no lleva la velocidad del peloteo
+    const float rally = 1.0f + heat_ * clampv(strength / RALLY_FULL_S, 0.0f, 1.0f);  // un golpe flojo mata la pelota
     return lerpf(SHOT_SPEED[type][0], SHOT_SPEED[type][1], strength) * rally * (quick ? SPEED_VOLLEY : 1.0f) *
            lerpf(SHOT_MIN_SPEED_Q, 1.0f, q);
 }
@@ -913,8 +973,8 @@ void PalaScene::doHit(int i, const HitInfo& h) {
     const int guideTry = p.guideTry;  // (se reinicia más abajo)
     Vec3 P = ball_.pos;
     float err = 1.0f - h.q;
-    // El peloteo coge velocidad con los golpes buenos (más si van fuertes) y la pierde con los rojos; la dejada, ni una cosa ni otra
-    if (h.type != SHOT_DROP) {
+    // El peloteo coge velocidad con los golpes buenos (más si van fuertes) y la pierde con los rojos. El tipo de golpe no cuenta
+    {
         const int z = p.helped() ? h.zone : h.q >= Q_GREAT ? 0 : h.q >= Q_GOOD ? 1 : 2;
         if (z == ZONES - 1) heat_ *= RALLY_RED_KEEP;
         heat_ = fminf(RALLY_MAX, heat_ + RALLY_GAIN[z] * lerpf(RALLY_GAIN_SOFT, RALLY_GAIN_STRONG, h.strength) * (p.helped() ? 1.0f : RALLY_CPU[clampv(cfg_.level, 0, 2)]));
@@ -940,11 +1000,12 @@ void PalaScene::doHit(int i, const HitInfo& h) {
     // a destiempo (rojo), que es arriesgado. De lado va siempre adonde dice la mira, aunque sea fuera
     const bool safe = p.helped() && !serve;
     const bool wild = safe && h.type == SHOT_LONG && h.zone == ZONES - 1 && !h.unsure && h.strength >= RISK_STRENGTH && frand() < RISK_OUT;
-    Vec3 v = wild ? wildShot(P, u) : safe ? safeShot(P, u, vh, depth) : solveShot(P, aimPoint(u, 0), vh, depth, p.helped());
+    const bool in = p.helped() && h.zone == 0;  // morado: siempre dentro
+    Vec3 v = in ? inShot(P, u, vh, depth, serve) : wild ? wildShot(P, u) : safe ? safeShot(P, u, vh, depth) : solveShot(P, aimPoint(u, 0), vh, depth, p.helped());
     const Vec3 clean = v;
     v.y += frand(-1, 1) * p.assist->heightErr * err * err * (badServe ? 0.0f : serve ? SERVE_HEIGHT_ERR : 1.0f);
     if (simHuman()) sim_.redServes += badServe;
-    if (wild) v = clean;
+    if (wild || in) v = clean;
     else if (safe && !shotValid(P, v)) v = clean;
     ball_.vel = v;
     ball_.needFrontis = true;
@@ -1317,7 +1378,7 @@ void PalaScene::updateBot(int i, float dt) {
                 float away = vs ? (avgX > 0.5f ? -1.0f : 1.0f) : (frand() < 0.5f ? -1.0f : 1.0f);
                 p.botAim = away < 0 ? -0.4f - 1.3f * r * frand() : 0.25f + 0.6f * r * frand();
                 if (ball_.drop) p.botAim = simHuman() ? frand(-1.0f, 1.0f) : frand(-0.5f, 0.5f);
-                p.botStrength = p.botType == SHOT_DROP ? frand(0.15f, 0.45f) : frand(0.45f, 0.75f + 0.25f * r);
+                p.botStrength = p.botType == SHOT_DROP ? frand(0.02f, 0.12f) : frand(0.45f, 0.75f + 0.25f * r);
             }
         }
         if (p.botPlanned) {
@@ -2002,7 +2063,9 @@ void PalaScene::drawEffects2D() {
 #ifdef SIM_SHOTS
     // Prueba (escena 24): SIM_SHOTS golpes al azar por toda la cancha, juzgados con las reglas; ninguno puede ser malo
     static int nShots = 0, nBad = 0, nMoved = 0, nBack = 0, nSide = 0, nWild = 0;
-    static float maxZ = 0, maxStand = 0;
+    static float maxZ = 0, maxStand = 0, inMove = 0;
+    static int inBad = 0, inTries = 0, inTriesMax = 0, inN = 0;
+    static char inLast[80] = "";
     static int nStand = 0, nLegal = 0;  // golpes buenos y cuántas de sus dianas no caben antes de la grada
     for (int m = 0; m < 6 && nShots < SIM_SHOTS; m++, nShots++) {
         const int type = rand() % 3;
@@ -2049,6 +2112,56 @@ void PalaScene::drawEffects2D() {
         }
         nBad += !good || !done;
         nWild += !shotValid(P, wildShot(P, u0));
+        // El mismo golpe, en morado: tiene que botar dentro (y uno de cada cuatro, como saque)
+        const bool sv = nShots % 4 == 0;
+        const Vec3 Q = sv ? Vec3(frand(-4.6f, 4.6f), frand(1.0f, 1.6f), SERVE_Z - SERVE_RUN_D) : Vec3(frand(-4.6f, XR + HIT_OUT_X), P.y, P.z);
+        float ui = sv ? clampv(u0, -1.0f, 1.0f) : u0;
+        const float uw = ui;
+        int tr = 0;
+        Vec3 l(99, 0, 0);
+        const Vec3 vi = inShot(Q, ui, sv ? shotSpeed(type, st, 1, false, true) : lerpf(SHOT_SPEED[type][0], SHOT_SPEED[type][1], st) * frand(1.0f, 1.0f + RALLY_MAX) * SPEED_VOLLEY, shotDepth(type, st, sv), sv, &tr);
+        const bool okIn = shotValid(Q, vi, &l) && l.x <= XR && (!sv || (l.z >= FALTA_Z && l.z <= PASA_Z));
+        inN++;
+        if (!okIn) {
+            inBad++;
+            snprintf(inLast, sizeof(inLast), "%d %d P %.1f %.1f %.1f u %.1f st %.2f -> %.1f %.1f", sv, type, Q.x, Q.y, Q.z, uw, st, l.x, l.z);
+        }
+        inMove += fabsf(ui - uw);
+        inTries += tr;
+        if (tr > inTriesMax) inTriesMax = tr;
+    }
+    // Desde delante (z 4-10), dado perfecto: velocidad con la que sale de verdad y dónde bota, flojo / fuerte, al frontis y a la pared
+    static float front[3][2][2][2];  // tipo, fuerza, pared → velocidad, bote
+    static bool frontDone = false;
+    for (int q = 0; !frontDone && q < 3 * 2 * 2 * 60; q++) {
+        const int ty = q % 3, hard = q / 3 % 2, wall = q / 6 % 2;
+        const float st = hard ? 1.0f : 0.1f;
+        const Vec3 P(frand(-3.5f, 4.0f), frand(0.5f, 1.35f), frand(4.0f, 10.0f));
+        float u = wall ? frand(-2.0f, -1.2f) : frand(-0.8f, 0.8f);
+        Ball b;
+        b.live = true;
+        b.pos = P;
+        b.needFrontis = true;
+        b.vel = safeShot(P, u, shotSpeed(ty, st, 1, false, false), shotDepth(ty, st, false));
+        BallPath path;
+        const float v = length(Vec3(b.vel.x, 0, b.vel.z));
+        path.predict(b, 4.0f);
+        front[ty][hard][wall][0] += v / 60;
+        front[ty][hard][wall][1] += path.land.z / 60;
+    }
+    frontDone = true;
+    {
+        char ib[200];
+        snprintf(ib, sizeof(ib), "moreak %d kanpora %d  mira +-%.2f  saio %.2f max %d  %s", inN, inBad, inMove / fmaxf(1, inN), inTries / fmaxf(1, inN), inTriesMax, inLast);
+        font::draw(ib, 20, 320, 16, UI_WHITE, rgba(0x10, 0x30, 0x48));
+    }
+    for (int w = 0; w < 2; w++) {
+        char fb[160];
+        auto& F = front;
+        snprintf(fb, sizeof(fb), "%s (m/s>z) uzte %.1f>%.1f / %.1f>%.1f  erdi %.1f>%.1f / %.1f>%.1f  luze %.1f>%.1f / %.1f>%.1f", w ? "horma" : "frontis",
+                 F[0][0][w][0], F[0][0][w][1], F[0][1][w][0], F[0][1][w][1], F[1][0][w][0], F[1][0][w][1], F[1][1][w][0], F[1][1][w][1],
+                 F[2][0][w][0], F[2][0][w][1], F[2][1][w][0], F[2][1][w][1]);
+        font::draw(fb, 20, 340 + 18 * w, 14, UI_WHITE, rgba(0x10, 0x30, 0x48));
     }
     char sb[160];
     snprintf(sb, sizeof(sb), "kolpeak %d txarto %d mira %d luzeena %.1f 27tik %d eskuinetik %d arrisku %d harmaila %d/%d %.1f", nShots, nBad, nMoved, maxZ, nBack, nSide, nWild,
