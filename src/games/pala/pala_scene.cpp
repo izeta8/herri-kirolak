@@ -323,6 +323,9 @@ private:
     Fronton fronton_;
     int n_ = 1, target_ = 15;
     bool doubles_ = false;
+#ifdef DEMO_VIDEO
+    bool demoStand_ = false;  // la que viene hay que ir a buscarla a la grada
+#endif
     Player pl_[MAXP];
     int teamScore_[2] = {0, 0};
     int nextServer_[2] = {1, 0};  // binaka: quién del equipo saca la próxima vez que el equipo recupere el saque
@@ -418,6 +421,9 @@ int PalaScene::pickHitter(int t) const {
         int m = member(t, k);
         float d = length(Vec3(at.x - pl_[m].pel.pos.x, 0, at.z - pl_[m].pel.pos.z)) - (pl_[m].bot ? 0 : DOUBLES_HUMAN_PREF);
         if (pl_[m].claimT > 0) d -= 100;  // la ha pedido
+#ifdef DEMO_VIDEO
+        if (t == 0) d -= demoStand_ ? (m == 0 ? 50 : 0) : rallyHits_ % 4 == 2 && m != 0 ? 50 : 0;
+#endif
 #ifdef DEMO_CLAIM
         if (m != 0) d -= 50;  // prueba: siempre le toca al compañero del mando 1
 #endif
@@ -1063,6 +1069,27 @@ void PalaScene::doHit(int i, const HitInfo& h) {
     const bool wild = safe && h.type == SHOT_LONG && h.zone == ZONES - 1 && !h.unsure && h.strength >= RISK_STRENGTH && frand() < RISK_OUT;
     const bool in = p.helped() && h.zone == 0;  // morado: siempre dentro
     Vec3 v = in ? inShot(P, u, vh, depth, serve) : wild ? wildShot(P, u) : safe ? safeShot(P, u, vh, depth) : solveShot(P, aimPoint(u, 0), vh, depth, p.helped());
+#ifdef DEMO_VIDEO
+    // Vídeo: cuando el rival puede, le manda una que hay que ir a buscar a la grada
+    demoStand_ = false;
+    for (int k = 0; !serve && team(i) == 1 && P.x > 0 && k < 250 && !demoStand_; k++) {
+        const Vec3 A = aimPoint(frand(-2.0f, -1.0f), 0);
+        const float dist = fmaxf(flat(A, P), 0.5f), sp = frand(18.0f, 38.0f);
+        const Vec3 dv((A.x - P.x) / dist * sp, frand(1.0f, 9.0f), (A.z - P.z) / dist * sp);
+        Vec3 land;
+        if (!shotValid(P, dv, &land) || land.x > XR - 0.1f || land.x < 1.0f) continue;
+        Ball b;
+        b.live = b.needFrontis = true;
+        b.pos = P;
+        b.vel = dv;
+        BallPath path;
+        path.predict(b, 4.0f);
+        for (int q = 0; q < path.n && path.bnc[q] <= 1 && !demoStand_; q++)
+            demoStand_ = path.bnc[q] == 1 && path.p[q].x > court::X0 + 0.9f && path.p[q].x < XR + HIT_OUT_X && path.p[q].z < COURT_LEN && fabsf(overFloor(path.p[q]) - GUIDE_NEXT_Y) < 0.2f &&
+                         flat(path.p[q], pl_[0].pel.pos) < PLAYER_SPEED * (q * BallPath::DT - 0.25f);
+        if (demoStand_) v = dv;
+    }
+#endif
 #ifdef DEMO_STAND
     // Prueba: que la siguiente haya que ir a buscarla a la grada (botando antes dentro). Le da desde la derecha, que es de donde llega
     if (!serve) p.pel.pos = Vec3(4.0f, 0, frand(11.0f, 20.0f)), P = ball_.pos = p.pel.pos + Vec3(0.8f, 1.0f, 0);
@@ -1329,6 +1356,40 @@ void PalaScene::readHuman(int i, float dt) {
     c.strength = in.whip.strength;
     c.peakG = in.whip.peakG > 0 ? in.whip.peakG : WHIP_FULL_G;  // (los golpes de prueba con botones no traen pico)
     c.side = in.whip.side;
+#ifdef DEMO_VIDEO
+    // Vídeo de demostración (escena 20): el mando 1 juega solo, bien: se coloca en su diana, varía la mira y el golpe, y pide con Z las del
+    // compañero. Los demás son CPU
+    if (p.pad == 0) {
+        static bool done = false, hit = false;
+        static int k = 0;
+        static float wait = 0, aim = 0;
+        c.whip = c.whipStart = c.aDown = false;
+        wait = canClaim(i) ? wait + 1.0f / 60 : 0;
+        if (wait > 0.4f) c.claim = true, wait = 0;
+        if (state_ == ST_SERVE && serveT_ < 0 && stateT_ > 1.0f) hit = false, c.aDown = server_ == i, c.type = SHOT_MID;
+        Vec3 to(1.0f, 0, pl_[1].pel.pos.z > DOUBLES_MID_Z ? DOUBLES_FRONT_Z + 1.0f : DOUBLES_BACK_Z - 2.0f);  // si no le toca
+        if (servingNow(i)) {
+            if (!hit && serveLeft() < 0.03f) hit = c.whip = true, c.strength = 1.0f, c.side = 1;
+        } else if (state_ == ST_RALLY && p.guideOn && !ball_.drop) {
+            const bool second = demoStand_ && p.nCh == 2;
+            to = second ? p.ch[1].stand : p.guideAt;
+            if (fabsf(aim - p.aimTarget) > AIM_STEP * 0.5f) {
+                static int n = 0;
+                if (++n % 8 == 0) c.aimNudge = aim > p.aimTarget ? AIM_STEP : -AIM_STEP;
+            }
+            c.type = k % 3 == 1 ? SHOT_DROP : k % 3 == 2 ? SHOT_LONG : SHOT_MID;
+            if (!done && p.guideT < 0.05f && !(second && p.guideTry == 0)) {
+                done = c.whip = true;
+                c.strength = c.type == SHOT_DROP ? 0.05f : 1.0f;  // la dejada, suave
+                c.side = p.guideSide;
+                static const float AIMS[] = {0.4f, -1.5f, 0, -0.5f, -1.25f};
+                aim = AIMS[++k % 5];
+            }
+        } else done = false;
+        const Vec3 d = to - p.pel.pos;
+        if (state_ == ST_RALLY && flat(to, p.pel.pos) > 0.05f) c.mx = clampv(d.x * 2, -1.0f, 1.0f), c.my = clampv(-d.z * 2, -1.0f, 1.0f);
+    }
+#endif
 #ifdef DEMO_CLAIM
     // Prueba sin teclas: cada persona pide todas las pelotas que le tocan a su compañero, un momento después de que salgan
     {

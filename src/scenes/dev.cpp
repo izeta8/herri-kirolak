@@ -68,6 +68,9 @@ static Scene* make(int id) {
             cfg.training = false;
             cfg.doubles = true;
             cfg.bot[0] = id == 19;
+#ifdef DEMO_VIDEO
+            cfg.level = 2;
+#endif
 #ifdef ALL_HUMAN
             // prueba: ALL_HUMAN personas (2 = uno contra uno, 3-4 = binaka), sin mandos
             cfg.numPlayers = ALL_HUMAN;

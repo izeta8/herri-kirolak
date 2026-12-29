@@ -2,10 +2,10 @@
 #   scripts/review.ps1                                  -> las escenas de siempre, en build/review/ultima
 #   scripts/review.ps1 -Scenes "6:20,11:25" -Name antes -> escena:segundos, en build/review/antes
 #   scripts/review.ps1 -Scenes "6:20,11:25" -Name despues -Compare antes   -> además, antes/después lado a lado
-#   -Extra "-DSHOW_PERF" para más defines; -Shots 8 = momentos por escena; -KeepVideo guarda el vídeo
+#   -Extra "-DSHOW_PERF" para más defines; -Shots 8 = momentos por escena; -KeepVideo guarda el vídeo (y con -Audio, el sonido)
 # Va más rápido que el tiempo real y no toca la configuración de Dolphin ni necesita el foco (la ventana sí se abre).
 param([string]$Scenes = "0:8,1:4,2:4,21:4,5:6,6:34,11:22,10:12", [string]$Name = "ultima", [string]$Compare = "",
-      [int]$Shots = 6, [string]$Extra = "", [switch]$KeepVideo, [int]$TimeoutSec = 150)
+      [int]$Shots = 6, [string]$Extra = "", [switch]$KeepVideo, [switch]$Audio, [int]$TimeoutSec = 150)
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 $dolphin = "D:\Tools\Dolphin\Dolphin-x64\Dolphin.exe"
@@ -27,6 +27,7 @@ $p = $null
 try {
     $cfg = @("Dolphin.Movie.DumpFrames=True", "Dolphin.Movie.DumpFramesSilent=True", "Dolphin.General.DumpPath=$dump\",
              "Dolphin.Core.EmulationSpeed=0", "GFX.Settings.DumpFramesAsImages=False", "GFX.Settings.BitrateKbps=20000")
+    if ($Audio) { $cfg += @("Dolphin.DSP.DumpAudio=True", "Dolphin.DSP.DumpAudioSilent=True") }
     $dolArgs = @("-b") + ($cfg | ForEach-Object { "-C"; "`"$_`"" }) + @("-e", "`"$root\build-review\boot.dol`"")
     # Sin comillas finales tras una barra invertida: "ruta\" se leería como comilla escapada
     $dolArgs = $dolArgs | ForEach-Object { $_ -replace '\\"$', '/"' }
@@ -47,7 +48,7 @@ try {
     if ($Compare) { $pyArgs += @("--compare", (Join-Path $root "build\review\$Compare")) }
     python @pyArgs
     if ($LASTEXITCODE -ne 0) { throw "review_sheet.py ha fallado" }
-    if ($KeepVideo) { Move-Item $v.FullName (Join-Path $out "video.avi") -Force }
+    if ($KeepVideo) { Move-Item $v.FullName (Join-Path $out "video.avi") -Force; Get-ChildItem $dump -Recurse -Filter *.wav | Move-Item -Destination $out -Force }
     Write-Host ("Dolphin: {0:N0} s para {1} s de juego" -f $sw.Elapsed.TotalSeconds, $total)
 } finally {
     if ($p -and -not $p.HasExited) { Stop-Process -Id $p.Id -Force; $p.WaitForExit() }
