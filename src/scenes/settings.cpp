@@ -32,6 +32,7 @@ int nextTestSport(int from, int dir) {
 
 class SettingsScene : public Scene {
 public:
+    bool menuMusic() const override { return true; }
     SettingsScene() {
         menu_.count = R_COUNT;
         menu_.sel = s_sel;

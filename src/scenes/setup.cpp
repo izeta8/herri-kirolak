@@ -92,6 +92,7 @@ void drawArtSoon(float x, float y, float w, float h, float anim, bool enabled) {
 
 class SetupScene : public Scene {
 public:
+    bool menuMusic() const override { return true; }
     explicit SetupScene(const MatchConfig* resume) {
         if (resume) {
             cfg_ = *resume;

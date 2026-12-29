@@ -61,6 +61,7 @@ void goMatch(Scene* (*make)(const MatchConfig&), const MatchConfig& cfg) {
 }
 
 bool transitioning() { return s_fadingOut || s_next || s_make; }
+bool menuMusic() { return s_cur && !s_make && s_cur->menuMusic(); }
 
 // Pila compacta en la barra oscura de HOME (si connected == false, contorno apagado como en la Wii)
 static void drawHomeBattery(float x, float y, int bars, bool connected) {

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Canciones de los menús</title>
+<style>
+:root{--bg:#f3f6f4;--card:#fff;--ink:#17261f;--soft:#5b6b63;--line:#d5ded9;--green:#0f7a4b;--red:#c8322b;--wave:#b3c2ba;--pre:#8fd0b0}
+@media(prefers-color-scheme:dark){:root{--bg:#101714;--card:#19231e;--ink:#e8f0ec;--soft:#9db0a6;--line:#2d3b34;--green:#3fbf85;--red:#ff7a70;--wave:#4a5c53;--pre:#23684a}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Segoe UI",system-ui,sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 16px 120px}h1{font-size:28px;margin:0 0 6px;text-wrap:balance}p{margin:0 0 10px;max-width:68ch}.soft{color:var(--soft)}
+article{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+article.ok{border-color:var(--green)}article.no .body{opacity:.45}
+.top,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.top{justify-content:space-between}h2{font-size:19px;margin:0}h2 span{font-weight:400;color:var(--soft)}
+.why{font-size:14px;color:var(--soft);margin:4px 0 10px}.low{color:var(--red);font-weight:600}
+canvas{display:block;width:100%;height:84px;cursor:pointer;touch-action:none}
+button,input{font:inherit;color:inherit}button{background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;min-height:36px}
+button:hover{border-color:var(--green)}button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--pre);outline-offset:1px}
+button.main,button[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--card);font-weight:600}
+button.rm[aria-pressed=true]{background:var(--red);border-color:var(--red)}
+.row{margin-top:10px}.num{font-variant-numeric:tabular-nums}.time{font-weight:600;min-width:15ch}.note{flex:1;min-width:200px;background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 10px;min-height:36px}
+.err{color:var(--red);font-size:14px}
+footer{position:fixed;inset:auto 0 0;background:var(--card);border-top:1px solid var(--line);padding:12px 16px}footer div{max-width:928px;margin:0 auto;display:flex;gap:12px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+dialog{width:min(760px,94vw);border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:20px}dialog::backdrop{background:#0009}
+textarea{width:100%;height:50vh;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:12px;font:14px/1.5 Consolas,monospace}
+</style></head><body><main>
+<h1>¿Dónde engancha cada canción?</h1>
+<p>La raya roja es el momento «ostia, qué guapo». En el juego, la canción empezará <b>8 segundos antes</b> (zona verde).</p>
+<p class="soft">Pincha en la onda para escuchar desde ahí. Cuando oigas el momento bueno, pulsa «Marcar aquí» o arrastra la raya. Todo se guarda solo en este navegador.</p>
+<div id="list"></div></main>
+<footer><div><span id="count" class="num"></span><button class="main" id="make">Crear prompt para Claude</button></div></footer>
+<dialog id="dlg"><h2>Pégaselo a Claude</h2><p class="soft" id="left"></p><textarea id="out" aria-label="Prompt" readonly></textarea><div class="row"><button class="main" id="copy">Copiar</button><button id="close">Cerrar</button></div></dialog>
+<script>
+const SONGS=/*DATA*/[]/*FIN*/,LEAD=8,KEY="hk-musica-1";
+let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
+const au=new Audio();au.preload="auto";let cur=null;
+const f=t=>{t=Math.round(t*10)/10;const m=Math.floor(t/60),s=(t-m*60).toFixed(1).padStart(4,"0");return m+":"+s};
+au.onerror=()=>{if(cur)cur.err.textContent="No puedo abrir el audio. Abre esta página con Chrome o Edge desde la carpeta musica del proyecto."};
+const S=s=>st[s.id]||(st[s.id]={m:s.momento,v:"",n:""}),from=s=>Math.max(0,S(s).m-LEAD);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}count()};
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+function play(s,t){const go=()=>{au.currentTime=t;au.volume=s.vol;au.play().catch(e=>{if(e.name!=="AbortError")s.err.textContent="El navegador no deja reproducir: "+e.message})};
+  s.err.textContent="";if(cur!==s){const old=cur;cur=s;au.src="menu/"+s.id+".m4a";if(old)draw(old);au.addEventListener("loadedmetadata",go,{once:true});au.load()}else go()}
+function draw(s){const c=s.cv,w=c.clientWidth,h=84,d=devicePixelRatio||1;if(!w)return;c.width=w*d;c.height=h*d;const g=c.getContext("2d");g.scale(d,d);
+  const X=t=>t/s.dur*w,m=S(s).m,a=from(s);g.fillStyle=css("--pre");g.globalAlpha=.55;g.fillRect(X(a),0,X(m)-X(a),h-16);g.globalAlpha=1;
+  const n=s.bars.length,p=cur===s?au.currentTime:-1;s.bars.forEach((b,i)=>{const t=i/n*s.dur,H=Math.max(2,b/99*(h-24));g.fillStyle=t<p?css("--green"):css("--wave");g.fillRect(i*w/n,(h-16-H)/2,Math.max(1,w/n-.6),H)});
+  g.fillStyle=css("--red");g.fillRect(X(m)-1.5,0,3,h-14);g.beginPath();g.arc(X(m),h-10,7,0,7);g.fill();
+  if(p>=0){g.fillStyle=css("--ink");g.fillRect(X(p)-.75,0,1.5,h-16)}}
+function paint(s){const x=S(s);s.time.textContent="Empieza en "+f(from(s))+" · engancha en "+f(x.m);s.ok.setAttribute("aria-pressed",x.v==="ok");s.rm.setAttribute("aria-pressed",x.v==="no");s.card.className=x.v;draw(s)}
+function set(s,m){S(s).m=Math.round(Math.min(s.dur-1,Math.max(0,m))*10)/10;paint(s);save()}
+function count(){const n=SONGS.filter(s=>S(s).v).length;document.getElementById("count").textContent=n+" de "+SONGS.length+" revisadas"}
+for(const s of SONGS){const B=(t,fn,c="")=>el("button",{textContent:t,onclick:fn,className:c});
+  s.cv=el("canvas");s.cv.setAttribute("aria-label","Onda de "+s.titulo);s.time=el("span",{className:"time num"});s.err=el("div",{className:"err"});
+  s.ok=B("Me vale",()=>{const x=S(s);x.v=x.v==="ok"?"":"ok";paint(s);save()});s.rm=B("Quitar canción",()=>{const x=S(s);x.v=x.v==="no"?"":"no";paint(s);save()},"rm");
+  const note=el("input",{className:"note",placeholder:"Nota (opcional): otra versión, más baja…",value:S(s).n});note.setAttribute("aria-label","Nota de "+s.titulo);note.oninput=()=>{S(s).n=note.value;save()};
+  const why=el("p",{className:"why"});if(s.seguro!=="alta")why.append(el("span",{className:s.seguro==="baja"?"low":"",textContent:s.seguro==="baja"?"Poco seguro. ":"Comprueba. "}));why.append(s.motivo+".");
+  s.card=el("article",{},el("div",{className:"top"},el("h2",{},s.titulo+" ",el("span",{textContent:s.grupo})),el("div",{className:"row",style:"margin:0"},s.ok,s.rm)),
+   el("div",{className:"body"},why,s.cv,
+    el("div",{className:"row"},B("▶ Como en el juego",()=>play(s,from(s)),"main"),B("⏸ Parar",()=>{au.pause()}),B("Marcar aquí",()=>{if(cur===s&&au.readyState>1&&au.currentTime>0)set(s,au.currentTime);else s.err.textContent="Dale primero a escuchar esta canción."}),
+     s.time),
+    el("div",{className:"row"},el("span",{className:"soft",textContent:"Afinar (s):"}),B("−1",()=>set(s,S(s).m-1)),B("−0,1",()=>set(s,S(s).m-.1)),B("+0,1",()=>set(s,S(s).m+.1)),B("+1",()=>set(s,S(s).m+1))),
+    el("div",{className:"row"},el("span",{className:"soft",textContent:"Candidatos:"}),...s.opciones.map(([t,n])=>B(n+" "+f(t),()=>{set(s,t);play(s,from(s))}))),
+    el("div",{className:"row"},note),s.err));
+  document.getElementById("list").append(s.card);
+  let drag=false;const T=e=>{const r=s.cv.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*s.dur};
+  s.cv.onpointerdown=e=>{const r=s.cv.getBoundingClientRect();if(Math.abs(e.clientX-r.left-S(s).m/s.dur*r.width)<9){drag=true;s.cv.setPointerCapture(e.pointerId)}else play(s,T(e))};
+  s.cv.onpointermove=e=>{if(drag)set(s,T(e))};s.cv.onpointerup=s.cv.onpointercancel=()=>{if(drag){drag=false;play(s,from(s))}};paint(s)}
+(function tick(){if(cur&&!au.paused)draw(cur);requestAnimationFrame(tick)})();
+addEventListener("resize",()=>SONGS.forEach(draw));matchMedia("(prefers-color-scheme:dark)").addEventListener("change",()=>SONGS.forEach(draw));
+function prompt_(){const L=(v)=>SONGS.filter(s=>S(s).v===v),line=s=>{const x=S(s),d=x.m-s.momento;return `- ${s.id}: engancha en ${x.m.toFixed(1)} s, empieza en ${from(s).toFixed(1)} s`+(Math.abs(d)>.05?` (tú proponías ${s.momento})`:"")+(x.n.trim()?` — nota: ${x.n.trim()}`:"")};
+  let t="He revisado en la página dónde empieza cada canción de los menús. Aplica estos ajustes en musica/menu/puntos.json, vuelve a preparar las canciones y pruébalo. Los segundos son del .m4a original.\n";
+  if(L("ok").length)t+="\nMe valen así:\n"+L("ok").map(line).join("\n")+"\n";if(L("no").length)t+="\nQuita estas:\n"+L("no").map(s=>`- ${s.id}`+(S(s).n.trim()?` — nota: ${S(s).n.trim()}`:"")).join("\n")+"\n";
+  if(L("").length)t+="\nSin revisar (déjalas de momento con este valor):\n"+L("").map(line).join("\n")+"\n";return t}
+const dlg=document.getElementById("dlg"),out=document.getElementById("out"),cp=document.getElementById("copy");
+document.getElementById("make").onclick=()=>{out.value=prompt_();const n=SONGS.filter(s=>!S(s).v).length;document.getElementById("left").textContent=n?`Quedan ${n} sin revisar; van apuntadas aparte.`:"Todas revisadas.";cp.textContent="Copiar";dlg.showModal()};
+document.getElementById("close").onclick=()=>dlg.close();
+cp.onclick=async()=>{try{await navigator.clipboard.writeText(out.value)}catch(e){out.select();document.execCommand("copy")}cp.textContent="Copiado"};
+count();
+</script></body></html>

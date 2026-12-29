@@ -15,7 +15,7 @@ Juego homebrew para **Nintendo Wii real** (vía Homebrew Channel), estilo **Wii 
 | Memoria | ~88 MB total (24 MB MEM1 + 64 MB MEM2). Modelos low-poly, texturas ≤256×256 en formatos GX (CMPR/RGB5A3/I8) |
 | Rendimiento | 60 fps objetivo (50 Hz PAL aceptable) |
 | Idioma | **Euskera** (todos los textos). Textos centralizados en una tabla para poder añadir más idiomas después |
-| Audio | MVP: solo efectos (golpes de hacha, astillas, público, campana). Música solo en la intro y la portada (`build-wii`) |
+| Audio | MVP: solo efectos (golpes de hacha, astillas, público, campana). Música en la intro (`build-wii`) y en los menús (canciones en la SD); en las partidas, no |
 | Repo | Público en GitHub: `izeta8/herri-kirolak`. **Solo assets propios o con licencia libre (CC0/OFL)**. Nunca ISOs ni assets extraídos de juegos de Nintendo |
 
 ## 2. Controles

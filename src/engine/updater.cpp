@@ -8,10 +8,13 @@
 #include <ogc/machine/processor.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <wiiuse/wpad.h>
 #include "booter_bin.h"
+#include "engine/music.h"
 #include "engine/nand.h"
+#include "engine/save.h"
 #include "engine/telemetry.h"
 
 namespace updater {
@@ -96,6 +99,63 @@ static void servePull() {
     dropClient();
 }
 
+static bool recvAll(void* dst, u32 len) {
+    for (u32 got = 0; got < len;) {
+        s32 n = net_recv(s_client, (u8*)dst + got, len - got, 0);
+        if (n <= 0) return false;
+        got += n;
+    }
+    return true;
+}
+
+// "HKFL": una canción de los menús (o lista.txt) para la carpeta musica/ del juego. Solo nombres sencillos y solo ahí
+static bool songName(const char* s) {
+    if (strcmp(s, "lista.txt") == 0) return true;
+    const size_t n = strlen(s);
+    if (n < 5 || strcmp(s + n - 4, ".adp") != 0) return false;
+    for (size_t i = 0; i < n - 4; i++)
+        if (!((s[i] >= 'a' && s[i] <= 'z') || (s[i] >= '0' && s[i] <= '9') || s[i] == '-')) return false;
+    return true;
+}
+
+static void serveSong() {
+    const u32 size = (s_header[4] << 24) | (s_header[5] << 16) | (s_header[6] << 8) | s_header[7];
+    static u8 chunk[32768] ATTRIBUTE_ALIGN(32);
+    char name[41] = "", path[340];
+    const bool valid = recvAll(name, 40) && songName(name) && size > 0 && size <= MAX_DOL;
+    const bool list = strcmp(name, "lista.txt") == 0;
+    const char* reply = "ERR\n";
+    struct stat st;
+    if (valid && !save::directory()[0]) reply = "NODI";
+    else if (valid) {
+        snprintf(path, sizeof(path), "%smusica", save::directory());
+        mkdir(path, 0777);
+        snprintf(path, sizeof(path), "%smusica/%s", save::directory(), name);
+        reply = !list && stat(path, &st) == 0 && (u32)st.st_size == size ? "HAVE" : "SEND";
+    }
+    net_send(s_client, reply, 4, 0);
+    if (strcmp(reply, "SEND") == 0) {
+        // Se escribe encima: con remove() + rename() de libfat el fichero desaparecía (docs/WII-NOTAS.md). Si se corta, el
+        // tamaño no cuadra y la próxima vez se vuelve a pedir
+        FILE* f = fopen(path, "wb");
+        if (f) setvbuf(f, nullptr, _IONBF, 0);
+        bool ok = f != nullptr;
+        for (u32 got = 0; ok && got < size;) {
+            const u32 n = size - got < sizeof(chunk) ? size - got : sizeof(chunk);
+            ok = recvAll(chunk, n) && fwrite(chunk, 1, n, f) == n;
+            got += n;
+        }
+        if (f && fclose(f) != 0) ok = false;
+        if (ok && list) music::reload();
+        char msg[96];
+        snprintf(msg, sizeof(msg), "musika: %s %s", name, ok ? "jasota" : "EZIN gorde");
+        telemetry::note(msg);
+        net_send(s_client, ok ? "OK\n" : "ERR", 3, 0);
+    }
+    usleep(50000);
+    dropClient();
+}
+
 void poll() {
     if (s_server < 0 || s_ready) return;
     if (s_client < 0) {
@@ -134,6 +194,10 @@ void poll() {
             servePull();
             return;
         }
+        if (!s_inBody && s_got == 8 && memcmp(s_header, "HKFL", 4) == 0) {
+            serveSong();
+            return;
+        }
         if (!s_inBody && s_got == 8) {
             s_size = (s_header[4] << 24) | (s_header[5] << 16) | (s_header[6] << 8) | s_header[7];
             if (memcmp(s_header, "HKUP", 4) != 0 || s_size > MAX_DOL || !(s_buf = (u8*)memalign(32, s_size))) {
@@ -160,6 +224,7 @@ void poll() {
 bool ready() { return s_ready; }
 
 void launch() {
+    music::shutdown();
     ASND_End();
     for (int i = 0; i < 4; i++) WPAD_Rumble(i, 0);
     fatUnmount("sd:/");

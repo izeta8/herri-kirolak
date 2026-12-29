@@ -22,6 +22,7 @@ const Color TEAM_COLORS[2] = {0xD8343CFF, 0x1E8CE8FF};  // 1. taldea rojo, 2. ta
 
 class PositionsScene : public Scene {
 public:
+    bool menuMusic() const override { return true; }
     explicit PositionsScene(const MatchConfig& cfg) : cfg_(cfg) {
         cfg_.training = false;
         nh_ = 0;

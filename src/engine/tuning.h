@@ -235,6 +235,8 @@ constexpr float INTRO_BEAT = 0.4612f;      // s por pulso (130 por minuto)
 constexpr float INTRO_DROP_BEAT = 36;      // 4 vueltas de guitarra de 2 compases y 1 compás de redoble: entra la banda
 constexpr float INTRO_DROP = INTRO_BEAT0 + INTRO_DROP_BEAT * INTRO_BEAT;
 constexpr float MUSIC_VOL = 0.75f;
+constexpr float MENU_MUSIC_VOL = 0.45f;    // canciones de los menús: de fondo, por debajo de la intro
+constexpr float MENU_MUSIC_FADE = 0.6f;    // s: se apagan al entrar en la partida
 // CPU por niveles (0 erraza, 1 normala, 2 zaila: casi nunca falla)
 struct BotLevel {
     float timingNoise;  // s de error en el momento del golpe

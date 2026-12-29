@@ -8,6 +8,7 @@ public:
     virtual ~Scene() {}
     virtual void update(float dt) = 0;
     virtual void draw() = 0;
+    virtual bool menuMusic() const { return false; }  // ¿suenan las canciones de los menús? (engine/music.h)
 };
 
 namespace scenes {
@@ -18,5 +19,6 @@ void go(Scene* next);         // cambia de escena con fundido (la anterior se bo
 void goMatch(Scene* (*make)(const MatchConfig&), const MatchConfig& cfg);
 bool frame(float dt);         // false = salir del juego
 bool transitioning();
+bool menuMusic();             // la escena actual quiere música de menú (y no se está entrando en una partida)
 void openExitDialog();         // "¿Volver al Homebrew Channel?"
 }  // namespace scenes

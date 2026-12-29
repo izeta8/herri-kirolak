@@ -46,6 +46,10 @@ void init(const char* argv0) {
     setDefaults();
     s_data.settings.sensitivity = 1;
     if (!fatInitDefault()) return;
+#ifdef TEST_SD  // prueba en Dolphin con una SD virtual vacía
+    mkdir("sd:/apps", 0777);
+    mkdir("sd:/apps/herri-kirolak", 0777);
+#endif
 
     // Carpeta desde la que se lanzó el juego (p.ej. "usb:/apps/herri-kirolak/boot.dol")
     char dir[256] = "";

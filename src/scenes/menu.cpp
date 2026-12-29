@@ -16,6 +16,7 @@ namespace {
 
 class MainMenu : public Scene {
 public:
+    bool menuMusic() const override { return true; }
     explicit MainMenu(int sel) {
         menu_.count = 4;
         menu_.sel = clampv(sel, 0, 3);
@@ -84,6 +85,7 @@ private:
 
 class RecordsScene : public Scene {
 public:
+    bool menuMusic() const override { return true; }
     void update(float dt) override {
         t_ += dt;
         u32 down = input::allDown();

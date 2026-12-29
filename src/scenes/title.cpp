@@ -63,6 +63,9 @@ public:
         if (started_) music::stop(0.4f);
     }
 
+    // Con la canción de la intro acabada (o sin ella), las de los menús
+    bool menuMusic() const override { return started_ && !intro_ && music::time() < 0; }
+
     void update(float dt) override {
         if (!started_) {  // (aquí y no al construirla: la portada anterior aún podría estar apagando la suya)
             if (intro_ && ++warmFrames_ < 4) return;  // los primeros fotogramas pintan las caras de los Miis: que no corra la canción

@@ -74,12 +74,14 @@ int main(int argc, char** argv) {
             updater::launch();
         }
         if (dev::touring()) dt = 1.0f / 60.0f;  // paso fijo: el recorrido sale igual cada vez
+        music::menu(scenes::menuMusic());
         music::update(dt);
         dev::update(dt);
         if (!scenes::frame(dt)) break;
     }
 
     input::stopRumble();
+    music::shutdown();
     audio::stopAll();
     fatUnmount("sd:/");
     fatUnmount("usb:/");

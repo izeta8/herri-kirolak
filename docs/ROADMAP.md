@@ -29,6 +29,9 @@
 - [x] Pala: los 3 niveles de CPU reajustados: Zaila casi nunca falla, Normala a veces, Erraza bastante (29/12/2026). Falta probarlos en la Wii
 - [x] Intro con música: un plano por vuelta de guitarra y la portada en el "drop"; A la salta (29/12/2026). La canción no va al repo
 - [ ] Intro: verla en la Wii (que no se pare la imagen ni el sonido, el volumen `MUSIC_VOL`, `# perf`) y si el corte cae a tiempo en la tele
+- [x] Música en los menús: 17 canciones del usuario en la SD, aleatorias, enviadas por WiFi (29/12/2026)
+- [ ] Música de los menús: aplicar los ajustes que haga el usuario en `musica/ajustar.html`; en la Wii, mirar cuánto tarda el envío (110 MB o menos), que no haya cortes al leer la SD, y el volumen (`MENU_MUSIC_VOL`)
+- [ ] El azar del juego empieza igual en cada arranque (`srand` en `World::build`): decidir si se cambia
 - [ ] Pala: cuando la pelota pasa por encima de la grada, la cámara la sigue hasta los árboles y tapan media pantalla (visto en vídeo el 29/12/2026)
 - [ ] Pala, binaka: probar la Z en la Wii con dos personas y ver si 4 m de ventaja (`DOUBLES_HUMAN_PREF`) es mucho o poco; falta contarla en "Nola jokatu"
 - [ ] Pala: validar en la Wii la contracancha ancha (jugar pelotas que se van a la derecha tras botar)

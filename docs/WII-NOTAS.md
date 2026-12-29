@@ -147,3 +147,10 @@ está encima de la ventana: para vídeos de menús usar `-Extra "-DDEMO_POINTER"
 - **Cómo se encontró**: congelar el juego en el fotograma roto (`for(;;)`), leer la RAM emulada del proceso de Dolphin desde Python, decodificar la cola de GX
   y comparar un fotograma bueno con uno malo. Mucho más rápido que probar causas; el servidor GDB de Dolphin va lentísimo con puntos de parada.
 - Dolphin al que se mata deja la cabecera de los WAV sin cerrar: contar las muestras por el tamaño del fichero.
+
+## Ficheros en la SD (2026-12-29)
+- Sustituir un fichero con `remove()` + `rename()` de libfat lo hacía **desaparecer** en el siguiente arranque (visto con la SD virtual de Dolphin; el
+  resto de la tarjeta queda sana). Escribir directamente encima con `fopen("wb")` va bien.
+- Probar la SD en Dolphin: compilar con `-DTEST_SD` (crea la carpeta del juego) y arrancar con una copia de `User/Load/WiiSD.raw`:
+  `-C Dolphin.General.WiiSDCardPath=<copia> -C Dolphin.Core.WiiSDCardEnableFolderSync=False`. Con eso también funciona el guardado.
+- `World::build` llama a `srand(seed)`: después, `rand()` da la misma secuencia en cada arranque. Para algo que tenga que variar, usar `gettime()`.
