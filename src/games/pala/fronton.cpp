@@ -20,7 +20,7 @@ namespace {
 
 const float XL = -COURT_W / 2, XR = COURT_W / 2;
 const float BACK = COURT_LEN + 4.0f;          // fin de la cancha (la escalinata empieza aquí; ver ball.cpp)
-const float XK = XR + 1.6f;                    // fin de la contracancha: empiezan las gradas
+const float XK = XR + SIDE_W;                  // fin de la contracancha: empiezan las gradas
 const int TIERS = 4;
 const float TIER_D = 0.85f, TIER_H = 0.42f;    // fondo y alto de cada grada
 const float XG = XK + TIERS * TIER_D;          // fin de las gradas (barandilla)
@@ -169,7 +169,7 @@ void Fronton::build() {
 
     // ---------------------------------------------------------------- suelo de la cancha y contracancha
     // Cemento claro en tiras, más oscuro junto al frontis, la pared izquierda y bajo las gradas (oclusión suave)
-    const int NX = 12, NZ = 18;
+    const int NX = 15, NZ = 18;
     b.mat(TEX_CONCRETE, 4.0f);
     for (int iz = 0; iz < NZ; iz++)
         for (int ix = 0; ix < NX; ix++) {
@@ -217,6 +217,10 @@ void Fronton::build() {
         // pilastra: escudo (URTETA y 1997, en 2D: drawLabels)
         shield(b, XR + PIL_W * 0.5f, 6.6f, 1.5f, z);
     }
+
+    // Entre la pilastra y el camino, un murete que cierra la contracancha
+    wallBlock(b, Vec3(FX1, 0, -THICK), Vec3(XG, GROUND + 0.3f, 0), CONCRETE);
+    b.box(Vec3((FX1 + XG) / 2, GROUND + 0.35f, -THICK / 2), Vec3((XG - FX1) / 2, 0.05f, THICK / 2 + 0.05f), CONCRETE_D);
 
     // ---------------------------------------------------------------- pared izquierda
     wallBlock(b, Vec3(XL - THICK, 0, 0), Vec3(XL, WALL_TOP, BACK), CONCRETE);

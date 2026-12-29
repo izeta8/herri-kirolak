@@ -614,7 +614,7 @@ int PalaScene::nextContact(const Player& p, int from) const {
     float bestLate = 1e9f;
     for (int k = from < 0 ? 0 : from; k < path_.n; k++) {
         const Vec3& b = path_.p[k];
-        if (!path_.ok[k] || path_.bnc[k] != 1 || b.y < 0.5f || b.y > 1.35f || b.x > XR + 2.5f || b.z < 3.0f) continue;
+        if (!path_.ok[k] || path_.bnc[k] != 1 || b.y < 0.5f || b.y > 1.35f || b.x > XR + HIT_OUT_X || b.z < 3.0f) continue;
         const float late = lateBy(p, k);
         if (late <= 0) return k;
         if (late < bestLate) bestLate = late, best = k;
@@ -1105,6 +1105,10 @@ void PalaScene::readHuman(int i, float dt) {
             const Vec3 d = p.guideAt - p.pel.pos;
             c.mx = clampv(d.x * 2, -1.0f, 1.0f);
             c.my = clampv(-d.z * 2, -1.0f, 1.0f);
+#ifdef DEMO_AIM
+            // …con la mira puesta ahí (0.6 = hacia el lado abierto: segundas dianas junto a la grada)
+            if (p.aimTarget < DEMO_AIM - AIM_STEP * 0.5f) c.aimNudge = AIM_STEP;
+#endif
 #ifdef DEMO_SECOND
             // …dejando pasar siempre la primera diana, con golpes largos: hay que poder darle en la segunda (pared de atrás)
             c.type = SHOT_LONG;
@@ -1338,7 +1342,7 @@ void PalaScene::updatePlayer(int i, float dt) {
     }
 
     pel.pos += pel.vel * dt;
-    pel.pos.x = clampv(pel.pos.x, XL + 0.35f, XR + 4.0f);
+    pel.pos.x = clampv(pel.pos.x, XL + 0.35f, XR + SIDE_W - 0.4f);
     pel.pos.z = clampv(pel.pos.z, 1.5f, COURT_LEN + 3.0f);
 
     // La pelota en la mano hasta que la bota
@@ -1583,7 +1587,7 @@ void PalaScene::updateCamera(float dt) {
         if (k >= 0) {
             hitKnown = true;
             hitBall = path_.p[k];
-            hitBall.x = fminf(hitBall.x, XR + CAM_OUT_X);
+            hitBall.x = fminf(hitBall.x, XR + HIT_OUT_X);
             hitStand = Vec3(hitBall.x, 0, hitBall.z);
         }
     }
@@ -1670,7 +1674,7 @@ void PalaScene::draw() {
         // Presentación (estilo Resort): el frontón de Urteta desde lo alto de las gradas, junto a las columnas, mirando
         // al frontis con el tejado de madera encima; de ahí baja a la cancha
         float a = smooth01(stateT_ / PALA_INTRO_T), k = smooth01((stateT_ - 1.3f) / (PALA_INTRO_T - 1.4f));
-        Vec3 e0 = lerpv(Vec3(XR + 2.6f, 3.7f, 27.0f), Vec3(XR + 2.2f, 4.1f, 21.0f), a), t0(-2.0f, 6.2f, 1.0f);
+        Vec3 e0 = lerpv(Vec3(XR + SIDE_W + 1.0f, 3.7f, 27.0f), Vec3(XR + SIDE_W + 0.6f, 4.1f, 21.0f), a), t0(-2.0f, 6.2f, 1.0f);
         cam.eye = lerpv(e0, cam.eye, k);
         cam.target = lerpv(t0, cam.target, k);
         cam.fov = lerpf(52.0f, camFov_, k);
@@ -1820,7 +1824,7 @@ void PalaScene::drawGuides() {
     if (!any) return;
     gfx::setLighting(false);
     gfx::setBlend(true);
-    gfx::setDepth(true, false);
+    gfx::setDepth(false, false);  // la diana se ve siempre: ni la escalinata del fondo ni la grada la tapan (los pelotaris van encima)
     for (int i = 0; i < n_; i++) {
         const Player& p = pl_[i];
         const Vec3 at(p.guideAt.x, 0.025f, p.guideAt.z);
@@ -1866,7 +1870,8 @@ void PalaScene::drawEffects2D() {
 #ifdef SIM_SHOTS
     // Prueba (escena 24): SIM_SHOTS golpes al azar por toda la cancha, juzgados con las reglas; ninguno puede ser malo
     static int nShots = 0, nBad = 0, nMoved = 0, nBack = 0, nSide = 0, nWild = 0;
-    static float maxZ = 0;
+    static float maxZ = 0, maxStand = 0;
+    static int nStand = 0, nLegal = 0;  // golpes buenos y cuántas de sus dianas no caben antes de la grada
     for (int m = 0; m < 6 && nShots < SIM_SHOTS; m++, nShots++) {
         const int type = rand() % 3;
         const float st = frand(0.3f, 1.0f);
@@ -1891,15 +1896,32 @@ void PalaScene::drawEffects2D() {
                     nSide += ev[e].at.x > XR;
                     maxZ = fmaxf(maxZ, ev[e].at.z);
                     nBack += ev[e].at.z > 27;
+                    if (ev[e].at.x <= XR && good) {
+                        // Dónde se pondría el que resta: el sitio normal y lo más a la derecha que se le puede dar
+                        BallPath path;
+                        path.predict(b, 3.0f);
+                        float far = -99;
+                        bool first = false;
+                        for (int q = 0; q < path.n && path.bnc[q] <= 1; q++) {
+                            const Vec3& w = path.p[q];
+                            if (w.y < 0.5f || w.y > 1.35f || w.z < 3.0f) continue;
+                            if (!first || w.x <= XR + HIT_OUT_X) far = fmaxf(far, w.x - XR);
+                            first = true;
+                        }
+                        nLegal++;
+                        nStand += far + SWEET_DIST + GUIDE_R > SIDE_W;
+                        maxStand = fmaxf(maxStand, far);
+                    }
                 }
             }
         }
         nBad += !good || !done;
         nWild += !shotValid(P, wildShot(P, u0));
     }
-    char sb[96];
-    snprintf(sb, sizeof(sb), "kolpeak %d txarto %d mira %d luzeena %.1f 27tik %d eskuinetik %d arrisku %d", nShots, nBad, nMoved, maxZ, nBack, nSide, nWild);
-    font::draw(sb, 20, 410, 18, UI_WHITE, rgba(0x10, 0x30, 0x48));
+    char sb[160];
+    snprintf(sb, sizeof(sb), "kolpeak %d txarto %d mira %d luzeena %.1f 27tik %d eskuinetik %d arrisku %d harmaila %d/%d %.1f", nShots, nBad, nMoved, maxZ, nBack, nSide, nWild,
+             nStand, nLegal, maxStand);
+    font::draw(sb, 20, 410, 14, UI_WHITE, rgba(0x10, 0x30, 0x48));
 #endif
     if (simHuman() && sim_.balls > 0) {
         char buf[200];

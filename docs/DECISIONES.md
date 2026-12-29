@@ -42,6 +42,7 @@ Añadir una línea cada vez que decida algo (aunque sea pequeño).
 ## Palas
 | Fecha | Decisión | Motivo / detalle |
 |---|---|---|
+| 2026-12-29 | Pala: **más espacio entre la raya de fuera y la grada** (de 1,6 a 5 m, `SIDE_W`) | Del usuario: en la segunda ocasión el jugador se metía en la grada y no se veía el círculo. Lo decidió Claude: los 5 m (cabe la diana entera), que la cámara encuadre también las dianas de fuera de la raya y que ningún decorado tape la diana |
 | 2026-12-23 | Pala: **dónde cae la pelota se tiene que ver bien desde el sofá, pero de manera sutil** | Del usuario. Lo decidió Claude: marca con una sombra que crece hasta llenarla justo al botar, camino a puntos solo si la pelota viene para una persona, y tamaño mínimo en píxeles para la pelota y las marcas. Después el usuario pidió la marca **la mitad de grande** (radio 0,25 m), con el mismo contraste |
 | 2026-12-23 | Pala: **el gesto tiene que venir del lado de la pelota** (a la derecha del jugador, de derecha; a la izquierda, de revés). Sustituye a "derecha/revés automático" (15/10) | Del usuario: "el gesto que se tiene que hacer en la vida real". Lo decidió Claude: del lado contrario le da, pero mal (rojo) y se avisa; si el gesto no está claro, no penaliza; una flecha enseña el lado |
 | 2026-12-23 | Pala: guía del suelo **grande y llamativa**, con zonas **rojo, amarillo, verde y morado (excelente)**, cada una más pequeña. Sustituye a "más sutil que llamativa" (20/12) | Del usuario: para saber con antelación el mejor momento |

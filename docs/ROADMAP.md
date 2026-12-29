@@ -16,6 +16,8 @@
 - [x] Miis buenos en la Wii sin depender del USB: `build.ps1 -Wii` (23/12/2026; falta confirmarlo en la consola)
 - [ ] Rendimiento en la Wii: una pantalla anterior al partido (420 mil vért.) pasa de 16,7 ms de GPU y va a la mitad de fotogramas; volver a medir con los Miis buenos
 - [x] Portada nueva: logo dibujado, plaza y protagonistas (23/12)
+- [x] Pala: contracancha de 5 m, la grada ya no se come la diana de la segunda ocasión (29/12/2026)
+- [ ] Pala: validar en la Wii la contracancha ancha (jugar pelotas que se van a la derecha tras botar)
 - [ ] Pala: ver en la tele, desde el sofá, si la marca de bote y la diana no se confunden
 - [ ] Pala: grabar golpes de derecha y de revés (Aukerak → Kolpe proba) y ajustar `WHIP_SIDE_*`
 - [ ] Pala: probarlo en la Wii con telemetría (`# pala tau=…`) y calibrar `GUIDE_LEAD` y `ASSIST_HUMAN` con gestos reales

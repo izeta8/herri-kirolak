@@ -80,6 +80,8 @@ constexpr float STICK_DEADZONE = 0.15f;
 // --- Palas: frontón (m). El frontis está en z = 0 y la cancha va hacia +z; pared izquierda en x = -COURT_W/2 ---
 constexpr float COURT_LEN = 30.0f;      // largo de la cancha (frontón corto)
 constexpr float COURT_W = 10.0f;        // ancho (de la pared izquierda a la línea del lado abierto)
+constexpr float SIDE_W = 5.0f;          // contracancha: de la raya de fuera a la grada. Cabe entera la diana de una pelota a HIT_OUT_X
+constexpr float HIT_OUT_X = 2.5f;       // m por fuera de la raya hasta donde se da por alcanzable una pelota ya botada (y la cámara la enseña)
 constexpr float CUADRO = 3.5f;          // separación de las rayas de la pared izquierda
 constexpr float WALL_H = 10.0f;         // altura del frontis y de la pared izquierda
 constexpr float CHAPA_H = 0.9f;         // chapa: la pelota tiene que dar por encima

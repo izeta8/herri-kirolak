@@ -19,7 +19,7 @@ const View PLAZA[] = {
 };
 const View FRONTON[] = {
     {Vec3(0, 3, 26), Vec3(0, 5, 0)},  {Vec3(2, 7, 4), Vec3(1, 3, 24)}, {Vec3(-3, 2, 14), Vec3(14, 3, 6)},
-    {Vec3(3, 4, 33), Vec3(-1, 6, 0)}, {Vec3(0, 1.5f, 8), Vec3(-3, 1, 1)}, {Vec3(14, 3, 20), Vec3(30, 5, -30)},
+    {Vec3(3, 4, 33), Vec3(-1, 6, 0)}, {Vec3(0, 1.5f, 8), Vec3(-3, 1, 1)}, {Vec3(17.4f, 3, 20), Vec3(33, 5, -30)},
 };
 
 class PanoramaScene : public Scene {

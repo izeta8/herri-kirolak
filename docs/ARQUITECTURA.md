@@ -119,7 +119,8 @@ Pala, dar a la pelota (`pala_scene.cpp`): `tryHit` usa `Player::assist` (`ASSIST
   `far_` (árboles de bolas, baserris y montes). Columnas y farolas van aparte (`drawColumns(eye)`): cuando la cámara sale
   fuera de su fila, las cercanas se desvanecen para no tapar la cancha (`COLUMN_*`). Público Mii sentado en las gradas (`cheer`, `clap`). En 2D
   (`drawLabels`): números de los postes y URTETA / 1997, proyectados y escalados con la distancia. Medidas de juego en
-  `tuning.h` (sección Palas); las del decorado, constantes arriba de `fronton.cpp`. Los árboles del fondo van más allá
+  `tuning.h` (sección Palas); las del decorado, constantes arriba de `fronton.cpp`. El ancho entre la raya y la grada es `SIDE_W`: tiene que caber la
+  diana de una pelota a `HIT_OUT_X` de la raya (`HIT_OUT_X + SWEET_DIST + GUIDE_R`); mueve grada, columnas y cubierta. Los árboles del fondo van más allá
   de z ≈ 44 para no tapar la cámara (que llega a z ≈ 42), y la cubierta está por encima de su altura máxima (~10,6 m).
 - `ball` — `Ball`: física con subpasos (suelo, frontis, pared izquierda, rebote) y estado de la jugada (`needFrontis`,
   `bounces`, `drop` = saque botado). `step()` devuelve eventos con el estado de ese instante; las reglas las aplica la
@@ -143,7 +144,7 @@ Pala, dar a la pelota (`pala_scene.cpp`): `tryHit` usa `Player::assist` (`ASSIST
   - **Guía del suelo** (`updateGuide` / `drawGuides`, solo `guide` = humanos; escena 18, la CPU del jugador 1):
     `plannedContact()` busca en `BallPath` el punto "normal" (tras el bote, media altura); `guideAt` = a `SWEET_DIST` a
     un lado (el más cercano, con histéresis `GUIDE_SWITCH`; pegado a la pared, de revés), `guideT` = cuánto falta. Se
-    dibuja en 3D antes de los pelotaris (no los tapa) con mallas blancas teñidas con `gfx::setTint`. `guideDone` al
+    dibuja en 3D antes de los pelotaris (no los tapa) y sin mirar la profundidad (el decorado no la tapa), con mallas blancas teñidas con `gfx::setTint`. `guideDone` al
     golpear o al cerrarse (`guideFlash`); se reinicia en cada golpe nuevo.
   - **Golpe** (`tryHit`): `closest()` busca cuándo pasa la pelota más cerca (historial hacia atrás + `BallPath`); calidad
     = tiempo × sitio × altura con ventanas que se estrechan con la fuerza y en volea/bote pronto. Si llega pronto,
