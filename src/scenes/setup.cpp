@@ -6,6 +6,7 @@
 #include "engine/font.h"
 #include "engine/gfx.h"
 #include "engine/input.h"
+#include "engine/tuning.h"
 #include "engine/ui.h"
 #include "game/palette.h"
 #include "game/sports.h"
@@ -191,9 +192,9 @@ private:
                 menu_.sel = clampv(cfg_.rounds - 1, 0, menu_.count - 1);
                 break;
             case STEP_LEVEL:
-                menu_.count = 3;
+                menu_.count = tuning::NUM_LEVELS;
                 menu_.horizontal = true;
-                menu_.sel = clampv(cfg_.level, 0, 2);
+                menu_.sel = clampv(cfg_.level, 0, tuning::NUM_LEVELS - 1);
                 break;
             case STEP_CHARS:
                 for (int i = 0; i < MAX_PLAYERS; i++) cfg_.bot[i] = !cfg_.training && i > 0 && s_last.bot[i];
@@ -310,11 +311,12 @@ void SetupScene::draw() {
         case STEP_LEVEL: {
             ui::header(txt::COMPETITION, spIcon);
             font::draw(txt::CPU_LEVEL, W / 2, 104, 34, UI_TEXT, UI_WHITE, ALIGN_CENTER);
-            const Color lc[3] = {UI_GREEN, UI_BLUE, UI_RED};
-            for (int i = 0; i < 3; i++) {
-                float x = W / 2 + (i - 1) * 204 + slide;
-                ui::menuButton(menu_, i, x, 252, 184, 114, txt::LEVELS[i]);
-                // 1, 2 o 3 estrellas doradas debajo del botón
+            const Color lc[tuning::NUM_LEVELS] = {UI_GREEN, UI_BLUE, UI_RED, UI_GOLD};
+            const float step = fminf(166.0f, (W - 24) / tuning::NUM_LEVELS);
+            for (int i = 0; i < tuning::NUM_LEVELS; i++) {
+                float x = W / 2 + (i - (tuning::NUM_LEVELS - 1) * 0.5f) * step + slide;
+                ui::menuButton(menu_, i, x, 252, step - 14, 114, txt::LEVELS[i]);
+                // De 1 a 4 estrellas doradas debajo del botón
                 for (int s = 0; s <= i; s++) {
                     float sx = x + (s - i * 0.5f) * 26.0f;
                     ui::drawIcon(ui::ICON_STAR, sx, 336, 22, lc[i]);

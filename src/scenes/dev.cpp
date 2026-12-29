@@ -68,6 +68,9 @@ static Scene* make(int id) {
             cfg.training = false;
             cfg.doubles = true;
             cfg.bot[0] = id == 19;
+#ifdef CPU_LEVEL
+            cfg.level = CPU_LEVEL;
+#endif
 #ifdef DEMO_VIDEO
             cfg.level = 2;
 #endif
