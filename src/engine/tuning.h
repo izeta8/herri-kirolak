@@ -142,11 +142,12 @@ constexpr float GUIDE_R = 1.5f;            // m: radio de la diana (borde del ro
 constexpr float GUIDE_CLOSE_T = 1.2f;      // s: el anillo del momento aparece esto antes y se va cerrando
 constexpr float GUIDE_CLOSE_R = 2.0f;      // × GUIDE_R: tamaño del anillo del momento al aparecer
 constexpr float GUIDE_AGAIN_T = 0.3f;      // s que tiene que faltar para la siguiente ocasión legal: si se pasó la primera, sale otra diana
-constexpr float GUIDE_LOCK_T = 0.4f;       // s: desde aquí el sitio y el momento ya no cambian de plan
+constexpr float GUIDE_NEXT_Y = 0.95f;       // m: altura a la que se busca la segunda ocasión (cómoda)
+constexpr float GUIDE_GHOST_A = 0.38f;     // opacidad de la otra ocasión: se ve dónde será, pero manda la primera
+constexpr float GUIDE_PASS_T = 0.35f;      // s: el paso de la pelota junto al jugador es el de su diana si no difiere más que esto
 constexpr float GUIDE_NEAR = 1.5f;         // m: así de cerca del sitio, el momento se calcula para donde está el jugador
 constexpr float GUIDE_LEAD = 0.045f;       // s: se cierra esto antes del contacto (el latigazo se resuelve ~45 ms tras
                                            // el pico; A CALIBRAR con telemetría en la Wii)
-constexpr float GUIDE_SWITCH = 0.6f;       // m: cambia de lado (derecha/revés) si el otro está esto más cerca
 // Punto dulce: tiempo (pico del latigazo frente al momento en que la pelota pasa a su lado) y sitio (distancia)
 constexpr float HIT_WINDOW = 0.16f;        // s: fuera de esto, ni la toca
 constexpr float SWEET_TIME = 0.035f;       // s: dentro de esto, tiempo perfecto
@@ -191,9 +192,12 @@ constexpr float WRONG_SIDE_Q = 0.4f;       // × la calidad si el gesto viene cl
 constexpr float SIDE_NEUTRAL = 0.25f;      // m: con la pelota así de centrada vale cualquier lado
 constexpr float STEP_IN_SPEED = 5.0f;      // m/s: el paso hacia la pelota mientras espera a que llegue
 constexpr float WHIP_TO_HIT = 0.17f;       // s que tarda un golpe de verdad desde que arranca hasta el pico (animación)
-// Peloteo que se acelera
-constexpr float RALLY_SPEEDUP = 0.03f;     // por golpe bueno
-constexpr float RALLY_SPEEDUP_MAX = 0.3f;
+// Peloteo que se acelera: cada golpe bueno suma velocidad a la jugada y el siguiente ya sale más fuerte, lo dé quien lo dé
+constexpr float RALLY_GAIN[4] = {0.12f, 0.06f, 0.0f, 0.0f};  // morado, verde, amarillo, rojo
+constexpr float RALLY_GAIN_SOFT = 0.7f, RALLY_GAIN_STRONG = 1.3f;  // × lo que suma, según la fuerza del golpe
+constexpr float RALLY_RED_KEEP = 0.5f;     // un golpe en rojo se queda con esta parte de lo acumulado
+constexpr float RALLY_MAX = 0.8f;          // tope: +80 %
+constexpr float RALLY_CPU[3] = {0.3f, 0.6f, 1.0f};  // × lo que suma la CPU: en Erraza no acelera apenas a quien empieza
 constexpr float PLAYER_SPEED = 6.5f;       // m/s corriendo con el stick
 constexpr float PLAYER_ACCEL = 14.0f;      // suavizado de la carrera
 constexpr float PLAYER_GAP = 0.8f;         // m: los dos pelotaris no se acercan más que esto
@@ -208,7 +212,7 @@ constexpr float BALL_MIN_PX = 6.5f;        // radio de la pelota
 constexpr float LAND_R = 0.25f;            // m: radio de la marca de bote…
 constexpr float LAND_MIN_PX = 10.5f;       // …y su mínimo en pantalla
 constexpr float LAND_FILL_T = 1.0f;        // s: la sombra de dentro empieza a crecer esto antes del bote y lo llena justo al botar
-constexpr int ARC_STEP = 7;                // × BallPath::DT: separación de los puntos del camino hasta el bote
+constexpr int ARC_STEP = 8;                // × BallPath::DT: separación de los puntos del camino hasta el bote
 constexpr int ARC_DOTS = 14;               // puntos como mucho
 constexpr float ARC_R = 0.06f;            // m: radio de cada punto…
 constexpr float ARC_MIN_PX = 3.4f;         // …y su mínimo en pantalla

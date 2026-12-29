@@ -122,7 +122,7 @@ Pala, dar a la pelota (`pala_scene.cpp`): `tryHit` usa `Player::assist` (`ASSIST
   `tuning.h` (sección Palas); las del decorado, constantes arriba de `fronton.cpp`. El ancho entre la raya y la grada es `SIDE_W`: tiene que caber la
   diana de una pelota a `HIT_OUT_X` de la raya (`HIT_OUT_X + SWEET_DIST + GUIDE_R`); mueve grada, columnas y cubierta. Los árboles del fondo van más allá
   de z ≈ 44 para no tapar la cámara (que llega a z ≈ 42), y la cubierta está por encima de su altura máxima (~10,6 m).
-- `ball` — `Ball`: física con subpasos (suelo, frontis, pared izquierda, rebote) y estado de la jugada (`needFrontis`,
+- `ball` — `Ball`: física a **pasos fijos** de 1/240 s (`acc` guarda lo que sobra), así la trayectoria prevista es exactamente la que hará la pelota (suelo, frontis, pared izquierda, rebote) y estado de la jugada (`needFrontis`,
   `bounces`, `drop` = saque botado). `step()` devuelve eventos con el estado de ese instante; las reglas las aplica la
   escena. `BallPath::predict()` simula hacia delante (con botes y tiempo desde el bote: volea / bote pronto).
 - `pelotari` — `Pelotari`: Mii mirando al frontis (−Z) con la pala en la mano derecha (`buildPala`: contorno por filas; agujeros y
@@ -143,8 +143,11 @@ Pala, dar a la pelota (`pala_scene.cpp`): `tryHit` usa `Player::assist` (`ASSIST
   - **Saque**: A pone `serveT_` a 0 (carrerilla), a `SERVE_RUN_T` bota (`startDrop`) y `serveLeft()` dice cuánto falta para el
     momento bueno.
   - **Guía del suelo** (`updateGuide` / `drawGuides`, solo `guide` = humanos; escena 18, la CPU del jugador 1):
-    `plannedContact()` busca en `BallPath` el punto "normal" (tras el bote, media altura); `guideAt` = a `SWEET_DIST` a
-    un lado (el más cercano, con histéresis `GUIDE_SWITCH`; pegado a la pared, de revés), `guideT` = cuánto falta. Se
+    `planGuide()` calcula **una sola vez**, al golpear el rival, las dos ocasiones (`Player::ch`): `plannedContact()`, el punto
+    "normal" (tras el bote, media altura), y `secondContact()`, el siguiente paso bueno. Cada una con su sitio (a `SWEET_DIST` del
+    lado más cercano; pegado a la pared, de revés) y su hora en `ballT_` (reloj que solo corre con la pelota). **No recalcular el
+    sitio en cada frame: era lo que hacía saltar la diana.** `pickChance()` elige cuál manda (`guideTry`: la que pisa; si no, la
+    primera a la que llegue); la otra se dibuja con `GUIDE_GHOST_A`. `guideT` = cuánto falta. Se
     dibuja en 3D antes de los pelotaris (no los tapa) y sin mirar la profundidad (el decorado no la tapa), con mallas blancas teñidas con `gfx::setTint`. `guideDone` al
     golpear o al cerrarse (`guideFlash`); se reinicia en cada golpe nuevo.
   - **Golpe** (`tryHit`): `closest()` busca cuándo pasa la pelota más cerca (historial hacia atrás + `BallPath`); calidad
@@ -153,7 +156,7 @@ Pala, dar a la pelota (`pala_scene.cpp`): `tryHit` usa `Player::assist` (`ASSIST
   - **Tiro** (`doHit` + `solveShot`): la mira `u` (frontis −1..1, pared izquierda < −1) da el punto; el botón
     (B / nada / A) la profundidad; la fuerza la velocidad; `solveShot` prueba alturas simulando `Ball` y elige la que
     bota más cerca de la profundidad pedida (las biparetas salen solas de la física). La calidad mete error y quita
-    velocidad. El peloteo se acelera (`rallyHits_`).
+    velocidad. El peloteo se acelera: `heat_` suma `RALLY_GAIN` según la zona del golpe y multiplica la velocidad (dejadas no).
   - **CPU** por niveles (`tuning::BOT_LEVELS`, `MatchConfig::level`): elige dónde golpear en la trayectoria, se coloca a
     `SWEET_DIST`, lleva la mira con sus "flechas" (`aimMove`) adonde quiere, elige tipo de golpe según el rival y golpea con su error de tiempo.
   - **Cámara** (`updateCamera`): dirección fija desde atrás-derecha; objetivo entre el pelotari que golpea y la pelota;

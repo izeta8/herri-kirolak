@@ -3,7 +3,7 @@
 
 using namespace tuning;
 
-static const float SUBSTEP = 0.004f;
+static const float SUBSTEP = 1.0f / 240;
 
 int Ball::step(float dt, BallEvent* ev, int maxEv) {
     int n = 0;
@@ -11,9 +11,11 @@ int Ball::step(float dt, BallEvent* ev, int maxEv) {
         if (n < maxEv) ev[n++] = {t, pos, first, bounces, needFrontis};
     };
     const float XL = -COURT_W / 2, BACK = COURT_LEN + 4.0f;
-    while (dt > 1e-6f) {
-        float h = fminf(dt, SUBSTEP);
-        dt -= h;
+    const float h = SUBSTEP;
+    acc += dt;
+    const int steps = (int)floorf(acc / SUBSTEP + 0.5f);
+    acc -= steps * SUBSTEP;
+    for (int s = 0; s < steps; s++) {
         vel.y -= BALL_G * h;
         pos += vel * h;
         if (pos.y < BALL_R && vel.y <= 0) {
@@ -77,7 +79,7 @@ void BallPath::predict(const Ball& b, float seconds, float sinceBounce) {
         since += DT;
         for (int e = 0; e < k; e++) {
             if (ev[e].type == BE_FLOOR || ev[e].type == BE_FRONTIS) since = 0;
-            if (ev[e].type == BE_FLOOR && landing < 0 && !c.needFrontis && !c.drop && c.bounces == 1) landing = i;
+            if (ev[e].type == BE_FLOOR && landing < 0 && !c.needFrontis && !c.drop && ev[e].bounces == 1) landing = i, land = ev[e].at;
         }
         p[n] = c.pos;
         ok[n] = c.hittable();

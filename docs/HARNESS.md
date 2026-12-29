@@ -30,7 +30,7 @@ solo cada 4 s) · **pala**: 10 entrenamiento · 11 CPU contra CPU · 12 jugador 
 14 kolpe proba de la pala (latigazo, grabación guiada S/F/B) · 15 CPU Zaila contra CPU Zaila a 2 tantos (para ver
 el final, los resultados y las biparetas) · 16 animaciones del pelotari de cerca · 17 Aukerak (ajustes) · 18 la CPU hace de jugador 1 contra la CPU, con
 su guía del suelo a la vista y la cámara encuadrándolo (para grabar cómo se juega) · **pala binaka**: 19 cuatro CPU a 2 tantos (final y
-resultados binaka) · 20 jugador 1 con una CPU contra dos CPU · 21 Posizioak (`-Extra "-DPOS_PLAYERS=N"`, 1-4 jugadores) · 24 pala: la CPU imita a una persona y cuenta golpes, a 8× (`-Extra "-DSIM_ASSIST=0"` = sin ayudas, para comparar; `-DSIM_SERVES=1` = solo saques; `-DSIM_LATE_S=0.12f` = golpes tardíos) · **escenarios sin interfaz**: 22 plaza y 23 frontón (una vista cada 2 s; 12 s = todas). La escena 10 empieza con el tutorial
+resultados binaka) · 20 jugador 1 con una CPU contra dos CPU · 21 Posizioak (`-Extra "-DPOS_PLAYERS=N"`, 1-4 jugadores) · 24 pala: la CPU imita a una persona y cuenta golpes, a 8× (`-Extra "-DSIM_ASSIST=0"` = sin ayudas, para comparar; `-DSIM_SERVES=1` = solo saques; `-DSIM_LATE_S=0.12f` = golpes tardíos) ; `-DSIM_GOOD -DSIM_LATE_S=0.0f` = jugador bueno, para ver acelerarse el peloteo. En pantalla: `diana jauzi` y `marka` = veces que se mueven solas (tienen que ser 0), `hegaldia` = s hasta el bote según la velocidad acumulada, `bigarren diana a/b` = pelotas con segunda ocasión, `ikusten` = frames en los que se ve · **escenarios sin interfaz**: 22 plaza y 23 frontón (una vista cada 2 s; 12 s = todas). La escena 10 empieza con el tutorial
 animado (sin tocar nada avanza solo).
 Sin teclas (Dolphin sin el foco): `-Scene 2 -Extra "-DSETUP_PREVIEW=PJ"` abre "preparar partida" de la pala directamente en
 el paso P (`enum Step` de `setup.cpp`: 0 kirola, 1 modua, 2 jokalariak, 3 tantoak, 4 maila, 5 elegir Mii, 6 Posizioak)
@@ -138,4 +138,4 @@ validación dejando uno fuera → poner pesos en `tuning.h` → comprobar con `r
 ## Skills del proyecto (`.claude/skills/`, cargadas en Antigravity vía `.agents/skills.json`)
 `pulir`, `probar-en-dolphin`, `mandar-a-wii`, `calibrar-gesto`, `nuevo-juego`: procedimientos paso a paso de lo anterior.
 
-Telemetría de pala: `# pala …` = cada golpe (`diana=1` si fue en la segunda ocasión); `# pala lado malo …` = por el lado contrario, no le dio; `# tanto: motivo x z pierde golpeo` = cómo acabó cada tanto.
+Telemetría de pala: `# pala …` = cada golpe (`diana=1` si fue en la segunda ocasión); `# pala lado malo …` = por el lado contrario, no le dio; `# tanto: motivo x z pierde golpeo` = cómo acabó cada tanto; `vel=` = × de velocidad acumulada en el peloteo.

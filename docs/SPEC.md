@@ -120,6 +120,9 @@ adentro **rojo, amarillo, verde y morado (excelente)**. Un **anillo blanco se va
 pasa es cómo saldría el golpe; tras el morado vuelve a abrirse (tarde). Una flecha dice de qué lado viene la pelota: el gesto
 tiene que venir de ese lado (derecha o revés); claramente del contrario, no le da; si es dudoso, en rojo (en el saque no se mira).
 
+Si la pelota da una segunda ocasión legal (pared de atrás, o bajando del mismo bote), se ve desde el principio a media opacidad y se puede
+elegir. Las dianas no se mueven.
+
 Solo se le puede dar **desde dentro de la diana**. En juego todos los colores son golpe válido (`safeShot`: ni a la chapa ni largo), con dos excepciones: si la mira la saca por la derecha, es fuera; y el largo fuerte en rojo se pasa ~1 de cada 3: del morado al rojo
 la pelota sale más lenta y se desvía más de la mira. En el saque, el rojo es falta.
 
@@ -138,7 +141,8 @@ marca. Se quita en Aukerak ("Pala: botearen marka"). `LAND_*`, `ARC_*`, `BALL_MI
 tiene una ventana más corta, pero la pelota sale más rápida y el rival tiene menos tiempo. Se anuncia (*Bolea!*,
 *Bote pronto!*).
 
-**5. Peloteo que se acelera.** Cada golpe bueno del peloteo sube la velocidad base un poco (`RALLY_SPEEDUP`, con tope);
+**5. Peloteo que se acelera.** Cada golpe morado o verde sube la velocidad de la jugada y se acumula (`RALLY_GAIN`, tope `RALLY_MAX`);
+el amarillo la deja igual, el rojo la baja a la mitad y la dejada no la lleva;
 en el tanto siguiente vuelve a la base.
 
 **6. CPU por niveles.** Erraza / Normala / Zaila (se elige al preparar el partido). El nivel cambia su error de tiempo,
