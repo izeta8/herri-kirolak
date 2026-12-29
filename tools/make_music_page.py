@@ -14,6 +14,7 @@ import re
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 import imageio_ffmpeg
 import numpy as np
@@ -42,8 +43,10 @@ def main():
         rms = np.array([np.sqrt((x ** 2).mean() + 1e-12) for x in np.array_split(a, BARS)])
         level = float(np.sqrt((a ** 2).mean()))
         out.append(dict(s, id=name, dur=round(len(a) / RATE, 2), vol=round(min(1.0, 0.10 / level), 3), bars=[int(x) for x in np.round(99 * (rms / rms.max()) ** 1.3)]))
-        if embed:
-            out[-1]["audio"] = small(path)
+    if embed:
+        with ThreadPoolExecutor(4) as pool:
+            for s, audio in zip(out, pool.map(lambda s: small(os.path.join(ROOT, "menu", s["id"] + ".m4a")), out)):
+                s["audio"] = audio
     here = os.path.dirname(os.path.abspath(__file__))
     page = open(os.path.join(here, "music_page.html"), encoding="utf-8").read()
     data = json.dumps(out, ensure_ascii=False).replace("</", "<\\/")
