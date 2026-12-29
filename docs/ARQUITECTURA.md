@@ -61,7 +61,8 @@ nueva → `scenes::frame(dt)` (actualiza y dibuja la escena, fundidos y diálogo
   `PARTY_BEAT`. `Victory`: `begin(sitio, hacia dónde miran)`, `add(aspecto, ¿gana?)`, `start()` con la pantalla en negro; mientras `active()`, la
   escena usa su `camera()`, `draw()`, `drawConfetti()`, `drawTitle()` y `cut()`; `showResults()` deja sitio al panel. `World::party` y
   `Fronton::party` ponen a bailar al público y lo juntan. `crowdLook(k)`: aspectos del público, los mismos en los dos escenarios (comparten
-  caché); `onScreen` evita dibujar a los que no se ven. Constantes `PARTY_*`.
+  caché); `onScreen` evita dibujar a los que no se ven. Constantes `PARTY_*`. Mientras `active()`, la escena
+  devuelve `menuMusic()` = true y un `musicVolume()` más alto: suena una canción de los menús al azar.
 - **`mii/`** — **Miis de verdad**: piezas (modelos y texturas) de `RFL_Res.dat`: primero la NAND
   (`/shared2/FaceLib/`, así está en Dolphin) y si no, `RFL_Res.dat` en la carpeta del juego del USB/SD (`save::directory()`;
   en la Wii real no está en la NAND). Miis del Canal Mii de `/shared2/menu/FaceLib/RFL_DB.dat` con `engine/nand`. `MiiHead` monta la cabeza como

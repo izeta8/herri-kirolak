@@ -5,12 +5,15 @@
 #include "engine/gfx.h"
 #include "engine/input.h"
 #include "engine/save.h"
+#include "engine/tuning.h"
 #include "engine/ui.h"
 #include "game/palette.h"
 #include "game/sports.h"
 #include "game/text.h"
 #include "scenes/dev.h"
 #include "scenes/scenes.h"
+
+float Scene::musicVolume() const { return tuning::MENU_MUSIC_VOL; }
 
 namespace scenes {
 
@@ -61,6 +64,7 @@ void goMatch(Scene* (*make)(const MatchConfig&), const MatchConfig& cfg) {
 }
 
 bool transitioning() { return s_fadingOut || s_next || s_make; }
+float musicVolume() { return s_cur ? s_cur->musicVolume() : tuning::MENU_MUSIC_VOL; }
 bool menuMusic() { return s_cur && !s_make && s_cur->menuMusic(); }
 
 // Pila compacta en la barra oscura de HOME (si connected == false, contorno apagado como en la Wii)

@@ -152,6 +152,7 @@ static char s_path[300];
 static lwp_t s_thread = LWP_THREAD_NULL;
 static volatile bool s_abort = false;
 static bool s_loading = false;
+static float s_menuVol = 0;  // volumen que pide la escena
 static bool s_pending = false;  // la de la intro espera a que se apague la del menú
 static float s_pendFrom = 0, s_pendVol = 0;
 
@@ -258,7 +259,8 @@ static void loadNext() {
     s_loading = true;
 }
 
-void menu(bool on) {
+void menu(bool on, float volume) {
+    s_menuVol = volume;
     if (!on) {
         s_loading = false;
         if (s_isMenu) fadeOut(tuning::MENU_MUSIC_FADE);
@@ -269,7 +271,7 @@ void menu(bool on) {
         if (s_numSongs || s_reload) loadNext();
     } else if (s_have >= START_BYTES || s_have >= s_total) {
         s_loading = false;
-        if (s_total >= START_BYTES) start(s_song, true, 0, tuning::MENU_MUSIC_VOL);
+        if (s_total >= START_BYTES) start(s_song, true, 0, s_menuVol);
     }
 }
 
@@ -321,6 +323,11 @@ void update(float dt) {
         refill();
         if (s_block >= numBlocks() && s_decPos >= BLOCK_FRAMES && s_starved && s_ready == 0) s_playing = false;  // se acabó
         s_starved = false;
+        if (s_playing && s_isMenu && s_fadeRate <= 0 && fabsf(s_vol - s_menuVol) > 0.004f) {  // de la fiesta a los menús: baja poco a poco
+            s_vol = approach(s_vol, s_menuVol, 3, dt);
+            const int v = (int)(s_vol * 255);
+            ASND_ChangeVolumeVoice(VOICE, v, v);
+        }
         if (s_playing && s_fadeRate > 0) {
             s_gain -= dt * s_fadeRate;
             if (s_gain <= 0) {

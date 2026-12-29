@@ -271,6 +271,9 @@ public:
         for (int k = simHuman() ? SIM_FAST : 1; k > 0; k--) tick(dt);
     }
     void tick(float dt);
+    // Al ganar suena una de las canciones, al azar (y sigue si se vuelve al menú)
+    bool menuMusic() const override { return victory_.active(); }
+    float musicVolume() const override { return victory_.active() ? PARTY_MUSIC_VOL : MENU_MUSIC_VOL; }
     void draw() override;
     const BotLevel& levelOf(int i) const {
 #ifdef BOT_STATS

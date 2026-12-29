@@ -18,6 +18,7 @@ editar código ─► compilar ─► probar en Dolphin (capturas + teclas) ─�
 | `scripts/build.ps1 -Test -Scene 12 -Extra "-DDEMO_DPAD"` | pala: el mando 1 mueve la mira solo con la cruceta (siete toques a cada lado), para probarla sin teclas (Dolphin sin el foco) |
 | `scripts/review.ps1 -Scenes "1:12" -Shots 12 -Extra "-DHOME_DEMO"` | menú HOME: principal, mandos y reconectar |
 | `scripts/review.ps1 -Scenes "0:22" -Shots 44 -Music -KeepVideo -Audio` | la intro con la canción. Con `-Extra "-DDEMO_SKIP=4"` se salta sola a los 4 s. Sin `-Music`, la versión pública (portada directa) |
+| `scripts/review.ps1 -Scenes "26:20,27:20,25:20" -Songs -KeepVideo -Audio` | la victoria (o los menús) con las canciones de `musica/menu/wii`, en una SD virtual aparte que se borra al acabar |
 | `python tools/make_music.py cancion.m4a` | prepara la canción (`musica/intro.adp`, fuera de git); `build.ps1 -Wii` o `-Music` la meten |
 | `python tools/make_music_page.py` | hace `musica/ajustar.html` (abrir en Chrome): escuchar, mover dónde empieza cada canción de los menús y generar el prompt con los ajustes, que van a `musica/menu/puntos.json`. Con `--embed`, un solo archivo con las canciones dentro para otro aparato (no publicarlo) |
 | `python tools/make_menu_music.py` | prepara las canciones de los menús (`musica/menu/*.m4a` → `musica/menu/wii`) |

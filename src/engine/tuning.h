@@ -325,9 +325,10 @@ constexpr float PARTY_CAM_NEAR = 2.4f, PARTY_CAM_FAR = 4.3f;  // m de la cámara
 constexpr float PARTY_OPEN_T = 2.6f;        // s que tarda en abrirse
 constexpr float PARTY_PANEL_SHIFT = 2.45f, PARTY_PANEL_BACK = 1.9f;  // m: hacia dónde se va la cámara para dejar sitio al panel
 constexpr float PARTY_PANEL_WAIT = 0.3f;    // s: el panel sale cuando la cámara ya se ha apartado
-constexpr float PARTY_TIME = 6.5f;          // s de fiesta antes de los resultados (A los adelanta)
-constexpr float PARTY_CLAP_EVERY = 2.6f;    // s entre aplausos
-constexpr float PARTY_CONFETTI_T = 14.0f;   // s de confeti
+constexpr float PARTY_TIME = 13.0f;         // s de fiesta antes de los resultados (A los adelanta): la canción llega a lo bueno a los 8
+constexpr float PARTY_MUSIC_VOL = 0.75f;    // la canción de la fiesta: más alta que en los menús
+constexpr float PARTY_CLAP_EVERY = 4.0f;    // s entre aplausos
+constexpr float PARTY_CONFETTI_T = 20.0f;   // s de confeti
 constexpr int PARTY_CONFETTI = 70;
 constexpr float PARTY_GATHER = 0.42f;       // la grada se arrima al sitio de la fiesta: distancias × esto
 constexpr int CROWD_LOOKS = 24;             // espectadores distintos (se repiten; cada uno ocupa un hueco de la caché)

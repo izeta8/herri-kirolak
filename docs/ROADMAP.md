@@ -33,6 +33,8 @@
 - [ ] Música de los menús: en la Wii, mirar cuánto tarda el envío (78 MB), que no haya cortes al leer la SD, y el volumen (`MENU_MUSIC_VOL`)
 - [x] Pantalla de victoria en los dos deportes: ganadores bailando cada uno a su estilo, perdedores tristes detrás, grada de fiesta, confeti y
   resultados a un lado; más público: frontón 18 → 64, plaza 29 → 72 (29/12/2026)
+- [x] Al ganar suena una canción de los menús al azar (29/12/2026)
+- [ ] En la Wii: ver cuánto tarda en entrar la canción de la victoria (lee 128 KB de la SD antes de sonar) y su volumen (`PARTY_MUSIC_VOL`)
 - [ ] **Medir en la Wii** (`# perf`) el público nuevo, jugando y en la fiesta: `kvert` no cuenta las piezas de los Miis. Si va justo, bajar
   `MAX_CROWD` / `MAX_SPECTATORS`
 - [ ] El azar del juego empieza igual en cada arranque (`srand` en `World::build`): decidir si se cambia

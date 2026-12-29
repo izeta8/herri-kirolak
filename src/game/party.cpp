@@ -314,7 +314,7 @@ void Victory::update(float dt) {
     clapT_ += dt;
     if (clapT_ > PARTY_CLAP_EVERY) {  // el público no se calla mientras dure la fiesta
         clapT_ = 0;
-        audio::play(frand() < 0.35f ? SFX_CHEER : SFX_CLAP, resultsOn_ ? 0.2f : 0.4f);
+        audio::play(frand() < 0.35f ? SFX_CHEER : SFX_CLAP, resultsOn_ ? 0.12f : 0.25f);
     }
 }
 

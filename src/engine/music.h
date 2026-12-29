@@ -10,7 +10,7 @@ bool available();                     // ¿está la canción de la intro?
 void play(float from, float volume);  // la de la intro, desde el segundo `from` (si suena una de los menús, antes la apaga)
 void stop(float fade);                // apaga la de la intro en `fade` s
 float time();                         // segundo de la intro que suena ahora; < 0 si no suena
-void menu(bool on);                   // cada fotograma: ¿toca música de menú? Empieza y se apaga sola
+void menu(bool on, float volume);     // cada fotograma: ¿toca una canción (menús y pantalla de victoria)? Empieza y se apaga sola
 void reload();                        // hay lista nueva (llega por WiFi; se puede llamar desde otro hilo)
 void update(float dt);                // cada fotograma (descomprime, fundidos)
 void shutdown();                      // antes de soltar la SD: para todo
