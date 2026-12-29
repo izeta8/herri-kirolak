@@ -19,7 +19,7 @@ editar código ─► compilar ─► probar en Dolphin (capturas + teclas) ─�
 | `scripts/review.ps1 -Scenes "1:12" -Shots 12 -Extra "-DHOME_DEMO"` | menú HOME: principal, mandos y reconectar |
 | `scripts/review.ps1 -Scenes "0:22" -Shots 44 -Music -KeepVideo -Audio` | la intro con la canción. Con `-Extra "-DDEMO_SKIP=4"` se salta sola a los 4 s. Sin `-Music`, la versión pública (portada directa) |
 | `python tools/make_music.py cancion.m4a` | prepara la canción (`musica/intro.adp`, fuera de git); `build.ps1 -Wii` o `-Music` la meten |
-| `python tools/make_music_page.py` | hace `musica/ajustar.html` (abrir en Chrome): escuchar, mover dónde empieza cada canción de los menús y generar el prompt con los ajustes, que van a `musica/menu/puntos.json` |
+| `python tools/make_music_page.py` | hace `musica/ajustar.html` (abrir en Chrome): escuchar, mover dónde empieza cada canción de los menús y generar el prompt con los ajustes, que van a `musica/menu/puntos.json`. Con `--embed`, un solo archivo con las canciones dentro para otro aparato (no publicarlo) |
 | `python tools/make_menu_music.py` | prepara las canciones de los menús (`musica/menu/*.m4a` → `musica/menu/wii`) |
 | `scripts/send-music.ps1 [-Ip 127.0.0.1]` | las manda por WiFi al juego abierto, a la SD de la Wii; solo las que falten |
 | `scripts/review.ps1 -Scenes "10:36" -Shots 36 -Extra "-DDEMO_SERVE"` | pala: el mando 1 saca solo (normal, dejada, largo, pronto y lado malo; `DEMO_SERVE=4` empieza por el último) |

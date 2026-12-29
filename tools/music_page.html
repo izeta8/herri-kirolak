@@ -32,13 +32,14 @@ const SONGS=/*DATA*/[]/*FIN*/,LEAD=8,KEY="hk-musica-1";
 let st={};try{st=JSON.parse(localStorage.getItem(KEY))||{}}catch(e){}
 const au=new Audio();au.preload="auto";let cur=null;
 const f=t=>{t=Math.round(t*10)/10;const m=Math.floor(t/60),s=(t-m*60).toFixed(1).padStart(4,"0");return m+":"+s};
-au.onerror=()=>{if(cur)cur.err.textContent="No puedo abrir el audio. Abre esta página con Chrome o Edge desde la carpeta musica del proyecto."};
+au.onerror=()=>{if(cur)cur.err.textContent="No puedo abrir el audio. Prueba a descargar la página y abrirla en Chrome, Edge o Safari."};
 const S=s=>st[s.id]||(st[s.id]={m:s.momento,v:"",n:""}),from=s=>Math.max(0,S(s).m-LEAD);
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}count()};
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const el=(t,p={},...k)=>{const e=Object.assign(document.createElement(t),p);e.append(...k);return e};
+function url(s){if(!s.audio)return "menu/"+s.id+".m4a";if(!s.url){const b=atob(s.audio),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);s.url=URL.createObjectURL(new Blob([a],{type:"audio/mp4"}))}return s.url}
 function play(s,t){const go=()=>{au.currentTime=t;au.volume=s.vol;au.play().catch(e=>{if(e.name!=="AbortError")s.err.textContent="El navegador no deja reproducir: "+e.message})};
-  s.err.textContent="";if(cur!==s){const old=cur;cur=s;au.src="menu/"+s.id+".m4a";if(old)draw(old);au.addEventListener("loadedmetadata",go,{once:true});au.load()}else go()}
+  s.err.textContent="";if(cur!==s){const old=cur;cur=s;au.src=url(s);if(old)draw(old);au.addEventListener("loadedmetadata",go,{once:true});au.load()}else go()}
 function draw(s){const c=s.cv,w=c.clientWidth,h=84,d=devicePixelRatio||1;if(!w)return;c.width=w*d;c.height=h*d;const g=c.getContext("2d");g.scale(d,d);
   const X=t=>t/s.dur*w,m=S(s).m,a=from(s);g.fillStyle=css("--pre");g.globalAlpha=.55;g.fillRect(X(a),0,X(m)-X(a),h-16);g.globalAlpha=1;
   const n=s.bars.length,p=cur===s?au.currentTime:-1;s.bars.forEach((b,i)=>{const t=i/n*s.dur,H=Math.max(2,b/99*(h-24));g.fillStyle=t<p?css("--green"):css("--wave");g.fillRect(i*w/n,(h-16-H)/2,Math.max(1,w/n-.6),H)});
