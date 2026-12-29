@@ -25,6 +25,7 @@ public:
     void carryBall(float k) { carry_ = k; }  // antes de sacar: la lleva en la mano izquierda (k = 1, a punto de soltarla; < 0, no)
     Vec3 ballHand() const { return ballHand_; }
     void dropBall();  // saque: suelta la pelota con la mano izquierda
+    void setAir(float k) { air_ = k; }  // 1 = en pleno salto (subiendo a la grada): recoge las piernas
     void splitStep() { splitT_ = 0; }  // saltito de preparación cuando golpea el rival
     void face(float yaw) { face_ = yaw_ = yaw; }  // hacia dónde mira en reposo (por defecto, al frontis)
     void setPlanted(bool on) { planted_ = on; }  // apuntando: quieto, agachado
@@ -49,6 +50,7 @@ private:
     float dropT_ = -1, carry_ = -1;
     Mood mood_ = MOOD_NONE;
     float moodT_ = 0;
+    float air_ = 0;
     float hop_ = 0, blinkT_ = 2, splitT_ = -1;
     Vec3 tip_, mid_, ballHand_;
 };

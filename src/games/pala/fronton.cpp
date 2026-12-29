@@ -1,3 +1,4 @@
+#include "games/pala/court.h"
 #include "games/pala/fronton.h"
 #include <stdio.h>
 #include "engine/font.h"
@@ -21,8 +22,7 @@ namespace {
 const float XL = -COURT_W / 2, XR = COURT_W / 2;
 const float BACK = COURT_LEN + 4.0f;          // fin de la cancha (la escalinata empieza aquí; ver ball.cpp)
 const float XK = XR + SIDE_W;                  // fin de la contracancha: empiezan las gradas
-const int TIERS = 4;
-const float TIER_D = 0.85f, TIER_H = 0.42f;    // fondo y alto de cada grada
+using court::TIERS, court::TIER_D, court::TIER_H;  // la grada que se pisa y la que se ve son la misma
 const float XG = XK + TIERS * TIER_D;          // fin de las gradas (barandilla)
 const float GROUND = TIERS * TIER_H;           // altura del terreno de alrededor
 const float XC = XG + 0.8f;                    // columnas
@@ -257,7 +257,7 @@ void Fronton::build() {
 
     // ---------------------------------------------------------------- gradas del lado abierto
     // Escalones de hormigón con banco de madera en el borde; terminan antes del frontis y en el fondo
-    const float GZ0 = 2.2f, GZ1 = BACK, SZ0 = 15.6f, SZ1 = 16.8f;  // SZ: escalerita en medio (como en la foto)
+    const float GZ0 = court::Z0, GZ1 = BACK, SZ0 = court::STAIR_Z0, SZ1 = court::STAIR_Z1;  // SZ: escalerita en medio (como en la foto)
     for (int part = 0; part < 2; part++) {
         float z0 = part ? SZ1 : GZ0, z1 = part ? GZ1 : SZ0;
         for (int i = 0; i < TIERS; i++) {
@@ -429,7 +429,7 @@ void Fronton::build() {
         if (z > 15.2f && z < 17.2f) z += 2.2f;  // la escalerita
         s.pos = Vec3(XK + (row + 1) * TIER_D + 0.3f, (row + 1) * TIER_H + 0.06f, fminf(z, GZ1 - 0.5f));
         s.phase = frand(0, 6.28f);
-        s.jump = s.jumpV = 0;
+        s.jump = s.jumpV = s.away = s.awayTo = 0;
         s.look.color = (u8)((k * 5 + 2) % NUM_COLORS);
         s.look.skin = (u8)(k % 3);
         s.look.hair = (u8)((k * 3) % NUM_HAIRS);
@@ -440,6 +440,16 @@ void Fronton::build() {
     }
 }
 
+void Fronton::dodge(const Vec3& p) {
+    for (int i = 0; i < numFans_; i++) {
+        Fan& s = fans_[i];
+        const float dz = s.pos.z - p.z;
+        if (fabsf(s.pos.x - p.x) > 0.7f || fabsf(dz) > tuning::FAN_DODGE_R) continue;
+        s.awayTo = (dz < 0 ? -tuning::FAN_DODGE_R : tuning::FAN_DODGE_R) - dz;
+        if (s.jump <= 0 && fabsf(s.away) < 0.1f) s.jumpV = 2.0f;  // el susto
+    }
+}
+
 void Fronton::update(float dt) {
     time_ += dt;
     cheerT_ = fmaxf(0.0f, cheerT_ - dt);
@@ -447,6 +457,8 @@ void Fronton::update(float dt) {
     for (int i = 0; i < numFans_; i++) {
         Fan& s = fans_[i];
         if (cheerT_ > 0 && s.jump <= 0 && frand() < dt * 2.5f) s.jumpV = frand(1.4f, 2.2f);
+        s.away = approach(s.away, s.awayTo, 9, dt);
+        s.awayTo = 0;  // (dodge lo repite mientras siga cerca)
         s.jumpV -= 9.0f * dt;
         s.jump = fmaxf(0.0f, s.jump + s.jumpV * dt);
         if (s.jump <= 0 && s.jumpV < 0) s.jumpV = 0;
@@ -468,8 +480,18 @@ void Fronton::drawColumns(const Vec3& eye) {
             gfx::setTint(withAlpha(0xFFFFFFFF, a));
         }
         gfx::drawMesh(column_, Xf().translate(Vec3(0, 0, z)));
-        if (k % 2 == 1 && z < BACK) gfx::drawMesh(lamp_, Xf().translate(Vec3(0, 0, z)));
         if (a < 0.99f) {
+            gfx::setTint(0xFFFFFFFF);
+            gfx::setBlend(false);
+        }
+        const float la = a * smooth01((sqrtf(dx * dx + dz * dz) - tuning::LAMP_HIDE_DIST) / tuning::LAMP_FADE_DIST);
+        if (k % 2 == 0 || z >= BACK || la < 0.02f) continue;
+        if (la < 0.99f) {
+            gfx::setBlend(true);
+            gfx::setTint(withAlpha(0xFFFFFFFF, la));
+        }
+        gfx::drawMesh(lamp_, Xf().translate(Vec3(0, 0, z)));
+        if (la < 0.99f) {
             gfx::setTint(0xFFFFFFFF);
             gfx::setBlend(false);
         }
@@ -486,7 +508,7 @@ void Fronton::draw() {
         CharacterModel* m = characterCache(s.look);  // en cada frame (ver characterCache)
         if (!m) continue;
         CharacterPose p;
-        p.pos = s.pos + Vec3(0, s.jump, 0);
+        p.pos = s.pos + Vec3(0, s.jump, s.away);
         p.yaw = yaw + sinf(time_ * 0.9f + s.phase) * 0.14f;
         p.lean = sinf(time_ * 1.7f + s.phase) * 0.05f;
         p.side = sinf(time_ * 1.1f + s.phase * 1.7f) * 0.04f;

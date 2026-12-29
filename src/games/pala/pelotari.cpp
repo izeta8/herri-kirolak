@@ -203,14 +203,16 @@ void Pelotari::computePose(CharacterPose& pose, Xf& palaXf) {
         if (side_ > 0) { legL += step; legR -= step * 0.4f; }
         else { legR += step; legL -= step * 0.4f; }
     }
+    if (air_ > 0.01f) { kneeL += 0.9f * air_; kneeR += 1.2f * air_; legL += 0.9f * air_; legR += 0.4f * air_; }
     if (happy && hop_ > 0.05f) { kneeL += 0.9f; kneeR += 0.9f; legL += 0.5f; legR += 0.5f; }
     auto drop = [](float a, float k) { return THIGH * (1 - cosf(a)) + SHIN * (1 - cosf(k - a)); };
     float hipDrop = fminf(drop(legL, kneeL), drop(legR, kneeR));
+    hipDrop *= 1 - air_;
     if (happy && hop_ > 0.05f) hipDrop = 0;  // en el aire, las piernas recogidas no bajan el cuerpo
 
     pose.pos = pos + Vec3(0, hop_ - hipDrop, 0);
     pose.yaw = yaw_ + twist;
-    pose.lean = 0.1f + 0.22f * run_ + 0.1f * plant_ + (height_ < 0.6f ? 0.2f : 0) + (sad ? 0.25f : 0) - (happy ? 0.12f : 0);
+    pose.lean = 0.1f + 0.22f * run_ + 0.1f * plant_ + (height_ - pos.y < 0.6f ? 0.2f : 0) + (sad ? 0.25f : 0) - (happy ? 0.12f : 0);
     pose.side = -side_ * 0.07f * prep_;
     pose.headPitch = happy ? -0.3f : sad ? 0.45f : -0.08f;
     pose.blink = blinkT_ < 0 || (sad && moodT_ > 0.3f);
@@ -222,7 +224,7 @@ void Pelotari::computePose(CharacterPose& pose, Xf& palaXf) {
     Xf root = Xf().translate(pose.pos).rotateY(pose.yaw);
     // En el espacio del personaje: delante = +Z, su derecha = -X
     Vec3 fwd(0, 0, 1), sideDir(side_ > 0 ? -1.0f : 1.0f, 0, 0);
-    float hy = clampv(height_ - pose.pos.y + pos.y, 0.3f, 2.0f);
+    float hy = clampv(height_ - pose.pos.y, 0.3f, 2.0f);
     float handY = lerpf(0.8f, hy, swingT_ >= 0 ? 1.0f : prep_);
     Vec3 shoulder = sideDir * 0.16f + Vec3(0, tuning::MII_BODY_UNIT * 9.25f, 0);
     Vec3 radial = sideDir * cosf(theta_) + fwd * sinf(theta_);

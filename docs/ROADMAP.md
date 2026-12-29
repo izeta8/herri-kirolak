@@ -23,6 +23,8 @@
 - [ ] Pala: ver en la Wii si el golpe en morado da un tirón (`# perf`): `inShot` puede simular varios tiros
 - [ ] Pala: validar en la Wii, con dos jugadores buenos, la aceleración (`RALLY_GAIN`, `RALLY_MAX`; `vel=` en la telemetría) y si
   gusta la segunda diana (`GUIDE_GHOST_A`) y la cámara más abierta que necesita
+- [x] Pala: la grada tiene suelo; se sube a saltos y la pelota bota en ella (29/12/2026)
+- [ ] Pala: probar en la Wii subir a la grada (sale sobre todo con biparetas fuertes; ~2,5 % de los golpes al azar) y mirar `# perf`
 - [ ] Pala: validar en la Wii la contracancha ancha (jugar pelotas que se van a la derecha tras botar)
 - [ ] Pala: ver en la tele, desde el sofá, si la marca de bote y la diana no se confunden
 - [ ] Pala: grabar golpes de derecha y de revés (Aukerak → Kolpe proba) y ajustar `WHIP_SIDE_*`

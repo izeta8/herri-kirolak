@@ -80,8 +80,13 @@ constexpr float STICK_DEADZONE = 0.15f;
 // --- Palas: frontón (m). El frontis está en z = 0 y la cancha va hacia +z; pared izquierda en x = -COURT_W/2 ---
 constexpr float COURT_LEN = 30.0f;      // largo de la cancha (frontón corto)
 constexpr float COURT_W = 10.0f;        // ancho (de la pared izquierda a la línea del lado abierto)
-constexpr float SIDE_W = 5.0f;          // contracancha: de la raya de fuera a la grada. Cabe entera la diana de una pelota a HIT_OUT_X
-constexpr float HIT_OUT_X = 2.5f;       // m por fuera de la raya hasta donde se da por alcanzable una pelota ya botada (y la cámara la enseña)
+constexpr float SIDE_W = 5.0f;          // contracancha: de la raya de fuera a la grada (que también se pisa, ver court.h)
+constexpr float HIT_OUT_X = 7.6f;       // m por fuera de la raya hasta donde se da por alcanzable una pelota ya botada: hasta lo alto de la grada
+// Subir a la grada (court.h): se sube corriendo, sin frenarse, a saltos
+constexpr float CLIMB_LOOK_T = 0.15f;   // s: salta cuando el escalón está a esto de distancia
+constexpr float CLIMB_RISE_T = 0.12f;   // s que tarda en llegar a su altura
+constexpr float CLIMB_G = 17.0f;        // m/s²: gravedad del salto (más que la de verdad: saltos cortos)
+constexpr float FAN_DODGE_R = 0.95f;    // m: el público se aparta cuando un pelotari llega a esto
 constexpr float CUADRO = 3.5f;          // separación de las rayas de la pared izquierda
 constexpr float WALL_H = 10.0f;         // altura del frontis y de la pared izquierda
 constexpr float CHAPA_H = 0.9f;         // chapa: la pelota tiene que dar por encima
@@ -248,6 +253,7 @@ constexpr float CAM_HIT_MARGIN = 0.7f;     // y en la que tiene que caber el sit
 constexpr float CAM_OUT_X = 0.8f;           // m: la cámara no sigue la pelota más allá de esto a la derecha de la raya
 constexpr float CAM_HIT_WEIGHT = 0.3f;     // cuánto se acerca el objetivo de la cámara a ese sitio
 // Columnas del frontón entre la cámara y la cancha: con la cámara fuera de la fila, invisibles hasta HIDE m y enteras a HIDE + FADE
+constexpr float LAMP_HIDE_DIST = 6.0f, LAMP_FADE_DIST = 3.0f;  // m: la farola junto a la cámara (pelota en la grada) taparía media pantalla
 constexpr float COLUMN_FADE_IN = 1.2f, COLUMN_HIDE_DIST = 13.0f, COLUMN_FADE_DIST = 6.0f;
 
 // --- Cuerpo de Mii (Wii Sports Resort, game/mii/body) ---

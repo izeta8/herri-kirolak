@@ -1,5 +1,6 @@
 #include "games/pala/ball.h"
 #include "engine/tuning.h"
+#include "games/pala/court.h"
 
 using namespace tuning;
 
@@ -17,9 +18,22 @@ int Ball::step(float dt, BallEvent* ev, int maxEv) {
     acc -= steps * SUBSTEP;
     for (int s = 0; s < steps; s++) {
         vel.y -= BALL_G * h;
+        const Vec3 was = pos;
         pos += vel * h;
-        if (pos.y < BALL_R && vel.y <= 0) {
-            pos.y = BALL_R;
+        float ground = court::floorY(pos.x, pos.z);
+        if (ground > 0) {
+            // La grada: por debajo del borde de un escalón, rebota en el canto; por encima, bota en él
+            const float from = court::floorY(was.x, was.z);
+            if (ground > from && pos.y < ground - 0.12f) {
+                if (court::floorY(pos.x, was.z) > from) pos.x = was.x, vel.x = -vel.x * WALL_E;
+                else pos.z = was.z, vel.z = -vel.z * WALL_E;
+                ground = from;
+                add(BE_WALL, false);
+            }
+        }
+        if (rolling && pos.y > ground + BALL_R + 0.03f) rolling = false;  // rodando, cae de un escalón
+        if (pos.y < ground + BALL_R && vel.y <= 0) {
+            pos.y = ground + BALL_R;
             if (!rolling) {
                 vel.y = -vel.y * FLOOR_E;
                 vel.x *= FLOOR_F;

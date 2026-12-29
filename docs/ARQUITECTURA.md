@@ -119,8 +119,9 @@ Pala, dar a la pelota (`pala_scene.cpp`): `tryHit` usa `Player::assist` (`ASSIST
   `far_` (árboles de bolas, baserris y montes). Columnas y farolas van aparte (`drawColumns(eye)`): cuando la cámara sale
   fuera de su fila, las cercanas se desvanecen para no tapar la cancha (`COLUMN_*`). Público Mii sentado en las gradas (`cheer`, `clap`). En 2D
   (`drawLabels`): números de los postes y URTETA / 1997, proyectados y escalados con la distancia. Medidas de juego en
-  `tuning.h` (sección Palas); las del decorado, constantes arriba de `fronton.cpp`. El ancho entre la raya y la grada es `SIDE_W`: tiene que caber la
-  diana de una pelota a `HIT_OUT_X` de la raya (`HIT_OUT_X + SWEET_DIST + GUIDE_R`); mueve grada, columnas y cubierta. Los árboles del fondo van más allá
+  `tuning.h` (sección Palas); las del decorado, constantes arriba de `fronton.cpp`. La forma de la grada está en `court.h` (`floorY(x, z)` = altura del
+  suelo): la usan el dibujo, la pelota (`Ball::step`), los pelotaris (`PalaScene::climb`, `CLIMB_*`), las sombras y las dianas; las alturas de golpe se miden
+  sobre ese suelo (`overFloor`). El público se aparta (`Fronton::dodge`). El ancho entre la raya y la grada es `SIDE_W`; mueve grada, columnas y cubierta. Los árboles del fondo van más allá
   de z ≈ 44 para no tapar la cámara (que llega a z ≈ 42), y la cubierta está por encima de su altura máxima (~10,6 m).
 - `ball` — `Ball`: física a **pasos fijos** de 1/240 s (`acc` guarda lo que sobra), así la trayectoria prevista es exactamente la que hará la pelota (suelo, frontis, pared izquierda, rebote) y estado de la jugada (`needFrontis`,
   `bounces`, `drop` = saque botado). `step()` devuelve eventos con el estado de ese instante; las reglas las aplica la

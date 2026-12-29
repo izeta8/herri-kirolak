@@ -25,6 +25,7 @@ public:
     // 2D, después de la escena: números de los postes de la pared izquierda y URTETA / 1997 en la pilastra
     void drawLabels();
     void cheer(float seconds) { cheerT_ = fmaxf(cheerT_, seconds); }
+    void dodge(const Vec3& p);  // un pelotari en la grada: los que tiene al lado se apartan
     void clap(float seconds) { clapT_ = fmaxf(clapT_, seconds); }
 
     static constexpr int MAX_CROWD = 18;
@@ -32,7 +33,7 @@ public:
 private:
     struct Fan {
         Vec3 pos;
-        float phase, jump, jumpV;
+        float phase, jump, jumpV, away, awayTo;
         Appearance look;
     };
     Mesh mesh_, roof_, far_, column_, lamp_;

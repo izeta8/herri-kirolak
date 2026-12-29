@@ -42,6 +42,7 @@ Añadir una línea cada vez que decida algo (aunque sea pequeño).
 ## Palas
 | Fecha | Decisión | Motivo / detalle |
 |---|---|---|
+| 2026-12-29 | Pala: **la grada se pisa**: el jugador sube corriendo, sin frenarse, a saltos de escalón en escalón, y la pelota bota en ella | Del usuario: "queda más épico". Lo decidió Claude: el segundo bote sigue acabando el tanto aunque sea en la grada; el público se aparta y anima al que sube; si la pelota da en el canto sin haber botado dentro, es fuera |
 | 2026-12-29 | Pala: **la velocidad la pone la fuerza del mando; el tipo de golpe (arriba/abajo) solo dice si bota cerca o lejos**. Una dejada con todo sale igual de rápida que un largo | Del usuario: desde delante, en morado y fuerte, la dejada salía muy lenta; "así es mejor para hacer biparetas". Lo decidió Claude: un golpe flojo no lleva la velocidad acumulada |
 | 2026-12-29 | Pala: **en morado la pelota siempre cae dentro**, también en el saque. Matiza "la mira manda, puede ser fuera" (23/12), que sigue para los demás colores | Del usuario. Lo decidió Claude: se corrige la mira lo mínimo, sin quitar fuerza |
 | 2026-12-29 | Pala: **el peloteo se acelera con los golpes buenos y la velocidad se acumula**, lo dé quien lo dé, hasta que acaba el tanto. Sustituye al +3 % por cualquier golpe (que no se notaba) | Del usuario: "si dos jugadores buenos están jugando es fácil"; propuso el morado y dudaba del verde. Lo decidió Claude: morado +12 %, verde +6 % (más si se da fuerte), amarillo nada, rojo pierde la mitad, tope +80 %; la CPU suma según su nivel |

@@ -27,6 +27,7 @@
 #include "game/text.h"
 #include "game/world.h"
 #include "games/pala/ball.h"
+#include "games/pala/court.h"
 #include "games/pala/fronton.h"
 #include "games/pala/pala_howto.h"
 #include "games/pala/pelotari.h"
@@ -139,6 +140,8 @@ struct Player {
     // último golpe (HUD) y estadísticas del partido
     HitInfo last;
     int greats = 0, biparetas = 0;
+    float vy = 0;            // saltando los escalones de la grada
+    bool onStand = false;    // ya ha subido en este tanto (el público lo celebra una vez)
     float wrongT = 0;    // s que queda del aviso "dale por el otro lado"
     // estela de la pala
     Vec3 swTip[SWOOSH_N], swMid[SWOOSH_N];
@@ -150,6 +153,10 @@ struct Player {
     float botContactT = 0, botNoise = 0, botStrength = 0.7f, botWait = 0, botAim = 0;
     int botType = SHOT_MID;
 };
+
+float flat(const Vec3& a, const Vec3& b) { return length(Vec3(a.x - b.x, 0, a.z - b.z)); }  // distancia sin contar la altura
+// Altura de la pelota sobre el suelo que pisa quien le da de derecha (en la grada, el de su escalón)
+float overFloor(const Vec3& b) { return b.y - court::floorY(b.x - SWEET_DIST, b.z); }
 
 // Punto de la mira en la pared: u en [-1, 1] frontis, u < -1 pared izquierda
 Vec3 aimPoint(float u, float y) {
@@ -258,6 +265,7 @@ private:
     void startDrop(int i);
     void readHuman(int i, float dt);
     void updatePlayer(int i, float dt);
+    void climb(Player& p, float dt);
     void updateBot(int i, float dt);
     void tryHit(int i);
     int plannedContact() const;
@@ -344,9 +352,9 @@ private:
     float camDist_ = 12;
     mutable float camDistTry_ = 12, camFovTry_ = CAM_FOV;
     float camFov_ = CAM_FOV;
-    struct { int balls = 0, hits = 0, great = 0, serves = 0, badServes = 0, guided = 0, lateHits = 0, redServes = 0, badRally = 0; float err = 0, offMax = 0, dropMin = 99, landMin = 99, landMax = 0;
+    struct { int balls = 0, hits = 0, great = 0, serves = 0, badServes = 0, guided = 0, lateHits = 0, redServes = 0, badRally = 0, badIn = 0; bool lastIn = false; float err = 0, offMax = 0, dropMin = 99, landMin = 99, landMax = 0;
              // Lo que se mueve la diana sin que nadie haya golpeado, y lo que tarda en llegar la pelota según el peloteo
-             int jumps = 0, tryN = 0, plans = 0, plans2 = 0, ghostF = 0, ghostSeen = 0; float gap = 0, heatMax = 0;
+             int jumps = 0, tryN = 0, plans = 0, plans2 = 0, stands = 0, standHits = 0, ghostF = 0, ghostSeen = 0; float gap = 0, heatMax = 0;
              int  markMoves = 0; float jumpMax = 0, markMax = 0; Vec3 at, mark; bool on = false, markOn = false;
              float fly[3] = {0, 0, 0}; int flyN[3] = {0, 0, 0}; } sim_;
     bool paused_ = false;
@@ -391,7 +399,7 @@ int PalaScene::pickHitter(int t) const {
     bool found = false;
     for (int k = 0; k < path_.n && !found; k++) {
         if (!path_.ok[k] || path_.p[k].z > COURT_LEN - 0.3f || path_.p[k].z < 3.0f) continue;
-        float y = path_.p[k].y;
+        float y = overFloor(path_.p[k]);
         if ((ball_.drop || path_.bnc[k] >= 1) && y > 0.5f && y < 1.35f) {
             at = path_.p[k];
             found = true;
@@ -433,6 +441,8 @@ void PalaScene::resetPositions() {
         p.pel.vel = Vec3();
         p.pel.setMood(Pelotari::MOOD_NONE);
         p.pending = false;
+        p.vy = 0;
+        p.onStand = false;
         p.nCh = 0;
         p.botPlanned = p.botStarted = p.botDone = false;
         p.botWait = frand(0.9f, 1.5f);
@@ -490,10 +500,11 @@ void PalaScene::startDrop(int i) {
 
 bool PalaScene::closest(int i, Contact& c, float early, float late) const {
     const Vec3& me = pl_[i].pel.pos;
+    const float feet = court::floorY(me.x, me.z);
     float best = 1e9f;
     bool found = false;
     auto consider = [&](const Vec3& b, float t, int bnc, float since) {
-        if (b.y < REACH_Y_MIN || b.y > REACH_Y_MAX) return;
+        if (b.y - feet < REACH_Y_MIN || b.y - feet > REACH_Y_MAX) return;
         float d = length(Vec3(b.x - me.x, 0, b.z - me.z));
         if (d < best) {
             best = d;
@@ -563,7 +574,7 @@ void PalaScene::tryHit(int i) {
     float qt = as.zones ? zoneQuality(at / hitWin) : at <= sweetT ? 1.0f : clampv(1.0f - (at - sweetT) / (hitWin - sweetT), 0.0f, 1.0f);
     float dd = fabsf(ct.dist - SWEET_DIST), tol = as.distTol * win;
     float qd = dd <= tol ? 1.0f : lerpf(1.0f, SWEET_DIST_MIN_Q, clampv((dd - tol) / SWEET_DIST_FALL, 0.0f, 1.0f));
-    float y = ct.at.y;
+    float y = ct.at.y - court::floorY(p.pel.pos.x, p.pel.pos.z);
     float qh = (y >= SWEET_Y_LO || bp) && y <= SWEET_Y_HI ? 1.0f
              : y < SWEET_Y_LO ? lerpf(0.45f, 1.0f, clampv((y - REACH_Y_MIN) / (SWEET_Y_LO - REACH_Y_MIN), 0.0f, 1.0f))
                               : lerpf(1.0f, 0.5f, clampv((y - SWEET_Y_HI) / (REACH_Y_MAX - SWEET_Y_HI), 0.0f, 1.0f));
@@ -623,12 +634,12 @@ int PalaScene::plannedContact() const {
         return top;
     }
     for (int k = 0; k < path_.n; k++) {
-        if (!path_.ok[k] || path_.bnc[k] < 1 || path_.p[k].z > COURT_LEN - 0.3f) continue;
-        float y = path_.p[k].y;
+        if (!path_.ok[k] || path_.bnc[k] < 1 || path_.p[k].z > COURT_LEN - 0.3f || path_.p[k].x > XR + HIT_OUT_X) continue;
+        float y = overFloor(path_.p[k]);
         if (y > 0.5f && y < 1.35f && (ball_.drop || path_.p[k].z > 3.0f)) return k;
     }
     for (int k = 0; k < path_.n; k++)
-        if (path_.ok[k] && path_.bnc[k] >= 1 && path_.p[k].y > 0.4f && path_.p[k].y < 1.9f) return k;
+        if (path_.ok[k] && path_.bnc[k] >= 1 && overFloor(path_.p[k]) > 0.4f && overFloor(path_.p[k]) < 1.9f) return k;
     // Bota muy bajo (una dejada buena): lo más alto que llegue
     int top = -1;
     for (int k = 0; k < path_.n; k++)
@@ -646,10 +657,10 @@ int PalaScene::secondContact(const Player& p, int first) const {
         bool good = false;
         if (k < path_.n) {
             const Vec3& b = path_.p[k];
-            good = path_.ok[k] && path_.bnc[k] == 1 && b.y > SWEET_Y_LO && b.y < 1.35f && b.x <= XR + HIT_OUT_X && b.z >= 3.0f && b.z <= COURT_LEN + 3.0f;
+            good = path_.ok[k] && path_.bnc[k] == 1 && overFloor(b) > SWEET_Y_LO && overFloor(b) < 1.35f && b.x <= XR + HIT_OUT_X && b.z >= 3.0f && b.z <= COURT_LEN + 3.0f;
         }
         if (good) {
-            if (cur < 0 || fabsf(path_.p[k].y - GUIDE_NEXT_Y) < fabsf(path_.p[cur].y - GUIDE_NEXT_Y)) cur = k;
+            if (cur < 0 || fabsf(overFloor(path_.p[k]) - GUIDE_NEXT_Y) < fabsf(overFloor(path_.p[cur]) - GUIDE_NEXT_Y)) cur = k;
         } else if (cur >= 0) {
             const float late = lateBy(p, path_.p[cur], (cur + 1) * BallPath::DT);
             if (late <= 0) return cur;
@@ -681,8 +692,10 @@ void PalaScene::planGuide(int i) {
         o.ball = path_.p[k[c]];
         o.at = ballT_ + (k[c] + 1) * BallPath::DT;
         const Vec3 g(o.ball.x, 0, o.ball.z), right = g - Vec3(SWEET_DIST, 0, 0), left = g + Vec3(SWEET_DIST, 0, 0);
-        o.side = right.x < XL + 0.45f || length(left - p.pel.pos) < length(right - p.pel.pos) ? -1 : 1;
+        const bool stand = o.ball.x > court::X0 - SWEET_DIST;  // en la grada, siempre de derecha: un escalón más abajo que la pelota
+        o.side = right.x < XL + 0.45f || (!stand && flat(left, p.pel.pos) < flat(right, p.pel.pos)) ? -1 : 1;
         o.stand = o.side > 0 ? right : left;
+        o.stand.y = court::floorY(o.stand.x, o.stand.z);
     }
 }
 
@@ -702,7 +715,7 @@ bool PalaScene::hitSpot(int i, Vec3& ball) const {
 // mueven: solo se cambian la opacidad
 void PalaScene::pickChance(Player& p) {
     if (p.nCh < 2) return;
-    auto in = [&](int c) { return length(p.ch[c].stand - p.pel.pos) <= GUIDE_R; };
+    auto in = [&](int c) { return flat(p.ch[c].stand, p.pel.pos) <= GUIDE_R; };
     int want = p.guideTry;
     if (p.firstGone) want = 1;
     else if (in(0)) want = 0;
@@ -745,7 +758,7 @@ void PalaScene::updateGuide(int i, float dt) {
         p.guideAt = c.stand;
         p.guideT = c.at - ballT_;
         p.guideSide = c.side;
-        const float off = length(c.stand - me);
+        const float off = flat(c.stand, me);
         p.guideHere = off <= SWEET_DIST_TOL;
         // Cerca del sitio, el momento es cuando la pelota pasa junto al jugador (lo mismo que mira tryHit); pero ese paso, no
         // otro: la pelota puede pasar dos veces por el mismo sitio, a la ida y tras la pared de atrás
@@ -989,6 +1002,7 @@ void PalaScene::doHit(int i, const HitInfo& h) {
     if (simHuman()) {
         sim_.hits++;
         sim_.serves += serve;
+        sim_.standHits += p.pel.pos.x > court::X0;
         sim_.guided += p.guideOff < 0.35f && length(Vec3(p.guideAt.x - p.pel.pos.x, 0, p.guideAt.z - p.pel.pos.z)) < GUIDE_R;
         sim_.lateHits += h.tau <= 0.02f;
         sim_.err += fabsf(u - h.aim);
@@ -1002,9 +1016,29 @@ void PalaScene::doHit(int i, const HitInfo& h) {
     const bool wild = safe && h.type == SHOT_LONG && h.zone == ZONES - 1 && !h.unsure && h.strength >= RISK_STRENGTH && frand() < RISK_OUT;
     const bool in = p.helped() && h.zone == 0;  // morado: siempre dentro
     Vec3 v = in ? inShot(P, u, vh, depth, serve) : wild ? wildShot(P, u) : safe ? safeShot(P, u, vh, depth) : solveShot(P, aimPoint(u, 0), vh, depth, p.helped());
+#ifdef DEMO_STAND
+    // Prueba: que la siguiente haya que ir a buscarla a la grada (botando antes dentro). Le da desde la derecha, que es de donde llega
+    if (!serve) p.pel.pos = Vec3(4.0f, 0, frand(11.0f, 20.0f)), P = ball_.pos = p.pel.pos + Vec3(0.8f, 1.0f, 0);
+    for (int k = 0; !serve && k < 1500; k++) {
+        float du = frand(-2.0f, -1.0f);
+        const Vec3 dv = safeShot(P, du, frand(16.0f, 40.0f), frand(5.0f, 26.0f));
+        Ball b;
+        b.live = b.needFrontis = true;
+        b.pos = P;
+        b.vel = dv;
+        BallPath path;
+        path.predict(b, 3.5f);
+        bool ok = false;
+        for (int q = 0; q < path.n && path.bnc[q] <= 1; q++)
+            ok |= path.bnc[q] == 1 && path.p[q].x > court::X0 + 0.9f && path.p[q].x < XR + HIT_OUT_X && fabsf(overFloor(path.p[q]) - GUIDE_NEXT_Y) < 0.15f && flat(path.p[q], p.pel.pos) < PLAYER_SPEED * (q * BallPath::DT - 0.3f);
+        if (!ok || path.land.x > XR) continue;
+        v = dv;
+        break;
+    }
+#endif
     const Vec3 clean = v;
     v.y += frand(-1, 1) * p.assist->heightErr * err * err * (badServe ? 0.0f : serve ? SERVE_HEIGHT_ERR : 1.0f);
-    if (simHuman()) sim_.redServes += badServe;
+    if (simHuman()) sim_.redServes += badServe, sim_.lastIn = in;
     if (wild || in) v = clean;
     else if (safe && !shotValid(P, v)) v = clean;
     ball_.vel = v;
@@ -1035,6 +1069,7 @@ void PalaScene::doHit(int i, const HitInfo& h) {
     if (simHuman() && pl_[teamHitter_].nCh > 0) {
         const Player& q = pl_[teamHitter_];
         sim_.plans++;
+        sim_.stands += q.ch[0].stand.y > 0 || (q.nCh == 2 && q.ch[1].stand.y > 0);
         if (q.nCh == 2) sim_.plans2++, sim_.gap += q.ch[1].at - q.ch[0].at;
         sim_.heatMax = fmaxf(sim_.heatMax, heat_);
     }
@@ -1121,7 +1156,7 @@ void PalaScene::checkRecords() {
 
 void PalaScene::endPoint(int loserTeam, const char* why, const Vec3& at) {
     if (simHuman() && (serving_ || ball_.drop)) sim_.badServes += why != txt::TWO_BOUNCES;
-    if (simHuman() && !serving_ && !ball_.drop) sim_.badRally += why != txt::TWO_BOUNCES;
+    if (simHuman() && !serving_ && !ball_.drop) sim_.badRally += why != txt::TWO_BOUNCES, sim_.badIn += why != txt::TWO_BOUNCES && sim_.lastIn;
     if (!rally_) return;
     char end[96];
     snprintf(end, sizeof(end), "tanto: %s x=%.1f z=%.1f pierde=%d golpeo=%d", why, at.x, at.z, loserTeam, hitter_);
@@ -1203,7 +1238,9 @@ void PalaScene::onBallEvent(const BallEvent& e) {
             if (rally_ && !e.before && e.bounces == 0 && !ball_.drop) endPoint(team(hitter_), txt::LONG, e.at);
             break;
         case BE_WALL:
-            audio::play(SFX_FRONTIS, 0.45f, frand(1.05f, 1.15f), -1.0f);
+            audio::play(SFX_FRONTIS, 0.45f, frand(1.05f, 1.15f), clampv(e.at.x / 6.0f, -1.0f, 1.0f));
+            // En el canto de la grada sin haber botado dentro: fuera
+            if (rally_ && !e.before && e.bounces == 0 && !ball_.drop && e.at.x > XR) endPoint(team(hitter_), txt::OUT, e.at);
             break;
     }
 }
@@ -1263,7 +1300,11 @@ void PalaScene::readHuman(int i, float dt) {
         static int k = 0;
         static bool done = false;
         if (state_ == ST_RALLY && p.guideOn && !ball_.drop) {
+#ifdef DEMO_STAND
+            const Vec3 d = (p.nCh == 2 ? p.ch[1].stand : p.guideAt) - p.pel.pos;
+#else
             const Vec3 d = p.guideAt - p.pel.pos;
+#endif
             c.mx = clampv(d.x * 2, -1.0f, 1.0f);
             c.my = clampv(-d.z * 2, -1.0f, 1.0f);
 #ifdef DEMO_AIM
@@ -1276,10 +1317,16 @@ void PalaScene::readHuman(int i, float dt) {
             if (p.guideTry == 0) c.whip = false, c.my = clampv(p.pel.pos.z - 27.5f, -1.0f, 1.0f);  // se echa atrás a esperarla
             else
 #endif
+#ifdef DEMO_STAND
+            if (p.nCh == 2 && p.guideTry == 0) c.whip = false;  // a por la de la grada
+            else
+#endif
             if (!done && p.guideT < 0.05f) {
                 done = c.whip = true;
                 c.strength = 0.8f;
 #ifdef DEMO_SECOND
+                c.side = p.guideSide;
+#elif defined(DEMO_STAND)
                 c.side = p.guideSide;
 #else
                 c.side = k % 4 == 1 ? 0.0f : k % 4 == 3 ? -p.guideSide : p.guideSide;
@@ -1315,18 +1362,18 @@ void PalaScene::updateBot(int i, float dt) {
             bool tryVolley = !ball_.drop && !tryBp && frand() < level_.risk * 0.2f;
             for (int k = 0; k < path_.n && pick < 0; k++) {
                 if (!path_.ok[k] || path_.p[k].z > COURT_LEN - 0.3f || path_.p[k].z < 3.0f) continue;
-                float y = path_.p[k].y;
+                float y = overFloor(path_.p[k]);
                 if (tryVolley && path_.bnc[k] == 0 && y > 0.6f && y < 1.6f && path_.p[k].z > 8) pick = k;
                 else if (tryBp && path_.bnc[k] == 1 && path_.sinceB[k] < 0.06f && y > 0.15f) pick = k;
             }
             for (int k = 0; k < path_.n && pick < 0; k++) {
                 if (!path_.ok[k] || path_.p[k].z > COURT_LEN - 0.3f) continue;
                 bool after = ball_.drop || path_.bnc[k] >= 1;
-                float y = path_.p[k].y;
+                float y = overFloor(path_.p[k]);
                 if (after && y > 0.5f && y < 1.35f && (ball_.drop || path_.p[k].z > 3.0f)) pick = k;
             }
             for (int k = 0; k < path_.n && pick < 0; k++)
-                if (path_.ok[k] && path_.p[k].y > 0.4f && path_.p[k].y < 1.9f) pick = k;
+                if (path_.ok[k] && overFloor(path_.p[k]) > 0.4f && overFloor(path_.p[k]) < 1.9f) pick = k;
             // Bota muy bajo: a por lo más alto que llegue tras el bote (mejor intentarlo que dejarla)
             if (pick < 0) {
                 float best = REACH_Y_MIN;
@@ -1427,6 +1474,30 @@ void PalaScene::updateBot(int i, float dt) {
     c.my = -d.z * k;
 }
 
+// Altura de los pies. La grada se sube corriendo, como si fuera llano: salta un poco antes de cada escalón para caer encima
+void PalaScene::climb(Player& p, float dt) {
+    Pelotari& pel = p.pel;
+    const float here = court::floorY(pel.pos.x, pel.pos.z);
+    const float ahead = court::floorY(fminf(pel.pos.x + pel.vel.x * CLIMB_LOOK_T, court::X1 - 0.4f), pel.pos.z + pel.vel.z * CLIMB_LOOK_T);
+    const float up = fmaxf(here, ahead) - pel.pos.y;
+    if (up > 0.15f) p.vy = fmaxf(p.vy, up / CLIMB_RISE_T + 0.5f * CLIMB_G * CLIMB_RISE_T);
+    p.vy -= CLIMB_G * dt;
+    pel.pos.y += p.vy * dt;
+    if (pel.pos.y <= here && p.vy <= 0) {
+        pel.pos.y = here;
+        p.vy = 0;
+    }
+    pel.setAir(smooth01((pel.pos.y - here) / 0.3f));
+    if (here > 0) {
+        fronton_.dodge(pel.pos);
+        if (!p.onStand && rally_) {
+            p.onStand = true;
+            fronton_.cheer(1.5f);
+            audio::play(SFX_CLAP, 0.4f);
+        }
+    }
+}
+
 void PalaScene::updatePlayer(int i, float dt) {
     Player& p = pl_[i];
     Pelotari& pel = p.pel;
@@ -1508,8 +1579,13 @@ void PalaScene::updatePlayer(int i, float dt) {
     }
 
     pel.pos += pel.vel * dt;
-    pel.pos.x = clampv(pel.pos.x, XL + 0.35f, XR + SIDE_W - 0.4f);
+    pel.pos.x = clampv(pel.pos.x, XL + 0.35f, court::X1 - 0.4f);
     pel.pos.z = clampv(pel.pos.z, 1.5f, COURT_LEN + 3.0f);
+    if (pel.pos.z < court::Z0 + 0.3f) {  // el bloque de junto al frontis tiene barandilla: por ahí no se sube
+        if (pel.pos.y > 0.1f) pel.pos.z = court::Z0 + 0.3f;
+        else pel.pos.x = fminf(pel.pos.x, court::X0 - 0.4f);
+    }
+    climb(p, dt);
 
     // La pelota en la mano hasta que la bota
     pel.carryBall(state_ == ST_SERVE && server_ == i ? clampv((serveT_ - SERVE_RUN_T + 0.3f) / 0.3f, 0.0f, 1.0f) : -1.0f);
@@ -1737,7 +1813,9 @@ void PalaScene::updateCamera(float dt) {
     const Vec3 me = pl_[focus].pel.pos + Vec3(0, 0.9f, 0);
     Vec3 ball = ball_.live ? ball_.pos : me + Vec3(0.4f, 0.2f, -1.5f);
     ball.y = clampv(ball.y, 0.0f, 4.0f);
-    ball.x = fminf(ball.x, XR + CAM_OUT_X);  // la que se va por la derecha no se persigue: acabaría entre los árboles
+    Vec3 spot;
+    const float outX = rally_ && ball_.bounces < 2 && hitSpot(focus, spot) ? fmaxf(CAM_OUT_X, spot.x - XR) : CAM_OUT_X;  // salvo si se le puede dar allí
+    ball.x = fminf(ball.x, XR + outX);  // la que se va por la derecha no se persigue: acabaría entre los árboles
     // Tras el tanto la pelota está muerta: la cámara se queda con el pelotari
     bool deadBall = state_ == ST_POINT || !ball_.live;
     Vec3 target = lerpv(me, ball, deadBall ? 0.15f : CAM_BALL_WEIGHT);
@@ -1755,7 +1833,7 @@ void PalaScene::updateCamera(float dt) {
         if (hitSpot(focus, hitBall)) {
             hitKnown = true;
             hitBall.x = fminf(hitBall.x, XR + HIT_OUT_X);
-            hitStand = Vec3(hitBall.x, 0, hitBall.z);
+            hitStand = Vec3(hitBall.x, court::floorY(hitBall.x - SWEET_DIST, hitBall.z), hitBall.z);
             const Player& f = pl_[focus];
             needGhost = f.nCh == 2 && !ball_.drop && !f.guideDone && !f.pending && !(f.guideTry == 1 && f.firstGone);
             if (needGhost) ghostBall = f.ch[1 - f.guideTry].stand;
@@ -1848,7 +1926,7 @@ void PalaScene::draw() {
         float back = doubles_ ? 4.8f : 3.6f;
         float k = smooth01((state_ == ST_FINISH ? stateT_ : 3.0f + resultsT_) / 1.2f);
         float side = state_ == ST_RESULTS ? smooth01(resultsT_ / 0.6f) : 0;
-        Vec3 e(w.x + 0.8f, 1.5f, w.z - back), t = w + Vec3((doubles_ ? -1.9f : -1.1f) * side, 0.85f, 0);  // mirando a +Z: la derecha es −X
+        Vec3 e(w.x + 0.8f, w.y + 1.5f, w.z - back), t = w + Vec3((doubles_ ? -1.9f : -1.1f) * side, 0.85f, 0);  // mirando a +Z: la derecha es −X
         cam.eye = lerpv(cam.eye, e, k);
         cam.target = lerpv(cam.target, t, k);
         cam.fov = lerpf(camFov_, 40.0f, k);
@@ -1873,9 +1951,9 @@ void PalaScene::draw() {
     gfx::setFog(false);
     world.drawClouds();  // sin niebla: están más lejos de donde se cierra
 
-    for (int i = 0; i < n_; i++) world.drawShadow(pl_[i].pel.pos, 0.36f, 0.36f);
+    for (int i = 0; i < n_; i++) world.drawShadow(Vec3(pl_[i].pel.pos.x, court::floorY(pl_[i].pel.pos.x, pl_[i].pel.pos.z), pl_[i].pel.pos.z), 0.36f, 0.36f);
     if (ball_.live) {
-        world.drawShadow(Vec3(ball_.pos.x, 0, ball_.pos.z), 0.1f, 0.1f);
+        world.drawShadow(Vec3(ball_.pos.x, court::floorY(ball_.pos.x, ball_.pos.z), ball_.pos.z), 0.1f, 0.1f);
     }
     drawGuides();
     drawLanding();
@@ -1954,7 +2032,7 @@ void PalaScene::drawLanding() {
     gfx::setDepth(true, false);
     auto flat = [&](const Mesh& m, float y, float radius, Color c) {
         gfx::setTint(c);
-        gfx::drawMesh(m, Xf().translate(Vec3(l.x, y, l.z)).scale(radius));
+        gfx::drawMesh(m, Xf().translate(Vec3(l.x, l.y - BALL_R + y, l.z)).scale(radius));
     };
     flat(disc, 0.040f, r * 1.14f, withAlpha(dark, 0.45f));
     flat(ring, 0.043f, r, UI_WHITE);
@@ -2010,11 +2088,11 @@ void PalaScene::drawGuides() {
     gfx::setDepth(false, false);  // la diana se ve siempre: ni la escalinata del fondo ni la grada la tapan (los pelotaris van encima)
     for (int i = 0; i < n_; i++) {
         const Player& p = pl_[i];
-        const Vec3 at(p.guideAt.x, 0.025f, p.guideAt.z);
+        const Vec3 at(p.guideAt.x, p.guideAt.y + 0.025f, p.guideAt.z);
         const float a = p.guideA;
         if (p.ghostA > 0.01f) {
             // La otra ocasión, a media opacidad y sin anillo del momento: para saber ya dónde será y elegir
-            const Vec3 g(p.ghostAt.x, 0.015f, p.ghostAt.z);
+            const Vec3 g(p.ghostAt.x, p.ghostAt.y + 0.015f, p.ghostAt.z);
             for (int z = 0; z < ZONES; z++) {
                 gfx::setTint(withAlpha(ZONE_COL[z], p.ghostA));
                 gfx::drawMesh(zone[z], Xf().translate(g).scale(GUIDE_R * ZONE_T[z]));
@@ -2049,7 +2127,7 @@ void PalaScene::drawGuides() {
             // Al golpear: un anillo del color de la zona conseguida
             const float k = p.guideFlash / 0.4f;
             gfx::setTint(withAlpha(p.guideCol, 0.95f * (1 - k)));
-            gfx::drawMesh(thin, Xf().translate(Vec3(p.flashAt.x, 0.037f, p.flashAt.z)).scale(GUIDE_R * (0.4f + 1.1f * easeOutCubic(k))));
+            gfx::drawMesh(thin, Xf().translate(Vec3(p.flashAt.x, p.flashAt.y + 0.037f, p.flashAt.z)).scale(GUIDE_R * (0.4f + 1.1f * easeOutCubic(k))));
         }
     }
     gfx::setTint(0xFFFFFFFF);
@@ -2066,6 +2144,7 @@ void PalaScene::drawEffects2D() {
     static float maxZ = 0, maxStand = 0, inMove = 0;
     static int inBad = 0, inTries = 0, inTriesMax = 0, inN = 0;
     static char inLast[80] = "";
+    static int nUp = 0, nRun = 0, nOn = 0;
     static int nStand = 0, nLegal = 0;  // golpes buenos y cuántas de sus dianas no caben antes de la grada
     for (int m = 0; m < 6 && nShots < SIM_SHOTS; m++, nShots++) {
         const int type = rand() % 3;
@@ -2103,6 +2182,19 @@ void PalaScene::drawEffects2D() {
                             if (!first || w.x <= XR + HIT_OUT_X) far = fmaxf(far, w.x - XR);
                             first = true;
                         }
+                        // La grada: si se le puede dar subido en ella (nUp) y se llega corriendo desde el centro (nRun), si el segundo bote cae allí (nOn) o da en el canto (nEdge)
+                        bool up = false, on = false, run = false;
+                        for (int q = 0; q < path.n && path.bnc[q] <= 2 && !on; q++) {
+                            const Vec3& w = path.p[q];
+                            const float oy = overFloor(w);
+                            up |= path.bnc[q] == 1 && w.x - SWEET_DIST > court::X0 && w.x < XR + HIT_OUT_X && w.z < COURT_LEN + 3.0f && oy > REACH_Y_MIN && oy < REACH_Y_MAX;
+                            run |= path.bnc[q] == 1 && w.x - SWEET_DIST > court::X0 && w.x < XR + HIT_OUT_X && w.z < COURT_LEN + 3.0f && oy > SWEET_Y_LO && oy < SWEET_Y_HI &&
+                                   flat(w, Vec3(1.2f, 0, RECEIVE_Z - 1.0f)) < PLAYER_SPEED * ((k + 1) / 60.0f + q * BallPath::DT - 0.3f) + GUIDE_R;  // (k: lo que tardó en botar)
+                            on |= path.bnc[q] == 2 && w.x > court::X0;
+                        }
+                        nUp += up;
+                        nRun += run;
+                        nOn += on;
                         nLegal++;
                         nStand += far + SWEET_DIST + GUIDE_R > SIDE_W;
                         maxStand = fmaxf(maxStand, far);
@@ -2114,7 +2206,8 @@ void PalaScene::drawEffects2D() {
         nWild += !shotValid(P, wildShot(P, u0));
         // El mismo golpe, en morado: tiene que botar dentro (y uno de cada cuatro, como saque)
         const bool sv = nShots % 4 == 0;
-        const Vec3 Q = sv ? Vec3(frand(-4.6f, 4.6f), frand(1.0f, 1.6f), SERVE_Z - SERVE_RUN_D) : Vec3(frand(-4.6f, XR + HIT_OUT_X), P.y, P.z);
+        Vec3 Q = sv ? Vec3(frand(-4.6f, 4.6f), frand(1.0f, 1.6f), SERVE_Z - SERVE_RUN_D) : Vec3(frand(-4.6f, XR + HIT_OUT_X), P.y, P.z);
+        if (!sv) Q.y += court::floorY(Q.x - SWEET_DIST, Q.z);
         float ui = sv ? clampv(u0, -1.0f, 1.0f) : u0;
         const float uw = ui;
         int tr = 0;
@@ -2163,6 +2256,11 @@ void PalaScene::drawEffects2D() {
                  F[2][0][w][0], F[2][0][w][1], F[2][1][w][0], F[2][1][w][1]);
         font::draw(fb, 20, 340 + 18 * w, 14, UI_WHITE, rgba(0x10, 0x30, 0x48));
     }
+    {
+        char ub[80];
+        snprintf(ub, sizeof(ub), "harmailan jo %d (iritsi %d)  bigarren botea %d / %d", nUp, nRun, nOn, nLegal);
+        font::draw(ub, 20, 300, 16, UI_WHITE, rgba(0x10, 0x30, 0x48));
+    }
     char sb[160];
     snprintf(sb, sizeof(sb), "kolpeak %d txarto %d mira %d luzeena %.1f 27tik %d eskuinetik %d arrisku %d harmaila %d/%d %.1f", nShots, nBad, nMoved, maxZ, nBack, nSide, nWild,
              nStand, nLegal, maxStand);
@@ -2170,9 +2268,9 @@ void PalaScene::drawEffects2D() {
 #endif
     if (simHuman() && sim_.balls > 0) {
         char buf[200];
-        snprintf(buf, sizeof(buf), "jota %d/%d bikain %d desb %.2f diana %d berandu %d sakeak %d txarto %d gorri %d botea>%.1f %.1f-%.1f kanpo %d urrun %.2f", sim_.hits, sim_.balls,
+        snprintf(buf, sizeof(buf), "jota %d/%d bikain %d desb %.2f diana %d berandu %d sakeak %d txarto %d gorri %d botea>%.1f %.1f-%.1f kanpo %d (more %d) urrun %.2f", sim_.hits, sim_.balls,
                  sim_.great, sim_.hits ? sim_.err / sim_.hits : 0.0f, sim_.guided, sim_.lateHits, sim_.serves, sim_.badServes, sim_.redServes,
-                 sim_.dropMin, sim_.landMin, sim_.landMax, sim_.badRally, sim_.offMax);
+                 sim_.dropMin, sim_.landMin, sim_.landMax, sim_.badRally, sim_.badIn, sim_.offMax);
         font::draw(buf, 20, 440, 14, UI_WHITE, rgba(0x10, 0x30, 0x48));
         auto fly = [&](int b) { return sim_.flyN[b] ? sim_.fly[b] / sim_.flyN[b] : 0.0f; };
         snprintf(buf, sizeof(buf), "diana jauzi %d max %.2f  marka %d max %.2f  hegaldia <20%%: %.2f (%d) <50%%: %.2f (%d) >50%%: %.2f (%d)", sim_.jumps, sim_.jumpMax, sim_.markMoves, sim_.markMax,
@@ -2184,7 +2282,7 @@ void PalaScene::drawEffects2D() {
             sim_.ghostF++;
             sim_.ghostSeen += gfx::project(pl_[0].ghostAt, gx, gy) && gx > 0 && gx < gfx::screenW() && gy > 0 && gy < 480;
         }
-        snprintf(buf, sizeof(buf), "bigarren diana %d/%d +%.2f s  ikusten %d/%d  bizkorrena +%.0f%%", sim_.plans2, sim_.plans, sim_.plans2 ? sim_.gap / sim_.plans2 : 0.0f, sim_.ghostSeen, sim_.ghostF, sim_.heatMax * 100);
+        snprintf(buf, sizeof(buf), "bigarren diana %d/%d +%.2f s  ikusten %d/%d  bizkorrena +%.0f%%  harmailan diana %d kolpe %d", sim_.plans2, sim_.plans, sim_.plans2 ? sim_.gap / sim_.plans2 : 0.0f, sim_.ghostSeen, sim_.ghostF, sim_.heatMax * 100, sim_.stands, sim_.standHits);
         font::draw(buf, 20, 400, 14, UI_WHITE, rgba(0x10, 0x30, 0x48));
     }
     // Contorno de la pelota para que se lea siempre sobre el suelo claro y el frontis
