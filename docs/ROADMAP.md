@@ -157,6 +157,16 @@ Tareas medianas, en orden. Marcar `[x]` al terminar (con commit + push).
 - [x] Juntado en `develop` (2026-10-15, aprobado el estilo: "me gusta el estilo conseguido")
 - [ ] Juntar `develop` con `main` cuando lo apruebe (tras probarlo en la Wii real)
 
+## Online (rama `online-pala`, diseño en `docs/ONLINE.md`)
+- [x] Entrevista y diseño (02/01/2027)
+- [ ] Fase 0: prueba de conexión por Cloudflare Tunnel (puerto 80 sin TLS), con latencia y cortes medidos en la Wii
+- [ ] Fase 1: salas con código
+- [ ] Fase 2: banaka 1+1
+- [ ] Fase 3: cortes, reconexión y relevo de la CPU
+- [ ] Fase 4: binaka con cualquier reparto (también 3+1)
+- [ ] Fase 5: matchmaking
+- [ ] Elo (más adelante)
+
 ## Próximo
 - [x] **Puntero IR en los menús** (además de la cruceta)
 - [ ] Probar la lehiaketa con 2-4 mandos reales

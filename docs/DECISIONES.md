@@ -130,3 +130,12 @@ Añadir una línea cada vez que decida algo (aunque sea pequeño).
 | 2026-10-15 | **Sin proporciones por altura/complexión**, como Resort (su ejecutable no lee esos campos) | Pidió la selección por altura y complexión; el análisis mostró que Resort no la hace |
 | 2026-12-29 | **Intro con "Ongi etorri lagun" (Betagarri)**: cada parte de guitarra (2 compases) es un cambio de cámara y en el "drop" entra la portada con todos; se salta con A | Idea del usuario, que baja la canción. Tiene derechos: solo en `build-wii`, nunca en el repo ni en la versión pública (sin ella, la portada de siempre). Solo sale al arrancar |
 | 2026-12-29 | **Música en los menús: 15 canciones elegidas por el usuario** (eran 17; quitó «Euskal rock & roll» y «Porru patata»), en orden aleatorio y sin música en las partidas. Cada una empieza **8 s antes de su momento "ostia, qué guapo"** (primer verso, estribillo o subidón), no desde el principio | "algunas tienen intros que no son reconocibles". Los puntos los ajusta él en `musica/ajustar.html`. Van en la SD de la Wii, no en el repo |
+
+## Online (diseño en `docs/ONLINE.md`)
+| Fecha | Decisión | Motivo / detalle |
+|---|---|---|
+| 2027-01-02 | Online en tiempo real, empezando por **pala**, entre Wii y Dolphin | Jugar con un colega a distancia |
+| 2027-01-02 | **Salas con código y también matchmaking** con desconocidos; Elo más adelante | — |
+| 2027-01-02 | **Cualquier reparto de personas entre consolas** (1+1, 2+2, 3+1…) | En el 3+1 hay compañeros en casas distintas |
+| 2027-01-02 | Servidor en el **home lab del caserío** (LXC de Proxmox, Ubuntu Server), **sin abrir puertos** | Ya expone sus servicios con cloudflared. "Por ahora" |
+| 2027-01-02 | Si alguien se cae: **esperar unos segundos y luego CPU** | — |

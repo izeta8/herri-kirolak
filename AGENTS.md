@@ -14,6 +14,7 @@ Estado: **Aizkolaritza terminado** y **Pala** implementada (banaka/binaka, pendi
 | diseñar o ajustar un gesto del mando | `docs/GESTOS.md` (+ skill `calibrar-gesto`) |
 | compilar, probar en Dolphin, mandar a la Wii, telemetría | `docs/HARNESS.md` (+ skills `probar-en-dolphin`, `mandar-a-wii`) |
 | algo raro con la Wii, la red, Dolphin o Windows | `docs/WII-NOTAS.md` |
+| tocar el online (red, salas, servidor) | `docs/ONLINE.md` |
 | qué es el juego (specs) | `docs/SPEC.md` |
 | **cualquier cosa que se vea** (gráficos, UI, cámara, animación) | `docs/CALIDAD.md` (+ skill `pulir`) |
 
