@@ -71,6 +71,11 @@ static int writable(s32 s) {
     return (p.revents & IOS_POLLOUT) ? 1 : 0;
 }
 
+bool canWrite(s32 s) { return writable(s) != 0; }  // (rota también: así el envío da el error)
+
+static int (*volatile s_task)() = nullptr;
+void setNetTask(int (*task)()) { s_task = task; }
+
 volatile u32 g_netBeat = 0;  // latido del hilo de red (para ver si se ha colgado)
 
 static char s_notes[8][128];
@@ -187,7 +192,14 @@ static void* run(void*) {
                 s_status = 1;
             }
         }
-        usleep(10000);
+        int rest = 10000;
+        if (s_task) {
+            const int want = s_task();
+            if (want < rest) rest = want;
+        }
+        // En partida online el hilo despierta cada poco y casi no gasta: por delante del juego, para no sumar retraso
+        LWP_SetThreadPriority(LWP_GetSelf(), rest < 5000 ? 80 : 40);
+        usleep(rest);
     }
     return nullptr;
 }

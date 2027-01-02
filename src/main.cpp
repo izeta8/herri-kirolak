@@ -16,6 +16,7 @@
 #include "engine/updater.h"
 #include "engine/font.h"
 #include "engine/ui.h"
+#include "game/online.h"
 #include "game/palette.h"
 #include "game/mii/body.h"
 #include "game/mii/mii.h"
@@ -74,6 +75,7 @@ int main(int argc, char** argv) {
             updater::launch();
         }
         if (dev::touring()) dt = 1.0f / 60.0f;  // paso fijo: el recorrido sale igual cada vez
+        online::frame();
         music::menu(scenes::menuMusic(), scenes::musicVolume());
         music::update(dt);
         dev::update(dt);

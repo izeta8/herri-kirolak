@@ -26,6 +26,7 @@ struct Ball {
     // Avanza dt segundos a pasos fijos de SUBSTEP, sea cual sea dt: así la trayectoria prevista es exactamente la que hará;
     // apunta los eventos (como mucho maxEv) y devuelve cuántos hubo
     int step(float dt, BallEvent* ev, int maxEv);
+    int stepN(int steps, BallEvent* ev, int maxEv);  // un número exacto de pasos de 1/240 s (online: el reloj común)
     // ¿Se le puede dar ahora? (ha tocado el frontis y no lleva dos botes; en el saque, tras el primer bote)
     bool hittable() const { return live && !needFrontis && bounces <= 1 && (!drop || bounces == 1); }
 };

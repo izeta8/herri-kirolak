@@ -88,7 +88,7 @@ public:
         if (r == -2) {
             s_sel = 0;
             saveIfChanged();
-            scenes::go(makeMainMenu(2));
+            scenes::go(makeMainMenu(3));
         }
     }
 

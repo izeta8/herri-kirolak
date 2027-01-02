@@ -380,7 +380,33 @@ bool init() {
 
 bool available() { return s_res != nullptr; }
 int userCount() { return (int)s_users.size(); }
-const MiiInfo& user(int i) { return s_users[i]; }
+static MiiInfo s_visitors[MAX_VISITORS];
+static int s_nextVisitor = 0;
+static bool s_visited[MAX_VISITORS];
+bool validUser(int i) { return (i >= 0 && i < userCount()) || (i >= VISITOR && i < VISITOR + MAX_VISITORS && s_visited[i - VISITOR]); }
+const MiiInfo& user(int i) { return i >= VISITOR ? s_visitors[i - VISITOR] : s_users[i]; }
+
+int addVisitor(const MiiInfo& in) {
+    MiiInfo m = in;
+    // Viene de fuera: cada campo, a los bits que tiene en un Mii (decodeRaw)
+    struct { u8 MiiInfo::*f; int bits; } const F[] = {
+        {&MiiInfo::faceType, 3}, {&MiiInfo::faceColor, 3}, {&MiiInfo::faceTex, 4}, {&MiiInfo::hairType, 7}, {&MiiInfo::hairColor, 3},
+        {&MiiInfo::hairFlip, 1}, {&MiiInfo::eyeType, 6}, {&MiiInfo::eyeColor, 3}, {&MiiInfo::eyeScale, 4}, {&MiiInfo::eyeRotate, 5},
+        {&MiiInfo::eyeX, 4}, {&MiiInfo::eyeY, 5}, {&MiiInfo::browType, 5}, {&MiiInfo::browColor, 3}, {&MiiInfo::browScale, 4},
+        {&MiiInfo::browRotate, 5}, {&MiiInfo::browX, 4}, {&MiiInfo::browY, 5}, {&MiiInfo::noseType, 4}, {&MiiInfo::noseScale, 4},
+        {&MiiInfo::noseY, 5}, {&MiiInfo::mouthType, 5}, {&MiiInfo::mouthColor, 2}, {&MiiInfo::mouthScale, 4}, {&MiiInfo::mouthY, 5},
+        {&MiiInfo::mustache, 2}, {&MiiInfo::beardType, 2}, {&MiiInfo::beardColor, 3}, {&MiiInfo::beardScale, 4}, {&MiiInfo::beardY, 5},
+        {&MiiInfo::glassType, 4}, {&MiiInfo::glassColor, 3}, {&MiiInfo::glassScale, 4}, {&MiiInfo::glassY, 5}, {&MiiInfo::moleType, 1},
+        {&MiiInfo::moleScale, 4}, {&MiiInfo::moleX, 5}, {&MiiInfo::moleY, 5}};
+    for (const auto& f : F) m.*(f.f) &= (1 << f.bits) - 1;
+    m.favColor %= 12;
+    m.name[sizeof(m.name) - 1] = 0;
+    const int k = s_nextVisitor;
+    s_nextVisitor = (s_nextVisitor + 1) % MAX_VISITORS;
+    s_visitors[k] = m;
+    s_visited[k] = true;
+    return VISITOR + k;
+}
 
 MiiInfo guest(int i) {
     // Los invitados de la Wii: misma cara de base con distinto pelo, color y piel

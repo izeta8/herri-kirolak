@@ -35,6 +35,12 @@ if ($Test) {
     $defsList += "-DSTART_SCENE=$Scene"
 }
 if ($Extra) { $defsList += $Extra }
+# Dirección del servidor del online ("dominio" o "dominio:puerto"): en server/host.txt, que git ignora (el repositorio es público)
+$hostFile = Join-Path $root "server\host.txt"
+if ((Test-Path $hostFile) -and $Extra -notmatch "ONLINE_HOST") {
+    $h = ((Get-Content $hostFile -TotalCount 1) -as [string]).Trim() -split "\s+"
+    if ($h[0]) { $defsList += "-DONLINE_HOST=$($h[0])" }
+}
 if ($Wii) {
     # Ficheros de Nintendo del usuario (ver docs/HARNESS.md 2b): solo en esta carpeta, que git ignora
     $defsList += "-DMII_EMBED"

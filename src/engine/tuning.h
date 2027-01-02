@@ -218,6 +218,12 @@ constexpr float DOUBLES_BACK_Z = 23.0f;    // m: el de atrás (atzelaria)
 constexpr float DOUBLES_MID_Z = 18.5f;     // m: un humano más atrás que esto juega "atrás" (su CPU se pone delante)
 constexpr float DOUBLES_HUMAN_PREF = 4.0f; // m: ventaja de la persona sobre su CPU al decidir quién va a por la pelota (entre personas, el más cerca)
 constexpr float CLAIM_MIN_T = 0.3f;        // s: con Z se pide la pelota si aún se le puede dar dentro de esto o más
+// Online
+constexpr float ONLINE_SMOOTH = 14.0f;     // 1/s: un golpe ajeno que llega tarde mueve la pelota; el dibujo la alcanza así de rápido
+constexpr float ONLINE_POSE_EVERY = 0.05f; // s entre envíos de dónde está cada jugador
+constexpr float ONLINE_POSE_AHEAD = 0.25f; // s: lo más que se adivina por dónde sigue uno de otra consola
+constexpr float ONLINE_POSE_RATE = 14.0f;  // 1/s: cómo de rápido va a su sitio
+constexpr float ONLINE_DROP_LEAD = 0.15f;  // s: el bote del saque se avisa antes de que pase
 constexpr float CLAIM_EARLY_T = 0.6f;      // s: pedirla un poco antes de que golpee el rival también vale
 // Que la pelota y su caída se vean desde el sofá: tamaños mínimos en píxeles (pantalla de 480 líneas)
 constexpr float BALL_MIN_PX = 6.5f;        // radio de la pelota

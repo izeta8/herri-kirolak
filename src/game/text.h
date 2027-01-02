@@ -251,6 +251,37 @@ constexpr const char* PALA_HOW[PALA_HOW_N][2] = {
 };
 constexpr const char* PALA_PLACE = "Urtetako frontoia, Zarautz";  // presentación de la partida
 constexpr const char* LEVELS[3] = {"Erraza", "Normala", "Zaila"};
+// Online
+constexpr const char* ONLINE = "Online";
+constexpr const char* ONLINE_SUB = "Pala, beste etxe batekoekin";
+constexpr const char* ONLINE_WHO = "Zenbat zarete etxe honetan?";
+constexpr const char* ONLINE_CREATE = "Sortu gela";
+constexpr const char* ONLINE_CREATE_SUB = "Lagunentzat, kode batekin";
+constexpr const char* ONLINE_JOIN = "Sartu gelan";
+constexpr const char* ONLINE_JOIN_SUB = "Lagunaren kodearekin";
+constexpr const char* ONLINE_FIND = "Bilatu aurkaria";
+constexpr const char* ONLINE_FIND_SUB = "Edonoren kontra";
+constexpr const char* ONLINE_CONNECTING = "Konektatzen...";
+constexpr const char* ONLINE_SEARCHING = "Aurkaria bilatzen...";
+constexpr const char* ONLINE_CODE = "Gelaren kodea";
+constexpr const char* ONLINE_TYPE_CODE = "Idatzi gelaren kodea";
+constexpr const char* ONLINE_ROOM = "Gela";
+constexpr const char* ONLINE_GIVE_CODE = "Eman kode hau lagunari";
+constexpr const char* ONLINE_HOST_WAIT = "%s hasiko da partida";  // ostalariaren izena
+constexpr const char* ONLINE_NEED_TWO = "Beste kontsola baten zain...";
+constexpr const char* ONLINE_ROOM_KEYS = "Gurutzea: zure lekua";
+constexpr const char* ONLINE_ROOM_KEYS_HOST = "Gurutzea: zure lekua   -: banaka/binaka   +: CPU maila (%s)";
+constexpr const char* ONLINE_ROOM_KEYS_HOST1 = "Gurutzea: zure lekua   -: banaka/binaka";
+constexpr const char* ONLINE_PING = "%d ms";
+constexpr const char* ONLINE_PAUSE = "Denentzat geldituta dago";
+constexpr const char* ONLINE_WAIT = "Jokalari baten zain";
+constexpr const char* ONLINE_LOST = "Konexioa eten da";
+constexpr const char* ONLINE_RETRY = "Berriro konektatzen...";
+constexpr const char* ONLINE_CPU_IN = "  ·  CPU %d s barru";
+constexpr const char* ONLINE_ERRORS[9] = {
+    "", "Jokoa eguneratu behar da", "Ez dago kode hori duen gelarik", "Gela beteta dago", "Gela horretan jokatzen ari dira",
+    "Saiakera gehiegi: itxaron minutu bat", "Zerbitzariaren helbidea falta da (online.txt)", "Ezin da zerbitzariarekin konektatu",
+    "Konexioa galdu da"};
 constexpr const char* WHIP_GUIDE[3] = {"LEUN eskuinetik", "GOGOR eskuinetik", "EZKERRETIK"};
 constexpr const char* WHIP_GUIDE_SHORT[3] = {"Leun", "Gogor", "Ezker"};
 

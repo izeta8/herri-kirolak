@@ -10,6 +10,7 @@
 #include "engine/save.h"
 #include "engine/tuning.h"
 #include "engine/ui.h"
+#include "game/online.h"
 #include "game/palette.h"
 #include "game/text.h"
 #include "game/world.h"
@@ -300,4 +301,7 @@ private:
 
 }  // namespace
 
-Scene* makeTitleScene() { return new TitleScene(); }
+Scene* makeTitleScene() {
+    online::leaveAll();  // (por si se vuelve desde HOME)
+    return new TitleScene();
+}

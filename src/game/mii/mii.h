@@ -32,7 +32,12 @@ u8* readAsset(const char* name, u32* size);
 bool init();       // carga las piezas y la base de datos de la NAND; false si esta Wii/Dolphin no las tiene
 bool available();  // hay piezas: se pueden dibujar Miis de verdad
 int userCount();   // Miis del Canal Mii
-const MiiInfo& user(int i);
+const MiiInfo& user(int i);  // del Canal Mii, o uno de visita (índice >= VISITOR)
+// Miis que llegan de otra consola por el online. Cada uno que llega usa un índice nuevo (dan la vuelta): la caché de
+// personajes distingue los aspectos por el índice. No se guardan en ningún sitio
+constexpr int VISITOR = 100, MAX_VISITORS = 27;
+int addVisitor(const MiiInfo& info);  // su índice (recorta los valores a los que puede tener un Mii de verdad)
+bool validUser(int i);
 MiiInfo guest(int i);  // los 6 invitados de la Wii: 0-2 chicos, 3-5 chicas
 MiiInfo random(u32 seed, bool female);
 Color favoriteColor(int i);

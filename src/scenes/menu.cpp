@@ -7,6 +7,7 @@
 #include "engine/input.h"
 #include "engine/save.h"
 #include "engine/ui.h"
+#include "game/online.h"
 #include "game/palette.h"
 #include "game/text.h"
 #include "scenes/common.h"
@@ -18,8 +19,9 @@ class MainMenu : public Scene {
 public:
     bool menuMusic() const override { return true; }
     explicit MainMenu(int sel) {
-        menu_.count = 4;
-        menu_.sel = clampv(sel, 0, 3);
+        online::leaveAll();  // en el menú no se está en ninguna sala
+        menu_.count = 5;
+        menu_.sel = clampv(sel, 0, 4);
         waveT_ = 1.6f;  // el Mii saluda al entrar al menú
     }
 
@@ -27,12 +29,12 @@ public:
         t_ += dt;
         waveT_ = fmaxf(0.0f, waveT_ - dt);
         u32 down = input::allDown();
-        // Navegación natural en el mosaico: 0 = Jokatu (arriba), 1 y 2 = fila de en medio, 3 = Irten (abajo)
+        // Navegación natural en el mosaico: 0 = Jokatu (arriba); debajo, dos filas de dos: 1 2 / 3 4
         int prevSel = menu_.sel;
         int want = prevSel;
-        if (down & WPAD_BUTTON_DOWN) want = prevSel == 0 ? 1 : prevSel == 3 ? 0 : 3;
-        else if (down & WPAD_BUTTON_UP) want = prevSel == 0 ? 3 : prevSel == 3 ? 1 : 0;
-        else if ((down & (WPAD_BUTTON_LEFT | WPAD_BUTTON_RIGHT)) && (prevSel == 1 || prevSel == 2)) want = 3 - prevSel;
+        if (down & WPAD_BUTTON_DOWN) want = prevSel == 0 ? 1 : prevSel >= 3 ? 0 : prevSel + 2;
+        else if (down & WPAD_BUTTON_UP) want = prevSel == 0 ? 3 : prevSel >= 3 ? prevSel - 2 : 0;
+        else if ((down & (WPAD_BUTTON_LEFT | WPAD_BUTTON_RIGHT)) && prevSel > 0) want = prevSel % 2 ? prevSel + 1 : prevSel - 1;
         if (want != prevSel) {
             menu_.sel = want;
             audio::play(SFX_MOVE, 0.6f);
@@ -41,9 +43,10 @@ public:
         int r = menu_.update(dt, down & (WPAD_BUTTON_A | WPAD_BUTTON_B));
         if (menu_.sel != prevSel) waveT_ = 0.9f;  // el Mii reacciona brevemente al cambiar
         if (r == 0) scenes::go(makeSetupScene());
-        else if (r == 1) scenes::go(makeRecordsScene());
-        else if (r == 2) scenes::go(makeSettingsScene());
-        else if (r == 3) scenes::openExitDialog();
+        else if (r == 1) scenes::go(makeOnlineScene());
+        else if (r == 2) scenes::go(makeRecordsScene());
+        else if (r == 3) scenes::go(makeSettingsScene());
+        else if (r == 4) scenes::openExitDialog();
         else if (r == -2) scenes::go(makeTitleScene());
     }
 
@@ -60,7 +63,7 @@ public:
         gfx::begin2D();
         ui::header(txt::GAME_TITLE, ui::ICON_SPORTS);
 
-        // Mosaico izquierdo estilo Wii Party: tarjeta grande "Jokatu" + Errekorrak y Aukerak, e Irten debajo
+        // Mosaico izquierdo estilo Wii Party: tarjeta grande "Jokatu" y debajo Online, Errekorrak, Aukerak e Irten
         float areaW = wide ? 452.0f : 386.0f;
         float x0 = wide ? 42.0f : 22.0f;
         float cx = x0 + areaW * 0.5f;
@@ -68,11 +71,12 @@ public:
 
         float gap = 14.0f;
         float tw = (areaW - gap) * 0.5f;
-        float th = 100.0f;
+        float th = 84.0f;
         float lx = x0 + tw * 0.5f, rx = x0 + tw + gap + tw * 0.5f;
-        ui::menuCard(menu_, 1, lx, 268, tw, th, txt::RECORDS, nullptr, UI_ORANGE, ui::ICON_RECORDS);
-        ui::menuCard(menu_, 2, rx, 268, tw, th, txt::SETTINGS, nullptr, UI_TEAL, ui::ICON_SETTINGS);
-        ui::menuCard(menu_, 3, cx, 367, areaW, 66, txt::EXIT, nullptr, UI_RED, ui::ICON_EXIT);
+        ui::menuCard(menu_, 1, lx, 258, tw, th, txt::ONLINE, nullptr, UI_GREEN, ui::ICON_PLAYERS);
+        ui::menuCard(menu_, 2, rx, 258, tw, th, txt::RECORDS, nullptr, UI_ORANGE, ui::ICON_RECORDS);
+        ui::menuCard(menu_, 3, lx, 356, tw, th, txt::SETTINGS, nullptr, UI_TEAL, ui::ICON_SETTINGS);
+        ui::menuCard(menu_, 4, rx, 356, tw, th, txt::EXIT, nullptr, UI_RED, ui::ICON_EXIT);
 
         ui::hints(txt::SELECT, txt::BACK);
     }
@@ -91,7 +95,7 @@ public:
         u32 down = input::allDown();
         ui::usePointer();
         if (ui::backClicked(down)) {
-            scenes::go(makeMainMenu(1));
+            scenes::go(makeMainMenu(2));
             return;
         }
         const float W = gfx::screenW();
@@ -113,7 +117,7 @@ public:
         }
         if (down & WPAD_BUTTON_B) {
             audio::play(SFX_BACK, 0.7f);
-            scenes::go(makeMainMenu(1));
+            scenes::go(makeMainMenu(2));
             return;
         }
         if (down & (WPAD_BUTTON_LEFT | WPAD_BUTTON_RIGHT)) {

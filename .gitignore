@@ -31,3 +31,7 @@ musica/
 *.m4a
 *.mp3
 *.adp
+
+# Online: la dirección del servidor no se publica; y las compilaciones de prueba
+server/host.txt
+build-online*/

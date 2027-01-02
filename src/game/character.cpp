@@ -273,7 +273,7 @@ static MiiInfo miiBase(const Appearance& a) {
     static const u8 HAIR_TO_MII[NUM_HAIRS] = {0, 1, 7, 2, 4};
     static const u8 STYLE_TO_MII[NUM_HAIR_STYLES] = {33, 55, 12, 24};
     // Un Mii del Canal Mii, tal cual
-    if (a.user >= 0 && a.user < mii::userCount()) return mii::user(a.user);
+    if (mii::validUser(a.user)) return mii::user(a.user);
     bool female = a.style >= 2;
     MiiInfo m;
     if (a.casual) {

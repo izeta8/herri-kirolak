@@ -7,15 +7,19 @@ using namespace tuning;
 static const float SUBSTEP = 1.0f / 240;
 
 int Ball::step(float dt, BallEvent* ev, int maxEv) {
+    acc += dt;
+    const int steps = (int)floorf(acc / SUBSTEP + 0.5f);
+    acc -= steps * SUBSTEP;
+    return stepN(steps, ev, maxEv);
+}
+
+int Ball::stepN(int steps, BallEvent* ev, int maxEv) {
     int n = 0;
     auto add = [&](BallEventType t, bool first) {
         if (n < maxEv) ev[n++] = {t, pos, first, bounces, needFrontis};
     };
     const float XL = -COURT_W / 2, BACK = COURT_LEN + 4.0f;
     const float h = SUBSTEP;
-    acc += dt;
-    const int steps = (int)floorf(acc / SUBSTEP + 0.5f);
-    acc -= steps * SUBSTEP;
     for (int s = 0; s < steps; s++) {
         vel.y -= BALL_G * h;
         const Vec3 was = pos;
