@@ -56,6 +56,7 @@ scripts/review.ps1 -Scenes "6:20,11:25" -Name despues -Compare antes   # lámina
 scripts/run.ps1 [-Dol ruta] [-Wait]           # Dolphin (-Wait espera a que aparezca la ventana)
 scripts/screenshot.ps1 -Name x                # build/screenshots/x.png
 scripts/keys.ps1 X,DOWN,X                     # teclas en Dolphin
+scripts/online-test.ps1 -People "1,1" -Shots 5  # online: servidor local y varios Dolphin jugando solos
 scripts/build.ps1 -Wii                        # build-wii/boot.dol: con los Miis dentro, para la Wii (no repartir)
 scripts/deploy.ps1 [-Dol ruta]                # a la Wii (en caliente o wiiload)
 scripts/install-usb.ps1 -Drive F              # instalar en el USB de la Wii

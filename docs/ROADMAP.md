@@ -159,12 +159,11 @@ Tareas medianas, en orden. Marcar `[x]` al terminar (con commit + push).
 
 ## Online (rama `online-pala`, diseño en `docs/ONLINE.md`)
 - [x] Entrevista y diseño (02/01/2027)
-- [ ] Fase 0: prueba de conexión por Cloudflare Tunnel (puerto 80 sin TLS), con latencia y cortes medidos en la Wii
-- [ ] Fase 1: salas con código
-- [ ] Fase 2: banaka 1+1
-- [ ] Fase 3: cortes, reconexión y relevo de la CPU
-- [ ] Fase 4: binaka con cualquier reparto (también 3+1)
-- [ ] Fase 5: matchmaking
+- [x] Servidor, salas con código, matchmaking, menús y aviso de espera
+- [x] Banaka y binaka con cualquier reparto, cortes, relevo de la CPU y vuelta del jugador (probado en Dolphin con red mala simulada)
+- [ ] **Instalar el servidor en el LXC y medir el túnel** (`server/README.md`, `tools/online_ping.py`): puerto 80 sin TLS, por comprobar
+- [ ] Wii contra Dolphin: misma pelota bit a bit, rendimiento y WiFi de la Wii
+- [ ] Jugarlo con mandos entre dos casas
 - [ ] Elo (más adelante)
 
 ## Próximo

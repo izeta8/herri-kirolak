@@ -174,4 +174,4 @@ el que va ganando). El público aplaude los buenos peloteos y salta en los tanto
 Harri-jasotzea, Sokatira, Trontza, Txingak, Lasto altxatzea, Estropadak, Segalariak.
 
 ## 8. Fuera de alcance por ahora
-MotionPlus, otros idiomas. El online está en diseño: `docs/ONLINE.md`. (El puntero IR, la música y los Miis reales están planificados en el ROADMAP.)
+MotionPlus, otros idiomas. El online de la pala está en `docs/ONLINE.md`. (El puntero IR, la música y los Miis reales están planificados en el ROADMAP.)

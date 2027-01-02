@@ -6,10 +6,12 @@
 #   -KillAfter 30                                             -> cierra la última consola a los 30 s (tiene que seguir la CPU)
 #   -OnlyBuild; luego -NoBuild -Id 1, -Id 2…                  -> varias pruebas a la vez, cada una con su puerto y sus carpetas
 #   -Away 8:20 -Points 9                                      -> la 2.ª consola se queda sin red del s 8 al 28: la sustituye la CPU y luego vuelve
+#   -Tag sala -Extra "-DONLINE_CODED"                          -> con sala y código en vez de buscar rival
+#   -Tag home -Extra "-DONLINE_SLEEP"                         -> la 2.ª consola abre HOME 22 s a mitad de partido
 #   -Shots 3                                                  -> capturas de todas las pantallas a la vez, en build-online/shots
 # Dolphin va a velocidad real (el reloj del partido es el de verdad). No toca la configuración del usuario: usa copias.
 param([string]$People = "1,1", [int]$Seconds = 60, [int]$Lag = 80, [int]$Jitter = 15, [string]$Stall = "", [double]$Drop = 0,
-      [int]$KillAfter = 0, [int]$Shots = 0, [int]$Id = 0, [int]$Points = 2, [string]$Away = "", [string]$Extra = "", [switch]$NoBuild, [switch]$OnlyBuild)
+      [int]$KillAfter = 0, [int]$Shots = 0, [int]$Id = 0, [int]$Points = 2, [string]$Away = "", [string]$Extra = "", [string]$Tag = "", [switch]$NoBuild, [switch]$OnlyBuild)
 $ErrorActionPreference = "Stop"
 $root = Split-Path $PSScriptRoot -Parent
 $tool = "D:\Tools\Dolphin\Dolphin-x64"
@@ -22,9 +24,9 @@ $doubles = if (($counts | Measure-Object -Sum).Sum -gt 2) { 1 } else { 0 }
 if (-not $NoBuild) {
     # Una compilación por cada "cuánta gente hay en la consola", a la vez (cada una en su carpeta)
     $jobs = foreach ($c in ($counts | Select-Object -Unique)) {
-        Start-Job -ArgumentList $PSScriptRoot, $c, $doubles, $Extra {
-            param($dir, $c, $d, $extra)
-            & (Join-Path $dir "build.ps1") -OutDir "build-online$c$d" -Extra "-DSTART_SCENE=30 -DONLINE_AUTO=$c -DONLINE_DOUBLES=$d -DONLINE_HOST=127.0.0.1:8765 $extra"
+        Start-Job -ArgumentList $PSScriptRoot, $c, $doubles, $Extra, $Tag {
+            param($dir, $c, $d, $extra, $tag)
+            & (Join-Path $dir "build.ps1") -OutDir "build-online$c$d$tag" -Extra "-DSTART_SCENE=30 -DONLINE_AUTO=$c -DONLINE_DOUBLES=$d -DONLINE_HOST=127.0.0.1:8765 $extra"
         }
     }
     $jobs | Wait-Job | Out-Null
@@ -37,7 +39,7 @@ if (-not $NoBuild) {
 }
 if ($OnlyBuild) { return }
 $log = Join-Path $work "server.log"
-$srvArgs = @("`"$root\server\server.py`"", "--port", $Port, "--lag", $Lag, "--jitter", $Jitter, "--points", $Points, "--check")
+$srvArgs = @("`"$root\server\server.py`"", "--port", $Port, "--lag", $Lag, "--jitter", $Jitter, "--code", 4721, "--points", $Points, "--check")
 if ($Away) { $srvArgs += @("--away", $Away) }
 if ($Stall) { $srvArgs += @("--stall", $Stall) }
 if ($Drop) { $srvArgs += @("--drop", $Drop.ToString([Globalization.CultureInfo]::InvariantCulture)) }
@@ -50,13 +52,13 @@ try {
             New-Item -ItemType Directory -Force $user | Out-Null
             Copy-Item "$tool\User\Config", "$tool\User\Wii" $user -Recurse
         }
-        $dol = Join-Path $root "build-online$($counts[$i])$doubles\boot.dol"
+        $dol = Join-Path $root "build-online$($counts[$i])$doubles$Tag\boot.dol"
         if ($Id) {  # el mismo ejecutable con otro puerto escrito encima
             $raw = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($dol)).Replace("127.0.0.1:8765", "127.0.0.1:$Port")
             $dol = Join-Path $work "boot$i.dol"
             [IO.File]::WriteAllBytes($dol, [Text.Encoding]::GetEncoding(28591).GetBytes($raw))
         }
-        $wiis += Start-Process "$tool\Dolphin.exe" -PassThru -ArgumentList @("-b", "-u", "`"$user`"", "-C", "Dolphin.Core.EmulationSpeed=1", "-C", "Dolphin.DSP.Volume=0", "-e", "`"$dol`"")
+        $wiis += Start-Process "$tool\Dolphin.exe" -PassThru -ArgumentList @("-b", "-u", "`"$user`"", "-C", "Dolphin.Core.EmulationSpeed=1", "-C", "Dolphin.DSP.Volume=0", "-C", "Dolphin.Core.WiiSDCard=False", "-e", "`"$dol`"")
     }
     $sw = [Diagnostics.Stopwatch]::StartNew()
     while (-not (Select-String -Path $log -Pattern "huecos" -Quiet)) {
@@ -77,6 +79,7 @@ try {
 } finally {
     foreach ($w in $wiis) { if (-not $w.HasExited) { Stop-Process -Id $w.Id -Force } }
     Start-Sleep -Milliseconds 500
+    for ($i = 0; $i -lt $counts.Count; $i++) { Remove-Item (Join-Path $work "user$i"), (Join-Path $work "boot$i.dol") -Recurse -Force -ErrorAction SilentlyContinue }  # las copias de esta prueba
+    if (-not $server.HasExited) { Stop-Process -Id $server.Id -Force }
 }
-if (-not $server.HasExited) { Stop-Process -Id $server.Id -Force }
 Get-Content $log -Encoding UTF8 | Select-Object -Last 45

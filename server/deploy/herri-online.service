@@ -1,0 +1,20 @@
+[Unit]
+Description=Herri Kirolak online
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+DynamicUser=yes
+WorkingDirectory=/opt/herri-online
+ExecStart=/opt/herri-online/venv/bin/python /opt/herri-online/server.py --host 127.0.0.1 --port 8765
+Restart=always
+RestartSec=2
+# El servidor no escribe nada en disco: que no pueda
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

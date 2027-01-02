@@ -258,6 +258,9 @@ class Check:
         self.points = {}
         self.judged = []
         self.late = []
+        self.slip = {}                  # consola -> [mínimo, máximo] de cuánto va su pantalla por detrás del reloj (s)
+        self.score, self.score_at = (0, 0), 0.0
+        self.score_ok = self.score_bad = 0
         self.told = time.monotonic()
 
     def event(self, cid, ev, now):
@@ -267,9 +270,23 @@ class Check:
             self.claims += 1
         if ev[0] == EV_POINT:
             self.points[ev[2]] = (ev[7], ev[23])
+            self.score, self.score_at = tuple(ev[24:26]), max(now / UNIT, ev[3] / TICKS)
 
-    def digest(self, cid, raw):
+    def digest(self, cid, raw, now):
         kind, rev, n, tick = struct.unpack_from(">BBHI", raw)
+        if kind == 2:                   # por qué instante va su pantalla, y con qué marcador
+            slip = now / UNIT - tick / TICKS
+            low, high = self.slip.get(cid, (slip, slip))
+            self.slip[cid] = min(low, slip), max(high, slip)
+            if abs(slip) > 0.7:
+                log.error("¡DESFASE! la consola %d va %+.1f s", cid, -slip)
+            if now / UNIT - self.score_at > 1:
+                if (rev, n) == self.score:
+                    self.score_ok += 1
+                else:
+                    self.score_bad += 1
+                    log.error("¡MARCADOR DISTINTO! consola %d: %s / %s", cid, (rev, n), self.score)
+            return
         if kind == 1:                   # cómo habría juzgado la jugada una consola que no manda
             self.judged.append((n + 1, rev, raw[8]))
             return
@@ -294,8 +311,9 @@ class Check:
                     log.error("¡TANTO DISTINTO! jugada %d: %s / %s", n, (why, loser), self.points[n])
         late = sorted(self.late)
         mid = late[len(late) // 2] * 1000 if late else 0
-        log.info("COMPROBACION pelota igual=%d distinta=%d | tantos juzgados igual=%d distinto=%d | aviso del golpe al servidor: mediana %+.0f ms, peor %+.0f ms | nirea=%d | rechazadas=%d",
-                 self.same, self.diff, ok, bad, mid, late[-1] * 1000 if late else 0, self.claims, self.rejected)
+        log.info("COMPROBACION pelota igual=%d distinta=%d | tantos juzgados igual=%d distinto=%d | aviso del golpe al servidor: mediana %+.0f ms, peor %+.0f ms | marcador igual=%d distinto=%d | retraso de cada pantalla (ms): %s | nirea=%d | rechazadas=%d",
+                 self.same, self.diff, ok, bad, mid, late[-1] * 1000 if late else 0, self.score_ok, self.score_bad,
+                 ", ".join("%d: %.0f a %.0f" % (c, a * 1000, b * 1000) for c, (a, b) in sorted(self.slip.items())), self.claims, self.rejected)
 
 
 class Room:
@@ -424,7 +442,7 @@ class Server:
 
     def new_room(self, public=False):
         free = [k for k in range(1000, 10000) if k not in self.rooms]
-        code = random.SystemRandom().choice(free)
+        code = ARGS.code if ARGS.code in free and not public else random.SystemRandom().choice(free)
         self.rooms[code] = r = Room(self, code, public)
         return r
 
@@ -614,7 +632,7 @@ class Server:
                 if o is not c:
                     o.send(d)
         elif t == C_DIGEST and match and match.check:
-            match.check.digest(c.cid, raw[1:])
+            match.check.digest(c.cid, raw[1:], match.now())
         elif t == C_CREATE and not room:
             self.new_room().add(c)
             c.room.announce()
@@ -708,6 +726,7 @@ if __name__ == "__main__":
     p.add_argument("--stall", type=lambda s: tuple(float(x) for x in s.split(":")), default=None, help="prueba: cada:duración en s")
     p.add_argument("--away", type=lambda s: tuple(float(x) for x in s.split(":")), default=None, help="prueba: desde:duración en s sin red, la 2.ª consola")
     p.add_argument("--drop", type=float, default=0, help="prueba: corta la conexión cada tantos s")
+    p.add_argument("--code", type=int, default=0, help="prueba: código de la sala")
     p.add_argument("--points", type=int, default=0, help="prueba: partidos a tantos tantos")
     p.add_argument("--check", action="store_true", help="compara lo que ve cada consola")
     ARGS = p.parse_args()

@@ -39,8 +39,10 @@ nueva → `scenes::frame(dt)` (actualiza y dibuja la escena, fundidos y diálogo
 | `tuning.h` | **Todas** las constantes ajustables (gesto, juego) | — |
 | `telemetry` | Hilo de red único: telemetría TCP 4300 + servidor de actualización | `telemetry::push`, `note`, `status`, `ip`, `netListen`, `readable` |
 | `updater` | Actualización en caliente (TCP 4301) y salto al cargador `tools/booter` | `updater::open/poll/ready/launch` |
+| `ws` | Cliente WebSocket (solo lo usa el hilo de red) | `ws::open`, `send`, `receive` |
 
 ## Común a los deportes (`src/game/`)
+- **`online`** — sesión online: conexión, salas, jugadas, reloj común. Su parte de red corre en el hilo de `telemetry`. Ver `docs/ONLINE.md`.
 - **`remote3d`** — malla del Wii Remote en 3D para los tutoriales animados (`remote3d::mesh()`).
 - **`sports.h/.cpp`** — registro de deportes y `MatchConfig` (deporte, entrenamiento/lehiaketa, jugadores, rondas,
   perfiles, CPU, nivel de la CPU, `demo` = de fondo sin HUD, `doubles` = binaka, `slot[k]` = hueco elegido en Posizioak por cada
@@ -99,7 +101,7 @@ nueva → `scenes::frame(dt)` (actualiza y dibuja la escena, fundidos y diálogo
 - **`text.h`** — **todos** los textos en euskera (nada de cadenas sueltas en el código).
 
 ## Menús (`src/scenes/`)
-`title` (de fondo, por turnos de 22 s: la CPU cortando y un partido de pala CPU contra CPU con `MatchConfig::demo`) → `menu` (Jokatu / Errekorrak / Aukerak / Irten) → `setup` (deporte → modo →
+`title` (de fondo, por turnos de 22 s: la CPU cortando y un partido de pala CPU contra CPU con `MatchConfig::demo`) → `menu` (Jokatu / Online / Errekorrak / Aukerak / Irten; Online → `online_menu`: cuántos sois → Miis → sala, código o buscar → partido) → `setup` (deporte → modo →
 jugadores → rondas → [maila] → Miis; pala: jugadores → [maila] →
 Miis → `positions`) → escena del deporte. `dev` (escenas de prueba `START_SCENE`, recorrido `SCENE_TOUR` y medidor; no hace nada en la versión normal),
 `miiselect` (paso de `setup`: todos los Miis de la consola en cuadrícula con páginas; eligen uno por uno, sin repetir; − = CPU,
@@ -138,6 +140,7 @@ Pala, dar a la pelota (`pala_scene.cpp`): `tryHit` usa `Player::assist` (`ASSIST
   de Resort (`CharacterPose::legL/legR/kneeL/kneeR`): espera flexionado, carrera, plantado (ya no se usa en la partida), paso al golpear.
   `swing(lado, altura, contactoEn, fuerza)` hace que la pala llegue a la pelota justo en el impacto (se reajusta si ya
   iba). Celebración y lamento tras cada tanto (`setMood`); al ganar el partido, `Victory`. `palaTip()/palaCenter()` para la estela.
+- `pala_net.inc` (incluido al final de `pala_scene.cpp`) — la pala en red: cola de jugadas por pasos, turno, vuelta tras un corte.
 - `pala_scene` — la partida. **Equipos**: banaka huecos 0 contra 1; binaka 0-1 contra 2-3 (`team()`, `member()`); cada
   humano va en el hueco que eligió en Posizioak (`teamSlots`) y el resto es CPU. El tanto, el saque y
   el turno son **del equipo** (`teamScore_`, `mustTeam_`): cualquiera de los dos puede golpear. `pickHitter()` decide tras

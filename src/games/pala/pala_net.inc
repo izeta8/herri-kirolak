@@ -518,6 +518,12 @@ bool PalaScene::netTick(float& dt, u32 down) {
     lastNow_ = now;
     tick_ = (u32)now;
     netInbox();
+#ifdef ONLINE_AUTO
+    if (!syncing_ && ++digestF_ % 15 == 0) {  // comprobación: por qué instante va esta pantalla y con qué marcador
+        struct { u8 kind, a; u16 b; u32 tick; } d = {2, (u8)teamScore_[0], (u16)teamScore_[1], tick_};
+        online::digest(&d, sizeof(d));
+    }
+#endif
     if (serveT_ >= 0) serveT_ = fmaxf(0.0f, (s32)(tick_ - serveTick_) / (float)online::TICKS);
     dt = clampv(step, 0.0f, 0.1f);
     if (dt <= 0) fronton_.update(1.0f / 60), input::stopRumble();

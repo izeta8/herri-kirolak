@@ -82,6 +82,8 @@ static Echo s_echo[16];
 static int s_echoN = 0;
 static volatile s32 s_offGoal = 0;
 static volatile bool s_offKnown = false;
+// Hora del servidor en su último eco, y de qué conexión: todo lo que mandó antes (TCP va en orden) ya está aquí
+static u32 s_certWall = 0, s_certEpoch = 0;
 
 static void onPong(const u8* d, int len) {
     if (len < 9) return;
@@ -96,6 +98,8 @@ static void onPong(const u8* d, int len) {
         if (s_echo[i].rtt < s_echo[best].rtt) best = i;
     s_offGoal = s_echo[best].off;
     s_offKnown = true;
+    s_certWall = get32(d + 5);
+    s_certEpoch = s_epoch;
     s_ping = s_ping < 0 ? (int)(rtt / 10) : (s_ping * 7 + (int)(rtt / 10)) / 8;
     LWP_MutexUnlock(s_mutex);
 }
@@ -201,6 +205,7 @@ static u32 s_base = 0, s_floor = 0, s_cap = 0;
 static int s_why = 0, s_left = 0;
 static double s_off = 0, s_now = 0;
 static bool s_offSet = false;
+static bool s_rejoin = false;  // acaba de llegar el partido entero: la hora se toma de nuevo, aunque haya que retroceder
 static u64 s_lastFrame = 0;
 
 static In* pushIn(InKind kind) {
@@ -340,6 +345,7 @@ static void onStart(const u8* d, int len) {
         s_match.prof[s] = s_match.home[s] == NOBODY ? cpuProfile(s) : readBlob(d + at + 3, n, here, s_match.local[s]);
         at += 3 + n;
     }
+    s_rejoin = true;
     if (resume == 2) s_sentN = 0;  // lo que mandé estaba fuera de turno: manda lo que diga el servidor
     for (int i = 0; i < s_sentN; i++) s_sent[i].seen = false;
     s_syncing = true;
@@ -470,7 +476,8 @@ static void handle(const u8* d, int len) {
     }
 }
 
-static void updateClock() {
+// cert: hasta qué hora del servidor se sabe que no falta ningún S_CLOCK por recoger
+static void updateClock(u32 cert, u32 certEpoch) {
     const u64 t = local();
     const double dt = s_lastFrame ? (double)(t - s_lastFrame) : 0;
     s_lastFrame = t;
@@ -488,9 +495,13 @@ static void updateClock() {
         return s_cap != 0xFFFFFFFF && v > s_cap ? (double)s_cap : v;
     };
     double m = at((double)t + s_off);
-    const u64 heard = s_heardAt;
-    if (t > heard + HOLD) m = fmin(m, at((double)(heard + HOLD) + s_off));
-    if (m > s_now) s_now = m;
+    // Ni un paso más allá de lo que el servidor ha confirmado. (Con "la última vez que llegó algo" no vale: al reconectar llega
+    // el saludo antes que la hora nueva, y el reloj se adelantaba lo que hubiera durado la parada)
+    if (certEpoch != s_epoch && s_rejoin) return;
+    const double sure = at((double)(u32)(cert + HOLD));
+    if (m > sure) m = sure;
+    if (m > s_now || s_rejoin) s_now = m;
+    s_rejoin = false;
 }
 
 // ------------------------------------------------------------------ API
@@ -639,6 +650,7 @@ void digest(const void* data, int len) {
     tx(m, len + 1);
 }
 bool receive(In& in) {
+    if (s_rejoin && !s_lost) return false;  // primero, la hora
     if (s_lost) {
         s_lost = false;
         s_inTail = s_inHead;
@@ -676,12 +688,16 @@ void frame() {
         s_want = false;
         s_phase = OFF;
     }
+    // Antes de recoger los mensajes: lo que entre mientras tanto cuenta para el frame siguiente
+    LWP_MutexLock(s_mutex);
+    const u32 cert = s_certWall, certEpoch = s_certEpoch;
+    LWP_MutexUnlock(s_mutex);
     while (const Msg* m = s_rx.front()) {
         handle(m->d, m->len);
         s_rx.pop();
         if (s_phase == OFF) return;
     }
-    updateClock();
+    updateClock(cert, certEpoch);
 }
 
 }  // namespace online

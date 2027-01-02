@@ -14,7 +14,7 @@
 // 19 pala binaka: cuatro CPU a 2 tantos, 20 pala binaka: jugador 1 con una CPU contra dos CPU, 21 Posizioak,
 // 22 panorama de la plaza y 23 del frontón (sin interfaz, una vista cada 2 s),
 // 24 pala: la CPU imita a una persona (echa la pala atrás, da fuerte y no es exacta) y se cuentan los golpes, a cámara rápida,
-// 29 online sin servidor (ONLINE_PAGE: 1 menú, 2 código, 3 sala), 30 online de verdad y solo (ONLINE_AUTO, scripts/online-test.ps1),
+// 29 online sin servidor (sus pantallas, una cada 2 s), 30 online de verdad y solo (ONLINE_AUTO, scripts/online-test.ps1),
 // 25 pantalla de victoria de la pala, 26 de la pala binaka y 27 de aizkolaritza (VICTORY_PLAYERS), 28 todos los bailes
 #ifndef START_SCENE
 #define START_SCENE 0
@@ -106,10 +106,7 @@ static Scene* make(int id) {
             cfg.numPlayers = POS_PLAYERS;
             return makePositionsScene(cfg);
         case 28: return makeDancesScene();
-#ifndef ONLINE_PAGE
-#define ONLINE_PAGE 3
-#endif
-        case 29: return makeOnlinePreview(ONLINE_PAGE);
+        case 29: return makeOnlinePreview();
         case 30: return makeOnlineScene();
         case 22:
         case 23: return makePanoramaScene(id == 23);

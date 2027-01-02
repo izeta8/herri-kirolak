@@ -320,6 +320,10 @@ public:
         for (int k = 0; k < BOT_STATS; k++) tick(dt);
         return;
 #endif
+#ifdef ONLINE_SLEEP  // prueba: la segunda consola abre HOME 22 s a mitad de partido (la escena no recibe frames)
+        napT_ += dt;
+        if (net_ && info_.me == 2 && napT_ > 10 && napT_ < 32) return;
+#endif
         for (int k = simHuman() ? SIM_FAST : 1; k > 0; k--) tick(dt);
     }
     void tick(float dt);
@@ -517,6 +521,12 @@ private:
     bool jumped_ = false;
     bool giving_[MAXP] = {false, false, false, false};
     float poseT_ = 0;
+#ifdef ONLINE_AUTO
+    int digestF_ = 0;
+#endif
+#ifdef ONLINE_SLEEP
+    float napT_ = 0;
+#endif
 };
 
 int PalaScene::missing() const {

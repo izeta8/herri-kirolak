@@ -154,3 +154,8 @@ está encima de la ventana: para vídeos de menús usar `-Extra "-DDEMO_POINTER"
 - Probar la SD en Dolphin: compilar con `-DTEST_SD` (crea la carpeta del juego) y arrancar con una copia de `User/Load/WiiSD.raw`:
   `-C Dolphin.General.WiiSDCardPath=<copia> -C Dolphin.Core.WiiSDCardEnableFolderSync=False`. Con eso también funciona el guardado.
 - `World::build` llama a `srand(seed)`: después, `rand()` da la misma secuencia en cada arranque. Para algo que tenga que variar, usar `gettime()`.
+
+## Online (2027-01-02)
+- Dos Dolphin abiertos a la vez arrancan con el mismo reloj: cualquier número "al azar" sacado de la hora sale **igual en los dos**.
+- Dos `.cpp` con el mismo nombre en carpetas distintas chocan: el Makefile los compila al mismo `.o`.
+- Al reconectar, no fiarse de la hora hasta tener un eco de la conexión nueva (ver "El reloj" en `ONLINE.md`).

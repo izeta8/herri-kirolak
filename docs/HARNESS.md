@@ -110,6 +110,18 @@ consola del usuario: **nunca al repositorio**.
   `tools/brres_mdl0.py x.brres x.obj` lista huesos y objetos de un modelo y lo exporta en reposo (para mirarlo);
   `tools/brres_tex0.py x.brres carpeta` vuelca sus texturas en PNG.
 
+## 2c. Online — `scripts/online-test.ps1`
+Arranca el servidor en local con una red mala simulada y varios Dolphin que se buscan y juegan solos (escena 30). Ejemplos en la cabecera.
+```
+scripts/online-test.ps1 -People "3,1" -Seconds 50 -Lag 120 -Jitter 30 -Shots 5
+```
+En `COMPROBACION`, `distinta`, los dos `distinto` y `rechazadas` tienen que ser 0 (`rechazadas` puede ser 1 si alguien ha salido y vuelto).
+`retraso de cada pantalla` incluye lo que tarda el aviso. **Mirar también las capturas** (`-Shots`, las pantallas a la vez). `-Away`, `-Drop`,
+`-Stall` y `-KillAfter` simulan cortes. Cada Dolphin ocupa unos 130 MB en D: mientras dura.
+- Escena 29: las pantallas del online sin servidor, una cada 2 s (`review.ps1 -Scenes "29:16"`).
+- `python server/test_server.py`: el servidor solo, en segundos. `python tools/online_ping.py ws://dominio/`: cómo de bien se llega a él.
+- `server/host.txt` (no se sube): dirección del servidor que se mete al compilar.
+
 ## 3. Mandar a la Wii — `scripts/deploy.ps1 [-Dol ruta]`
 0. Compilar antes con `scripts/build.ps1 -Wii` (`build-wii/boot.dol`, lo que manda `deploy.ps1` por defecto): lleva dentro
    las piezas y los cuerpos de los Miis (`game/mii/embedded`), así salen sin USB. No repartirla nunca.

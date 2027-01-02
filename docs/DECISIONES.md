@@ -139,3 +139,4 @@ Añadir una línea cada vez que decida algo (aunque sea pequeño).
 | 2027-01-02 | **Cualquier reparto de personas entre consolas** (1+1, 2+2, 3+1…) | En el 3+1 hay compañeros en casas distintas |
 | 2027-01-02 | Servidor en el **home lab del caserío** (LXC de Proxmox, Ubuntu Server), **sin abrir puertos** | Ya expone sus servicios con cloudflared. "Por ahora" |
 | 2027-01-02 | Si alguien se cae: **esperar unos segundos y luego CPU** | — |
+| 2027-01-02 | **Todas las pantallas tienen que ver lo mismo** (dentro o fuera, izquierda o derecha), con la menor latencia posible | "Debe ser riguroso". Manda sobre la fluidez: si falta una consola, se para para todos |

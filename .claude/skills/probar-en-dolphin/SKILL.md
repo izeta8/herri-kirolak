@@ -26,6 +26,7 @@ Lo de abajo es para cuando hay que pulsar botones o mirar una sola pantalla.
 4. Si hace falta interactuar: `scripts/keys.ps1 X,DOWN,X` (X = A, Z = B, flechas, 1/2 = golpes de prueba,
    E = +, ENTER = HOME, K = punta arriba, M = swing). Varias capturas → unirlas en una cuadrícula con PIL.
 5. Comprobar también la CPU: escena 6 (lehiaketa 4 CPU) y 7 (entrenamiento CPU), dejar 20–40 s y capturar.
+   Si se toca la pala o la red: `scripts/online-test.ps1` (`docs/HARNESS.md` §2c), y mirar las capturas.
 6. Cerrar: `Get-Process Dolphin | Stop-Process -Force`.
 
 Trampas: si las teclas no llegan, el overlay de Discord tiene el foco (ver `docs/WII-NOTAS.md`). Dolphin no puede

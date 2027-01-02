@@ -1,6 +1,7 @@
-# Online (pala) — diseño
+# Online (pala)
 
-Estado: **diseño, nada implementado** (02/01/2027). Rama `online-pala`. Lo marcado «por comprobar» es una suposición.
+Estado (02/01/2027, rama `online-pala`): **implementado y probado en Dolphin contra un servidor local con red mala simulada**.
+Sin probar: la Wii real y el paso por Cloudflare. Instalar el servidor: `server/README.md`. Pruebas: `docs/HARNESS.md` §2c.
 
 ## Qué queremos (entrevista con el usuario, 02/01/2027)
 - Pala entre casas, Wii o Dolphin indistintamente.
@@ -12,58 +13,68 @@ Estado: **diseño, nada implementado** (02/01/2027). Rama `online-pala`. Lo marc
 
 ## Conexión
 ```
-Wii / Dolphin ── WebSocket sobre TCP, puerto 80 ──> Cloudflare ── túnel (cloudflared) ──> servidor en el LXC
+Wii / Dolphin ── WebSocket sobre TCP, puerto 80 ──> Cloudflare ── túnel (cloudflared) ──> server.py en el LXC (127.0.0.1:8765)
 ```
 - El túnel no da UDP público a un cliente sin software de Cloudflare: por eso WebSocket, siempre saliendo de la consola.
-- **Por comprobar, lo primero de todo:** que Cloudflare acepte el WebSocket en el puerto 80 sin TLS. «Always Use HTTPS»
-  tiene que estar desactivado para ese subdominio. Si no se puede: TLS en la Wii (mbedTLS) o una máquina mínima en la nube.
-- Va **sin cifrar** entre la consola y Cloudflare: nunca contraseñas ni datos personales.
-- Con TCP, un paquete perdido retrasa los siguientes. Se acepta porque mandamos pocos mensajes y la pelota no depende de
-  recibir su posición en cada frame. Medirlo con la WiFi de la Wii antes de seguir.
-- Cloudflare puede cortar conexiones (inactividad, reinicios): latido periódico y reconexión con el identificador de la partida.
-- Un solo hilo de red (ver `WII-NOTAS.md`): el online comparte el de telemetría, con colas hacia el juego. Ese hilo duerme
-  10 ms por vuelta; en partida online hay que bajarlo.
-- El repo es público: la dirección del servidor no se sube. Va en un fichero de la SD.
+- **Por comprobar, lo primero de todo:** que Cloudflare acepte el WebSocket en el puerto 80 sin TLS (`tools/online_ping.py`). «Always
+  Use HTTPS» desactivado para ese subdominio. Si no se puede: TLS en la Wii (mbedTLS) o una máquina mínima en la nube.
+- Va **sin cifrar** hasta Cloudflare: nunca contraseñas ni datos personales. Solo viajan el nombre y el aspecto del Mii.
+- La dirección no se sube (repo público): `server/host.txt` al compilar u `online.txt` en la carpeta del juego.
+- Un solo hilo de red (`telemetry::setNetTask`): en partido sube de prioridad y duerme 1,5 ms por vuelta.
 
-## Cómo se esconde la latencia
-La latencia existe siempre; se esconde en el vuelo de la pelota al frontis y de vuelta.
-1. **Cada consola manda en sus jugadores.** El golpe se resuelve al instante donde está el mando, con las ventanas de ahora.
-2. `doHit` tiene azar: no se envía el gesto, se envía el **resultado** (posición y velocidad de la pelota, calor del peloteo, golpeador).
-3. La pelota va a pasos fijos (`Ball::step`): con el mismo inicio, las demás calculan el mismo vuelo. Comprobar Wii contra Dolphin.
-4. Reloj de partida común, ajustado con ida y vuelta al servidor. Quien recibe un golpe **adelanta** la pelota el tiempo
-   transcurrido y suaviza el salto en el dibujo, antes de que llegue al frontis.
-5. Los pelotaris ajenos se dibujan interpolados, con 10-15 posiciones por segundo.
-6. `hitstop_` y cualquier pausa local no pueden parar la pelota común.
+## Cómo se consigue que todos vean lo mismo
+1. **Decide una sola consola cada vez**: la dueña del jugador al que le toca (`token_`). Solo ella manda jugadas (`online::Event`):
+   saque, golpe, petición con Z y tanto. El servidor comprueba el turno, las numera y las reparte a todas, también a quien las mandó.
+2. Un golpe viaja como **resultado** (posición y velocidad exactas y el paso en el que ocurre), no como gesto: `doHit` tiene azar.
+3. La pelota avanza a **pasos fijos** (240 por segundo, `Ball::stepN`): mismo inicio, mismo vuelo bit a bit.
+4. **Reloj común** del servidor: en cada instante, todas las pantallas van por el mismo paso.
+5. El **tanto** (con el marcador entero) lo dice quien tiene el turno. Las demás ven el bote, lo juzgan y **esperan** (`limbo_`): nadie
+   canta dentro o fuera por su cuenta.
+6. Lo que se sabe de antemano se manda antes: el golpe ya decidido, el bote del saque (`ONLINE_DROP_LEAD`) y la pelota que va a la chapa.
+7. Si aun así un golpe llega tarde, se aplica en su paso, se adelanta la pelota y solo el **dibujo** se acerca en unos frames (`ballOff_`).
+8. Los pelotaris ajenos: 20 posiciones por segundo y predicción corta (`ONLINE_POSE_*`). Los latigazos también se mandan.
 
-## Quién decide
-- El servidor **no simula**: ordena. Cada golpe lleva su número; acepta el primer `GOLPE` o `TANTO` válido para el golpe n y
-  descarta lo demás.
-- El `TANTO` lo propone la consola del jugador al que le toca (es la que sabe si ha llegado). Las demás ven el segundo bote
-  y esperan la confirmación: no suman el tanto por su cuenta.
-- Pedir la pelota con Z entre compañeros de casas distintas: también lo ordena el servidor.
-- CPU: la lleva una consola, la anfitriona; si se cae, pasa a otra.
-- Online no hay pausa: HOME abre el menú, pero el partido sigue.
+Lo que **no** es igual: la cámara, que en cada casa sigue a los suyos. El campo no se refleja: la izquierda es la izquierda en todas.
 
-## Mensajes (binarios, big-endian, con versión)
-`HOLA` (versión, jugadores locales) · `SALA_CREAR/ENTRAR/ESTADO` · `BUSCAR/CANCELAR` · `EMPIEZA` (huecos, tantos, quién saca) ·
-`RELOJ` · `POSICION` · `SAQUE` · `GOLPE` · `PIDO` · `TANTO` · `SE_FUE/VUELVE` · `ADIOS`.
-Versión distinta = no se juega, con un aviso para actualizar. La apariencia viaja como los datos del Mii; las piezas oficiales
-no se envían nunca: quien no las tenga ve nuestros personajes.
+### El reloj
+`M = min(cap, max(floor, pared − base))`, en décimas de ms. El servidor manda `base/floor/cap` al parar y al seguir. Cada consola calcula
+su diferencia con el servidor con el eco más rápido de los 16 últimos, y la corrige poco a poco (5 %).
+**Nunca pasa de la hora del último eco + 0,5 s**: el eco garantiza que no falta ningún cambio de hora por llegar. Fallo que hubo: se usaba
+"la última vez que llegó algo"; al reconectar llegaba el saludo antes que la hora nueva, el reloj saltaba lo que había durado la parada y esa
+pantalla se quedaba 15 s congelada con otro marcador. Las pelotas comparadas salían iguales; se vio en las capturas. Ahora `--check` mide
+también el retraso y el marcador de cada pantalla.
 
-## Matchmaking
-Un grupo = una consola con 1-3 personas. Se juntan grupos hasta sumar 2 (banaka) o 4 (binaka). En salas con código, los huecos
-libres los puede llevar la CPU; en matchmaking, al principio no.
+## Cortes
+- 0,6 s sin noticias de una consola (o HOME abierto, o sin Nunchuk): **se para para todos** en el mismo paso, con un aviso.
+- 15 s después, otra consola lleva a sus jugadores con la CPU. Si vuelve, los recupera **entre tantos**.
+- Al volver, el servidor manda el partido y las jugadas desde el último tanto, y la consola lo reconstruye.
+- La identidad la reparte el servidor (8 bytes al azar): dos Dolphin arrancan con el mismo reloj y sacaban el mismo número.
+- El + abre el menú sin parar el partido.
 
-## Servidor
-`server/`: Python con asyncio y `websockets`, servicio de systemd en el LXC. Estado en memoria. Límites de tamaño, de mensajes
-por segundo y de intentos de código. Solo escucha en local, para `cloudflared`. El Elo necesitará base de datos e identidad.
+## Salas y matchmaking
+Código de 4 cifras, hasta 4 personas en hasta 4 consolas. El anfitrión elige banaka/binaka, nivel de la CPU y tantos; cada uno, su
+hueco. La CPU ocupa los libres. Con «Bilatu aurkaria» el servidor junta grupos hasta llenar 2 o 4 huecos, sin CPU. Límite de
+intentos de código por conexión. Sin Elo: necesitará base de datos e identidad.
 
-## Fases (cada una se prueba antes de pasar a la siguiente)
-0. **Prueba de conexión**: servidor de eco y una escena de prueba que mida ida y vuelta, picos y cortes, en Wii y Dolphin.
-   Si hay atascos frecuentes de más de medio segundo, replantear antes de tocar la pala.
-1. **Salas**: crear, entrar con código, ver quién hay, salir.
-2. **Banaka 1+1**: golpes, tantos, reloj, posiciones. Probar en local con retraso y cortes simulados.
-3. **Cortes**: espera, reconexión y relevo de la CPU.
-4. **Binaka con cualquier reparto**, incluido 3+1.
-5. **Matchmaking**.
-6. Elo (aparte).
+## Dónde está
+`src/engine/ws` (WebSocket) · `src/game/online` (sesión, protocolo, reloj) · `src/games/pala/pala_net.inc` (la pala en red) ·
+`src/scenes/online_menu.cpp` (pantallas) · `server/server.py`. Mensajes: los `enum` de `online.cpp` y `server.py`, que tienen que
+coincidir; si cambian, subir `PROTO` en los dos (versión distinta = no se juega y se avisa).
+
+## Medido (Dolphin, 02/01/2027)
+| Prueba (`scripts/online-test.ps1`) | Pelota igual / distinta | Marcador igual / distinto |
+|---|---|---|
+| 1+1, la 2.ª sin red 17 s | 62 / 0 | 227 / 0 |
+| 2+2, 120 ± 30 ms, la 2.ª sin red 17 s | 45 / 0 | 223 / 0 |
+| 1+1, HOME abierto 22 s | 67 / 0 | 259 / 0 |
+| 1+1, 150 ± 40 ms, atascos de 0,8 s y cortes | 58 / 0 | 217 / 0 |
+| 1+1+1+1, 100 ± 30 ms | 125 / 0 | 301 / 0 |
+
+En la de cuatro consolas, sin cortes, las pantallas van de 0 a 190 ms por detrás del reloj, **contando lo que tarda el propio aviso**.
+Con un corte o un atasco, una pantalla puede ir hasta 0,8 s desfasada un momento.
+
+## Pendiente
+1. `tools/online_ping.py` a través del túnel: si hay atascos frecuentes de más de medio segundo, replantear.
+2. Wii contra Dolphin: que la pelota salga igual bit a bit (hasta ahora, solo Dolphin contra Dolphin) y el rendimiento (`# perf`).
+3. Jugar con mandos de verdad, sobre todo el tacto del golpe y la Z entre casas.
+4. Elo.

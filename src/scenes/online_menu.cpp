@@ -19,7 +19,7 @@
 namespace {
 
 enum Step { ST_WHO, ST_MIIS, ST_CONNECTING, ST_MENU, ST_CODE, ST_QUEUE, ST_ROOM };
-const float PANEL_Y = 132, PANEL_H = 214, FEET_Y = 292, CAM_FOV = 21, CAM_DIST = 12;
+const float PANEL_Y = 130, PANEL_H = 220, FEET_Y = 290, CAM_FOV = 21, CAM_DIST = 12;
 const Color TEAM_COLORS[2] = {0xD8343CFF, 0x1E8CE8FF};  // como en Posizioak
 const int KEYS = 12;  // teclado del código: 1-9, borrar, 0, OK
 MatchConfig s_cfg;    // los de aquí: se recuerdan mientras el juego esté encendido
@@ -27,12 +27,12 @@ MatchConfig s_cfg;    // los de aquí: se recuerdan mientras el juego esté ence
 class OnlineScene : public Scene {
 public:
     bool menuMusic() const override { return true; }
-    explicit OnlineScene(int preview = 0) : preview_(preview) {
+    explicit OnlineScene(bool preview = false) : preview_(preview) {
         s_cfg.sport = 1;
         s_cfg.training = false;
         if (preview_) {
             fakeRoom();
-            enter(preview_ == 1 ? ST_MENU : preview_ == 2 ? ST_CODE : ST_ROOM);
+            enter(ST_WHO);
             return;
         }
         enter(stepFor(online::phase()));
@@ -42,7 +42,13 @@ public:
         t_ += dt;
         errorT_ = fmaxf(0.0f, errorT_ - dt);
         for (float& h : hop_) h = fmaxf(0.0f, h - dt * 3.0f);
-        if (!preview_) {
+        if (preview_) {  // una pantalla cada 2 s
+            static const Step PAGES[] = {ST_WHO, ST_MENU, ST_CODE, ST_QUEUE, ST_ROOM};
+            const int k = (int)(t_ / 2);
+            const Step want = PAGES[k < 4 ? k : 4];
+            if (want != step_) enter(want);
+            if (k >= 6) fake_.doubles = false, fake_.n = 1, fake_.code = 9038;
+        } else {
             if (online::takeStart()) {
                 MatchConfig cfg = s_cfg;
                 cfg.online = true;
@@ -197,6 +203,7 @@ private:
                 audio::play(SFX_MOVE, 0.7f, 1.15f);
             }
         }
+        if (preview_) menu_.update(dt, 0);
         if (!r.amHost() || preview_) return;
         if ((down & WPAD_BUTTON_MINUS) && r.n <= 2) online::setConfig(!r.doubles, r.rounds, r.level), audio::play(SFX_MOVE, 0.6f);
         if ((down & WPAD_BUTTON_PLUS) && r.doubles) online::setConfig(r.doubles, r.rounds, (r.level + 1) % 3), audio::play(SFX_MOVE, 0.6f);
@@ -243,12 +250,25 @@ private:
 #define ONLINE_DOUBLES 0
 #endif
         if (online::phase() == online::OFF) connect();
+#ifdef ONLINE_CODED  // con sala y código (server.py --code 4721): el primero la crea, los demás entran y el anfitrión empieza
+        else if (online::phase() == online::IDLE) tried_ ? online::create() : online::join(4721), tried_ = !tried_;
+        else if (online::phase() == online::ROOM && room().code != 4721) online::leaveRoom();
+        else if (online::phase() == online::ROOM && room().amHost() && canStart()) online::startMatch();
+#else
         else if (online::phase() == online::IDLE) online::queue(ONLINE_DOUBLES);
         else if (online::phase() == online::ROOM) online::leaveRoom();
+#endif
     }
     float autoT_ = 0;
+    bool tried_ = false;
 #endif
 
+    // Ayuda de una línea, sobre una pastilla clara (el fondo es la plaza)
+    static void help(const char* s) {
+        const float W = gfx::screenW(), size = font::fit(s, 17, W - 70), w = font::width(s, size) + 32;
+        gfx::roundRect(W / 2 - w / 2, 354, w, 27, 13, rgba(255, 255, 255, 215));
+        font::plain(s, W / 2, 358, size, UI_TEXT, ALIGN_CENTER);
+    }
     void drawMenu();
     void drawCode();
     void drawBusy(const char* text);
@@ -261,7 +281,7 @@ private:
     }
 
     Step step_ = ST_WHO;
-    int preview_ = 0;
+    bool preview_ = false;
     online::RoomInfo fake_;
     ui::ListMenu menu_;
     MiiSelect miis_;
@@ -390,7 +410,7 @@ void OnlineScene::drawRoom() {
         if (r.who[i].slot < slots) who[r.who[i].slot] = &r.who[i];
     for (int s = 0; s < slots; s++) {
         gfx::roundRect(slotX(s) - 42, FEET_Y - 5, 84, 12, 6, rgba(0x16, 0x38, 0x58, 52));
-        if (r.doubles) font::plain(s % 2 == 0 ? txt::FRONT : txt::BACK_ROW, slotX(s), FEET_Y + 40, 15, UI_TEXT_LIGHT, ALIGN_CENTER);
+        if (r.doubles) font::plain(s % 2 == 0 ? txt::FRONT : txt::BACK_ROW, slotX(s), FEET_Y + 39, 15, UI_TEXT_LIGHT, ALIGN_CENTER);
     }
     Camera cam;
     cam.eye = Vec3(0, 0.9f, CAM_DIST);
@@ -433,14 +453,14 @@ void OnlineScene::drawRoom() {
     const float mid = W / 2 + 64;
     if (r.amHost() && canStart()) {
         snprintf(buf, sizeof(buf), r.doubles ? txt::ONLINE_ROOM_KEYS_HOST : txt::ONLINE_ROOM_KEYS_HOST1, txt::LEVELS[clampv(r.level, 0, 2)]);
-        font::plain(buf, W / 2, 360, font::fit(buf, 17, W - 40), UI_TEXT, ALIGN_CENTER);
+        help(buf);
         const float bw = fminf(164.0f, (W - 220) / 3.0f - 10);
         for (int i = 0; i < 3; i++) {
             snprintf(buf, sizeof(buf), txt::POINTS_N, palaPoints(i + 1));
             ui::menuButton(menu_, i, mid + (i - 1) * (bw + 12), 426, bw, 56, buf, txt::GO);
         }
     } else {
-        font::plain(txt::ONLINE_ROOM_KEYS, W / 2, 360, 17, UI_TEXT, ALIGN_CENTER);
+        help(txt::ONLINE_ROOM_KEYS);
         const char* host = "";
         for (int i = r.n - 1; i >= 0; i--)
             if (r.who[i].cid == r.host) host = r.who[i].prof.name;
@@ -456,4 +476,4 @@ void OnlineScene::drawRoom() {
 }  // namespace
 
 Scene* makeOnlineScene() { return new OnlineScene(); }
-Scene* makeOnlinePreview(int page) { return new OnlineScene(page); }
+Scene* makeOnlinePreview() { return new OnlineScene(true); }
